@@ -1,16 +1,16 @@
 {
-  "at": "2026-11-27T12:38:20-08:00",
-  "ski": "Snow tapers off in the mountains Friday, Saturday stays dry, and the next system builds Sunday into Monday. Snow coming: Crystal Mountain gets 12 in at 5,696 ft and the Mount Adams backcountry 38 in at 7,795 ft by Tuesday, NWAC has no rating posted. Best ski day: Mount Ellinor and Lake Cushman on Saturday, good weather window all day, through 10 PM, NWAC has no rating posted.",
-  "hike": "Snow tapers off in the mountains Friday, Saturday stays dry, and the next system builds Sunday into Monday. Best hike day: Mountain Loop Highway on Saturday, good weather window all day, through 10 PM, NWAC has no rating posted.",
+  "at": "2026-11-28T06:38:29-08:00",
+  "ski": "Dry Saturday, then snow reaches the Washington Cascades Sunday and Monday, with the snow level to valley floor Monday. Snow coming: White Pass gets 11 in at 5,500 ft and the Mount St. Helens backcountry 30 in at 6,936 ft by Wednesday, NWAC has no rating posted. Best ski day: Mount Baker and Artist Point on Sunday, good weather window all day, through 10 PM, NWAC has no rating posted.",
+  "hike": "Dry Saturday, then clouds thicken over the Washington Cascades Sunday ahead of snow Monday, with the snow level to valley floor. Best hike day: Mount Baker and Artist Point on Sunday, good weather window all day, through 10 PM, NWAC has no rating posted.",
   "picks": {
-    "at": "2026-11-27T12:38:09-08:00",
+    "at": "2026-11-28T06:38:17-08:00",
     "ski": {
-      "id": "ellinor",
-      "ymd": "2026-11-28"
+      "id": "baker",
+      "ymd": "2026-11-29"
     },
     "hike": {
-      "id": "mtloop",
-      "ymd": "2026-11-28"
+      "id": "baker",
+      "ymd": "2026-11-29"
     }
   }
 }
