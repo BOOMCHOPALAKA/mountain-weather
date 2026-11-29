@@ -1,16 +1,16 @@
 {
-  "at": "2026-11-28T12:37:44-08:00",
-  "ski": "Dry today, then a system brings snow to the Cascades Sunday and Monday. Snow coming: White Pass gets 12 in at 5,500 ft and the Mount Adams backcountry 34 in at 7,795 ft by Wednesday, NWAC has no rating posted. Best ski day: Mount Baker and Artist Point on Sunday, good weather window all day, through 10 PM, NWAC has no rating posted.",
-  "hike": "Dry today, then a system brings rain and snow to the Cascades Sunday and Monday. Best hike day: Mount Baker and Artist Point on Sunday, good weather window all day, through 10 PM, NWAC has no rating posted.",
+  "at": "2026-11-29T06:38:31-08:00",
+  "ski": "A system keeps snow falling in the Cascades through Monday, and drier weather returns Wednesday. Snow coming: Crystal Mountain gets 14 in at 5,696 ft and the Mount St. Helens backcountry 53 in at 6,936 ft by Thursday, NWAC has no rating posted. Best ski day: Mission Ridge and Wenatchee on Tuesday, good weather window from noon through 10 PM, NWAC has no rating posted.",
+  "hike": "A system keeps snow falling in the Cascades and the Olympics through Monday, and drier weather returns Wednesday. Best hike day: Mission Ridge and Wenatchee on Tuesday, good weather window from noon through 10 PM, NWAC has no rating posted.",
   "picks": {
-    "at": "2026-11-28T12:37:30-08:00",
+    "at": "2026-11-29T06:38:16-08:00",
     "ski": {
-      "id": "baker",
-      "ymd": "2026-11-29"
+      "id": "mission",
+      "ymd": "2026-12-01"
     },
     "hike": {
-      "id": "baker",
-      "ymd": "2026-11-29"
+      "id": "mission",
+      "ymd": "2026-12-01"
     }
   }
 }
