@@ -1,15 +1,15 @@
 {
-  "at": "2026-11-30T06:38:04-08:00",
-  "ski": "Snow falls across the mountains Monday and Tuesday, then Wednesday turns dry. Snow coming: Mt Baker gets 13 in at 4,294 ft and the Mount St. Helens backcountry 52 in at 6,936 ft by Friday, NWAC has no rating posted. Best ski day: Stevens Pass on Wednesday, good weather window all day, through 10 PM, NWAC has no rating posted.",
-  "hike": "Snow falls across the mountains Monday and Tuesday, then Wednesday turns dry. Best hike day: Mount Adams on Wednesday, good weather window all day, through 10 PM, NWAC has no rating posted.",
+  "at": "2026-11-30T12:38:37-08:00",
+  "ski": "A system brings snow to the Washington Cascades Monday and Tuesday, snow level uncertain, ~4,300 to 4,800 ft, and Wednesday turns dry. Snow coming: Mt Baker gets 13 in at 4,294 ft and the Mount Baker and Artist Point backcountry 26 in at 5,742 ft by Friday, NWAC has no rating posted. Best ski day: North Cascades Highway on Wednesday, good weather window all day, through 10 PM, NWAC has no rating posted.",
+  "hike": "A system brings snow to the Washington Cascades Monday and Tuesday, and Wednesday turns dry. Best hike day: Mission Ridge and Wenatchee on Wednesday, good weather window all day, through 10 PM, NWAC has no rating posted.",
   "picks": {
-    "at": "2026-11-30T06:37:50-08:00",
+    "at": "2026-11-30T12:38:23-08:00",
     "ski": {
-      "id": "stevens",
+      "id": "nchwy",
       "ymd": "2026-12-02"
     },
     "hike": {
-      "id": "adams",
+      "id": "mission",
       "ymd": "2026-12-02"
     }
   }
