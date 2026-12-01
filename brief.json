@@ -1,15 +1,15 @@
 {
-  "at": "2026-12-01T06:38:44-08:00",
-  "ski": "Snow tapers off in the Cascades today, Wednesday is dry, and more snow returns Thursday. Snow coming: Stevens Pass gets 3 in at 4,953 ft and the Mountain Loop Highway backcountry 5 in at 5,722 ft by Saturday, NWAC has no rating posted. Best ski day: North Cascades Highway on Wednesday, good weather window all day, through 10 PM, NWAC has no rating posted.",
-  "hike": "Snow tapers off in the Cascades today, Wednesday is dry, and more snow returns Thursday. Best hike day: Mountain Loop Highway on Wednesday, good weather window all day, through 10 PM, NWAC has no rating posted.",
+  "at": "2026-12-01T12:38:44-08:00",
+  "ski": "Dry Wednesday across the mountains, then a system Thursday brings snow to the Cascades. Snow coming: Stevens Pass gets 3 in at 4,953 ft and the Mount St. Helens backcountry 5 in at 6,936 ft by Saturday, NWAC has no rating posted. Best ski day: North Cascades Highway on Wednesday, good weather window all day, through 10 PM, NWAC has no rating posted.",
+  "hike": "Dry Wednesday across the mountains, then a system Thursday brings snow to the Cascades. Best hike day: North Cascades Highway on Wednesday, good weather window all day, through 10 PM, NWAC has no rating posted.",
   "picks": {
-    "at": "2026-12-01T06:38:15-08:00",
+    "at": "2026-12-01T12:38:30-08:00",
     "ski": {
       "id": "nchwy",
       "ymd": "2026-12-02"
     },
     "hike": {
-      "id": "mtloop",
+      "id": "nchwy",
       "ymd": "2026-12-02"
     }
   }
