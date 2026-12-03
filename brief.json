@@ -1,16 +1,16 @@
 {
-  "at": "2026-12-02T12:37:52-08:00",
-  "ski": "A system brings snow to the Cascades Thursday with the snow level to valley floor, and Friday turns dry. Snow coming: Stevens Pass gets 4 in at 4,953 ft, NWAC has no rating posted, and the Mount Ellinor and Lake Cushman backcountry 9 in at 5,236 ft by Sunday, NWAC has no rating posted. Best ski day: North Cascades Highway on Friday, good weather window all day, through 10 PM, NWAC has no rating posted.",
-  "hike": "A system brings snow to the Cascades Thursday with the snow level to valley floor, and Friday turns dry. Best hike day: Mount Ellinor and Lake Cushman on Friday, good weather window all day, through 10 PM, NWAC has no rating posted.",
+  "at": "2026-12-03T06:38:16-08:00",
+  "ski": "Snow falls in the Cascades Thursday, tapers Friday, and Saturday stays dry. Snow coming: Mt Baker gets 5 in at 4,294 ft, NWAC Moderate today, and the Mount Rainier backcountry 7 in at 6,919 ft by Monday, NWAC Moderate today. Best ski day: Snoqualmie Pass on Saturday, good weather window all day, through 10 PM, NWAC Low today.",
+  "hike": "Snow falls in the Cascades and the Olympics Thursday, tapers Friday, and Saturday stays dry. Best hike day: Mount Ellinor and Lake Cushman on Saturday, good weather window all day, through 10 PM, NWAC has no rating posted.",
   "picks": {
-    "at": "2026-12-02T12:37:41-08:00",
+    "at": "2026-12-03T06:38:01-08:00",
     "ski": {
-      "id": "nchwy",
-      "ymd": "2026-12-04"
+      "id": "snoqualmie",
+      "ymd": "2026-12-05"
     },
     "hike": {
       "id": "ellinor",
-      "ymd": "2026-12-04"
+      "ymd": "2026-12-05"
     }
   }
 }
