@@ -1,16 +1,16 @@
 {
-  "at": "2026-12-04T12:37:55-08:00",
-  "ski": "Dry weather holds in the Cascades through Sunday, and a system Monday brings up to 2 in at Washington resorts with the snow level ~4,300 ft. Snow coming: Mt Baker gets 14 in at 4,294 ft and the Mount Baker and Artist Point backcountry 24 in at 5,742 ft by Tuesday, NWAC Moderate today. Best ski day: Teanaway on Sunday, good weather window all day, through 10 PM, NWAC Low today.",
-  "hike": "Dry weather holds in the Cascades through Sunday, and a system Monday brings snow to the mountains with the snow level ~4,300 ft. Best hike day: Teanaway on Sunday, good weather window all day, through 10 PM, NWAC Low today.",
+  "at": "2026-12-05T06:38:01-08:00",
+  "ski": "A dry weekend in the Cascades gives way to a wetter system Monday and Tuesday. Snow coming: Mt Baker gets 19 in at 4,294 ft and the Mount Baker and Artist Point backcountry 43 in at 5,742 ft by Wednesday, NWAC Moderate today. Best ski day: Hurricane Ridge on Monday, good weather window until about 5 PM, then snow and wind, NWAC has no rating posted.",
+  "hike": "Dry weather holds in the mountains through Sunday, then a system arrives Monday and Tuesday. Best hike day: Mount St. Helens on Monday, good weather window until about 9 PM, then heavy snow, NWAC Moderate today.",
   "picks": {
-    "at": "2026-12-04T12:37:44-08:00",
+    "at": "2026-12-05T06:37:49-08:00",
     "ski": {
-      "id": "teanaway",
-      "ymd": "2026-12-06"
+      "id": "hurricane",
+      "ymd": "2026-12-07"
     },
     "hike": {
-      "id": "teanaway",
-      "ymd": "2026-12-06"
+      "id": "helens",
+      "ymd": "2026-12-07"
     }
   }
 }
