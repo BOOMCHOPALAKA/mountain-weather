@@ -1,15 +1,15 @@
 {
-  "at": "2026-12-06T06:38:15-08:00",
-  "ski": "Dry weather holds in the Cascades into Monday, then a system brings snow Tuesday and Wednesday. Snow coming: Mt Baker gets 27 in at 4,294 ft and the Mount Baker and Artist Point backcountry 57 in at 5,742 ft by Thursday, NWAC Low today. Best ski day: North Cascades Highway on Monday, good weather window until about 6 PM, then snow and wind, NWAC Low today.",
-  "hike": "Dry weather holds in the Cascades into Monday, then a system brings snow Tuesday and Wednesday. Best hike day: North Cascades Highway on Monday, good weather window from 7 AM to about 4 PM, then snow and wind, NWAC Low today.",
+  "at": "2026-12-06T12:38:05-08:00",
+  "ski": "Sunday stays quiet, then snow spreads over the Washington Cascades Monday and builds Tuesday. Snow coming: Mt Baker gets 32 in at 4,294 ft, NWAC Low today, and the Mountain Loop Highway backcountry 58 in at 5,722 ft by Thursday, NWAC Low today. Best ski day: North Cascades Highway on Monday, good weather window from 7 AM to about 5 PM, then snow and wind, NWAC Low today.",
+  "hike": "Dry weather holds through Sunday in the mountains, then snow moves into the Washington Cascades Monday ahead of a stronger system Tuesday. Best hike day: Hurricane Ridge on Monday, good weather window until about 6 PM, then gusts, NWAC has no rating posted.",
   "picks": {
-    "at": "2026-12-06T06:37:54-08:00",
+    "at": "2026-12-06T12:37:52-08:00",
     "ski": {
       "id": "nchwy",
       "ymd": "2026-12-07"
     },
     "hike": {
-      "id": "nchwy",
+      "id": "hurricane",
       "ymd": "2026-12-07"
     }
   }
