@@ -1,15 +1,15 @@
 {
-  "at": "2026-12-05T06:38:01-08:00",
-  "ski": "A dry weekend in the Cascades gives way to a wetter system Monday and Tuesday. Snow coming: Mt Baker gets 19 in at 4,294 ft and the Mount Baker and Artist Point backcountry 43 in at 5,742 ft by Wednesday, NWAC Moderate today. Best ski day: Hurricane Ridge on Monday, good weather window until about 5 PM, then snow and wind, NWAC has no rating posted.",
-  "hike": "Dry weather holds in the mountains through Sunday, then a system arrives Monday and Tuesday. Best hike day: Mount St. Helens on Monday, good weather window until about 9 PM, then heavy snow, NWAC Moderate today.",
+  "at": "2026-12-06T06:38:15-08:00",
+  "ski": "Dry weather holds in the Cascades into Monday, then a system brings snow Tuesday and Wednesday. Snow coming: Mt Baker gets 27 in at 4,294 ft and the Mount Baker and Artist Point backcountry 57 in at 5,742 ft by Thursday, NWAC Low today. Best ski day: North Cascades Highway on Monday, good weather window until about 6 PM, then snow and wind, NWAC Low today.",
+  "hike": "Dry weather holds in the Cascades into Monday, then a system brings snow Tuesday and Wednesday. Best hike day: North Cascades Highway on Monday, good weather window from 7 AM to about 4 PM, then snow and wind, NWAC Low today.",
   "picks": {
-    "at": "2026-12-05T06:37:49-08:00",
+    "at": "2026-12-06T06:37:54-08:00",
     "ski": {
-      "id": "hurricane",
+      "id": "nchwy",
       "ymd": "2026-12-07"
     },
     "hike": {
-      "id": "helens",
+      "id": "nchwy",
       "ymd": "2026-12-07"
     }
   }
