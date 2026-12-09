@@ -1,16 +1,16 @@
 {
-  "at": "2026-12-08T12:37:57-08:00",
-  "ski": "A series of systems keeps snow in the Washington Cascades through Friday, with the snow level at ~5,700 ft Wednesday and to valley floor Friday. Snow coming: Mt Baker gets 24 in at 4,294 ft, NWAC High today, and the Mount Rainier backcountry 54 in at 6,919 ft by Saturday, NWAC Considerable today. Best ski day: Teanaway on Thursday, good weather window until about 11 AM, then heavy snow, NWAC Considerable today.",
-  "hike": "A series of systems keeps snow in the Washington Cascades through Friday, with the snow level at ~5,700 ft Wednesday and to valley floor Friday. Best hike day: Teanaway on Thursday, good weather window until about 11 AM, then heavy snow, NWAC Considerable today.",
+  "at": "2026-12-09T06:37:49-08:00",
+  "ski": "Snow falls in the Washington Cascades today and Thursday, then Friday turns dry. Snow coming: Stevens Pass gets 29 in at 4,953 ft and the Mount Rainier backcountry 55 in at 6,919 ft by Sunday, NWAC Considerable today. Best ski day: North Cascades Highway on Friday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "hike": "Snow falls in the mountains today and Thursday, then Friday turns dry. Best hike day: Mount Ellinor and Lake Cushman on Friday, good weather window all day, through 10 PM, NWAC has no rating posted.",
   "picks": {
-    "at": "2026-12-08T12:37:41-08:00",
+    "at": "2026-12-09T06:37:26-08:00",
     "ski": {
-      "id": "teanaway",
-      "ymd": "2026-12-10"
+      "id": "nchwy",
+      "ymd": "2026-12-11"
     },
     "hike": {
-      "id": "teanaway",
-      "ymd": "2026-12-10"
+      "id": "ellinor",
+      "ymd": "2026-12-11"
     }
   }
 }
