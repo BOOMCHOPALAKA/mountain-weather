@@ -1,11 +1,11 @@
 {
-  "at": "2026-12-10T06:38:00-08:00",
-  "ski": "Snow continues in the Washington Cascades and Oregon Cascades through Friday, Saturday turns drier, and more snow returns Sunday. Snow coming: White Pass gets 33 in at 5,500 ft and the Mount St. Helens backcountry 60 in at 6,936 ft by Monday, NWAC Considerable today. Best ski day: The Enchantments on Saturday, good weather window all day, through 10 PM, NWAC Moderate today.",
-  "hike": "Snow continues in the Washington Cascades and Oregon Cascades through Friday, Saturday turns drier, and more snow returns Sunday. Best hike day: Mount Rainier on Saturday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "at": "2026-12-10T12:38:02-08:00",
+  "ski": "Snow continues in the Cascades through Friday, Saturday turns mostly dry, and another system arrives Sunday. Snow coming: Stevens Pass gets 36 in at 4,953 ft, NWAC Moderate today, and the Mountain Loop Highway backcountry 59 in at 5,722 ft by Monday, NWAC Considerable today. Best ski day: Goat Rocks on Saturday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "hike": "Snow tapers in the mountains Friday, Saturday turns mostly dry, and more snow returns Sunday. Best hike day: Mount Rainier on Saturday, good weather window all day, through 10 PM, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-10T06:37:37-08:00",
+    "at": "2026-12-10T12:37:40-08:00",
     "ski": {
-      "id": "enchantments",
+      "id": "goatrocks",
       "ymd": "2026-12-12"
     },
     "hike": {
