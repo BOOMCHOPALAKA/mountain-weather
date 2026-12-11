@@ -1,15 +1,15 @@
 {
-  "at": "2026-12-10T12:38:02-08:00",
-  "ski": "Snow continues in the Cascades through Friday, Saturday turns mostly dry, and another system arrives Sunday. Snow coming: Stevens Pass gets 36 in at 4,953 ft, NWAC Moderate today, and the Mountain Loop Highway backcountry 59 in at 5,722 ft by Monday, NWAC Considerable today. Best ski day: Goat Rocks on Saturday, good weather window all day, through 10 PM, NWAC Considerable today.",
-  "hike": "Snow tapers in the mountains Friday, Saturday turns mostly dry, and more snow returns Sunday. Best hike day: Mount Rainier on Saturday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "at": "2026-12-11T06:37:44-08:00",
+  "ski": "Snow in the Cascades today eases Saturday, then a stronger system arrives Sunday and continues Monday. Snow coming: Stevens Pass gets 29 in at 4,953 ft, NWAC Considerable today, and the Mountain Loop Highway backcountry 36 in at 5,722 ft by Tuesday, NWAC Considerable today. Best ski day: North Cascades Highway on Saturday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "hike": "Snow in the Cascades today eases Saturday, then a stronger system arrives Sunday and continues Monday. Best hike day: Mountain Loop Highway on Saturday, good weather window until about 9 PM, then heavy snow, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-10T12:37:40-08:00",
+    "at": "2026-12-11T06:37:32-08:00",
     "ski": {
-      "id": "goatrocks",
+      "id": "nchwy",
       "ymd": "2026-12-12"
     },
     "hike": {
-      "id": "rainier",
+      "id": "mtloop",
       "ymd": "2026-12-12"
     }
   }
