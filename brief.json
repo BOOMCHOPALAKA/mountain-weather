@@ -1,16 +1,16 @@
 {
-  "at": "2026-12-11T12:38:00-08:00",
-  "ski": "Snow tapers in the Washington Cascades Saturday, then a stronger system arrives Sunday and Monday with the snow level near ~5,000 ft. Snow coming: Stevens Pass gets 25 in at 4,953 ft, NWAC Considerable today, and the Mountain Loop Highway backcountry 39 in at 5,722 ft by Tuesday, NWAC Considerable today. Best ski day: North Cascades Highway on Saturday, good weather window all day, through 10 PM, NWAC Considerable today.",
-  "hike": "Snow tapers in the Washington Cascades Saturday, then a stronger system arrives Sunday and Monday. Best hike day: Mount St. Helens on Saturday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "at": "2026-12-12T06:38:08-08:00",
+  "ski": "A system pushes snow into the Washington Cascades Sunday, and another follows Monday. Snow coming: White Pass gets 26 in at 5,500 ft and the Mount Rainier backcountry 43 in at 6,919 ft by Wednesday, NWAC Considerable today. Best ski day: Bumping Lake and American Ridge on Monday, good weather window until about 7 PM, then snow and wind, NWAC Considerable today.",
+  "hike": "Today stays mostly clear in the Cascades, then a system brings snow and gusty wind Sunday, with another round Monday. Best hike day: Bumping Lake and American Ridge on Monday, good weather window until about 7 PM, then snow and wind, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-11T12:37:46-08:00",
+    "at": "2026-12-12T06:37:48-08:00",
     "ski": {
-      "id": "nchwy",
-      "ymd": "2026-12-12"
+      "id": "bumping",
+      "ymd": "2026-12-14"
     },
     "hike": {
-      "id": "helens",
-      "ymd": "2026-12-12"
+      "id": "bumping",
+      "ymd": "2026-12-14"
     }
   }
 }
