@@ -1,15 +1,15 @@
 {
-  "at": "2026-12-12T06:38:08-08:00",
-  "ski": "A system pushes snow into the Washington Cascades Sunday, and another follows Monday. Snow coming: White Pass gets 26 in at 5,500 ft and the Mount Rainier backcountry 43 in at 6,919 ft by Wednesday, NWAC Considerable today. Best ski day: Bumping Lake and American Ridge on Monday, good weather window until about 7 PM, then snow and wind, NWAC Considerable today.",
-  "hike": "Today stays mostly clear in the Cascades, then a system brings snow and gusty wind Sunday, with another round Monday. Best hike day: Bumping Lake and American Ridge on Monday, good weather window until about 7 PM, then snow and wind, NWAC Considerable today.",
+  "at": "2026-12-12T12:38:00-08:00",
+  "ski": "A storm brings snow to the Washington Cascades Sunday, and more snow follows Monday and Tuesday. Snow coming: the Mount Rainier backcountry gets 47 in at 6,919 ft by Wednesday, NWAC Considerable today. Best ski day: Mission Ridge and Wenatchee on Monday, good weather window from 10 AM to about 9 PM, then gusts, NWAC Considerable today.",
+  "hike": "A storm brings snow to the Washington Cascades Sunday, and more snow follows Monday. Best hike day: Mission Ridge and Wenatchee on Monday, good weather window from 10 AM to about 9 PM, then gusts, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-12T06:37:48-08:00",
+    "at": "2026-12-12T12:37:45-08:00",
     "ski": {
-      "id": "bumping",
+      "id": "mission",
       "ymd": "2026-12-14"
     },
     "hike": {
-      "id": "bumping",
+      "id": "mission",
       "ymd": "2026-12-14"
     }
   }
