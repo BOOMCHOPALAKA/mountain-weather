@@ -1,16 +1,16 @@
 {
-  "at": "2026-12-12T12:38:00-08:00",
-  "ski": "A storm brings snow to the Washington Cascades Sunday, and more snow follows Monday and Tuesday. Snow coming: the Mount Rainier backcountry gets 47 in at 6,919 ft by Wednesday, NWAC Considerable today. Best ski day: Mission Ridge and Wenatchee on Monday, good weather window from 10 AM to about 9 PM, then gusts, NWAC Considerable today.",
-  "hike": "A storm brings snow to the Washington Cascades Sunday, and more snow follows Monday. Best hike day: Mission Ridge and Wenatchee on Monday, good weather window from 10 AM to about 9 PM, then gusts, NWAC Considerable today.",
+  "at": "2026-12-13T06:37:42-08:00",
+  "ski": "Snow falls across the Washington Cascades and Oregon Cascades today, with the snow level near ~4,700 ft Monday, and more snow follows Tuesday. Snow coming: Stevens Pass gets 21 in at 4,953 ft, NWAC Considerable today, and the Goat Rocks backcountry 37 in at 7,900 ft by Thursday, NWAC Considerable today. Best ski day: Mount Ellinor and Lake Cushman on Tuesday, good weather window from 7 AM through 10 PM, NWAC Considerable today.",
+  "hike": "Snow falls across the Washington Cascades and Oregon Cascades today, with the snow level near ~4,700 ft Monday, and more snow follows Tuesday. Best hike day: Hurricane Ridge on Tuesday, good weather window from 7 AM through 10 PM, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-12T12:37:45-08:00",
+    "at": "2026-12-13T06:37:30-08:00",
     "ski": {
-      "id": "mission",
-      "ymd": "2026-12-14"
+      "id": "ellinor",
+      "ymd": "2026-12-15"
     },
     "hike": {
-      "id": "mission",
-      "ymd": "2026-12-14"
+      "id": "hurricane",
+      "ymd": "2026-12-15"
     }
   }
 }
