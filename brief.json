@@ -1,16 +1,16 @@
 {
-  "at": "2026-12-13T12:38:02-08:00",
-  "ski": "Snow continues in the Washington Cascades through Wednesday, with a stronger system Monday. Snow coming: Mt Baker gets 20 in at 4,294 ft, NWAC Considerable today, and the Mountain Loop Highway backcountry 31 in at 5,722 ft by Thursday, NWAC Considerable today. Best ski day: Mount Ellinor and Lake Cushman on Tuesday, good weather window from 8 AM through 10 PM, NWAC Considerable today.",
-  "hike": "Snow continues in the Washington Cascades through Wednesday, with a stronger system Monday. Best hike day: Hurricane Ridge on Tuesday, good weather window from 7 AM through 10 PM, NWAC Considerable today.",
+  "at": "2026-12-14T06:38:00-08:00",
+  "ski": "Snow keeps falling in the Washington Cascades through Thursday, with the snow level at ~4,900 ft Monday and down to valley floor Tuesday. Snow coming: Mt Baker gets 34 in at 4,294 ft, NWAC Considerable today, and the Mount Rainier backcountry 48 in at 6,919 ft by Friday, NWAC Considerable today. Best ski day: North Cascades Highway on Tuesday, good weather window from 2 PM through 10 PM, NWAC Moderate today.",
+  "hike": "Snow keeps falling in the Washington Cascades through Thursday, with the snow level at valley floor from Tuesday on. Best hike day: Teanaway on Wednesday, good weather window all day, through 10 PM, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-13T12:37:42-08:00",
+    "at": "2026-12-14T06:37:41-08:00",
     "ski": {
-      "id": "ellinor",
+      "id": "nchwy",
       "ymd": "2026-12-15"
     },
     "hike": {
-      "id": "hurricane",
-      "ymd": "2026-12-15"
+      "id": "teanaway",
+      "ymd": "2026-12-16"
     }
   }
 }
