@@ -1,15 +1,15 @@
 {
-  "at": "2026-12-14T06:38:00-08:00",
-  "ski": "Snow keeps falling in the Washington Cascades through Thursday, with the snow level at ~4,900 ft Monday and down to valley floor Tuesday. Snow coming: Mt Baker gets 34 in at 4,294 ft, NWAC Considerable today, and the Mount Rainier backcountry 48 in at 6,919 ft by Friday, NWAC Considerable today. Best ski day: North Cascades Highway on Tuesday, good weather window from 2 PM through 10 PM, NWAC Moderate today.",
-  "hike": "Snow keeps falling in the Washington Cascades through Thursday, with the snow level at valley floor from Tuesday on. Best hike day: Teanaway on Wednesday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "at": "2026-12-14T12:38:01-08:00",
+  "ski": "Snow falls across the Washington and Oregon Cascades today and Tuesday, and Wednesday turns drier. Snow coming: Mt Baker gets 34 in at 4,294 ft and the Mount Baker and Artist Point backcountry 48 in at 5,742 ft by Friday, NWAC Considerable today. Best ski day: Mission Ridge and Wenatchee on Wednesday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "hike": "Snow falls across the Washington and Oregon Cascades today and Tuesday, and Wednesday turns drier. Best hike day: Mission Ridge and Wenatchee on Wednesday, good weather window all day, through 10 PM, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-14T06:37:41-08:00",
+    "at": "2026-12-14T12:37:28-08:00",
     "ski": {
-      "id": "nchwy",
-      "ymd": "2026-12-15"
+      "id": "mission",
+      "ymd": "2026-12-16"
     },
     "hike": {
-      "id": "teanaway",
+      "id": "mission",
       "ymd": "2026-12-16"
     }
   }
