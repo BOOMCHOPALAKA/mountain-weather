@@ -1,15 +1,15 @@
 {
-  "at": "2026-12-15T06:37:44-08:00",
-  "ski": "Snow falls in the Washington Cascades and Oregon Cascades each day through Friday, with the biggest push Friday. Snow coming: Mt Baker gets 37 in at 4,294 ft, NWAC Considerable today, and the Mount Rainier backcountry 52 in at 6,919 ft by Saturday, NWAC Considerable today. Best ski day: Bumping Lake and American Ridge on Thursday, good weather window until about 5 PM, then heavy snow, NWAC Considerable today.",
-  "hike": "Light snow showers continue in the mountains through Wednesday, and snow builds in the Cascades Thursday and Friday. Best hike day: Bumping Lake and American Ridge on Thursday, good weather window until about 5 PM, then heavy snow, NWAC Considerable today.",
+  "at": "2026-12-15T12:37:44-08:00",
+  "ski": "Dry today, then snow spreads across the Cascades Wednesday with the snow level to valley floor, and a bigger round follows Friday. Snow coming: Mt Baker gets 37 in at 4,294 ft, NWAC Considerable today, and the Mount Rainier backcountry 57 in at 6,919 ft by Saturday, NWAC Considerable today. Best ski day: North Cascades Highway on Thursday, good weather window until about 9 PM, then heavy snow, NWAC Considerable today.",
+  "hike": "Dry today, then snow spreads across the Cascades Wednesday with the snow level to valley floor, and more follows Friday. Best hike day: North Cascades Highway on Thursday, good weather window until about 4 PM, then heavy snow, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-15T06:37:28-08:00",
+    "at": "2026-12-15T12:37:32-08:00",
     "ski": {
-      "id": "bumping",
+      "id": "nchwy",
       "ymd": "2026-12-17"
     },
     "hike": {
-      "id": "bumping",
+      "id": "nchwy",
       "ymd": "2026-12-17"
     }
   }
