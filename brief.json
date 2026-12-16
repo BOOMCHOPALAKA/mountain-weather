@@ -1,15 +1,15 @@
 {
-  "at": "2026-12-15T12:37:44-08:00",
-  "ski": "Dry today, then snow spreads across the Cascades Wednesday with the snow level to valley floor, and a bigger round follows Friday. Snow coming: Mt Baker gets 37 in at 4,294 ft, NWAC Considerable today, and the Mount Rainier backcountry 57 in at 6,919 ft by Saturday, NWAC Considerable today. Best ski day: North Cascades Highway on Thursday, good weather window until about 9 PM, then heavy snow, NWAC Considerable today.",
-  "hike": "Dry today, then snow spreads across the Cascades Wednesday with the snow level to valley floor, and more follows Friday. Best hike day: North Cascades Highway on Thursday, good weather window until about 4 PM, then heavy snow, NWAC Considerable today.",
+  "at": "2026-12-16T06:37:58-08:00",
+  "ski": "Snow falls in the Washington Cascades through Saturday, with the snow level uncertain, ~3,500 to 4,200 ft Friday. Snow coming: Mt Baker gets 45 in at 4,294 ft, NWAC Moderate today, and the Mount Rainier backcountry 68 in at 6,919 ft by Sunday, NWAC Moderate today. Best ski day: Mount St. Helens on Thursday, good weather window until about 7 PM, then snow and wind, NWAC Moderate today.",
+  "hike": "Snow falls in the Washington Cascades through Saturday, with the snow level uncertain, ~3,500 to 4,200 ft Friday. Best hike day: Blewett Pass on Thursday, good weather window all day, through 10 PM, NWAC Moderate today.",
   "picks": {
-    "at": "2026-12-15T12:37:32-08:00",
+    "at": "2026-12-16T06:37:42-08:00",
     "ski": {
-      "id": "nchwy",
+      "id": "helens",
       "ymd": "2026-12-17"
     },
     "hike": {
-      "id": "nchwy",
+      "id": "blewett",
       "ymd": "2026-12-17"
     }
   }
