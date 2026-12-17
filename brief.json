@@ -1,16 +1,16 @@
 {
-  "at": "2026-12-16T12:37:54-08:00",
-  "ski": "Snow continues in the Cascades through Saturday, with another push Friday and Saturday. Snow coming: White Pass gets 53 in at 5,500 ft and the Mount Rainier backcountry 89 in at 6,919 ft by Sunday, NWAC Moderate today. Best ski day: Mount St. Helens on Thursday, good weather window until about 6 PM, then snow and wind, NWAC Moderate today.",
-  "hike": "Snow continues in the Cascades through Saturday, with another push Friday and Saturday. Best hike day: Blewett Pass on Thursday, good weather window all day, through 10 PM, NWAC Moderate today.",
+  "at": "2026-12-17T06:37:36-08:00",
+  "ski": "Snow continues in the Washington Cascades through Sunday, and it turns dry Tuesday. Snow coming: White Pass gets 51 in at 5,500 ft and the Mount St. Helens backcountry 82 in at 6,936 ft by Monday, NWAC Moderate today. Best ski day: Mount St. Helens on Friday, good weather window from 11 AM to about 2 PM, then heavy snow, NWAC Moderate today.",
+  "hike": "Snow continues in the Washington Cascades through Sunday, and it turns dry Tuesday. Best hike day: Mount St. Helens on Friday, good weather window from 11 AM to about 2 PM, then heavy snow, NWAC Moderate today.",
   "picks": {
-    "at": "2026-12-16T12:37:39-08:00",
+    "at": "2026-12-17T06:37:24-08:00",
     "ski": {
       "id": "helens",
-      "ymd": "2026-12-17"
+      "ymd": "2026-12-18"
     },
     "hike": {
-      "id": "blewett",
-      "ymd": "2026-12-17"
+      "id": "helens",
+      "ymd": "2026-12-18"
     }
   }
 }
