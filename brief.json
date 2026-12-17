@@ -1,15 +1,15 @@
 {
-  "at": "2026-12-17T06:37:36-08:00",
-  "ski": "Snow continues in the Washington Cascades through Sunday, and it turns dry Tuesday. Snow coming: White Pass gets 51 in at 5,500 ft and the Mount St. Helens backcountry 82 in at 6,936 ft by Monday, NWAC Moderate today. Best ski day: Mount St. Helens on Friday, good weather window from 11 AM to about 2 PM, then heavy snow, NWAC Moderate today.",
-  "hike": "Snow continues in the Washington Cascades through Sunday, and it turns dry Tuesday. Best hike day: Mount St. Helens on Friday, good weather window from 11 AM to about 2 PM, then heavy snow, NWAC Moderate today.",
+  "at": "2026-12-17T12:37:29-08:00",
+  "ski": "Snow falls across the Washington Cascades through Sunday, and it turns drier Tuesday. Snow coming: White Pass gets 54 in at 5,500 ft and the Mount Rainier backcountry 91 in at 6,919 ft by Monday, NWAC Moderate today. Best ski day: Mountain Loop Highway on Friday, good weather window from 9 AM to about 1 PM, then snow and wind, NWAC Considerable today.",
+  "hike": "Snow falls across the Washington Cascades through Sunday, and it turns drier Tuesday. Best hike day: Hurricane Ridge on Friday, good weather window from 7 AM to about 11 AM, then snow and wind, NWAC has no rating posted.",
   "picks": {
-    "at": "2026-12-17T06:37:24-08:00",
+    "at": "2026-12-17T12:37:25-08:00",
     "ski": {
-      "id": "helens",
+      "id": "mtloop",
       "ymd": "2026-12-18"
     },
     "hike": {
-      "id": "helens",
+      "id": "hurricane",
       "ymd": "2026-12-18"
     }
   }
