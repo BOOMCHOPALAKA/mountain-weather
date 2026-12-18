@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# scripts/summaries/run.sh: the scheduled summaries job (launchd, every 2 hours 5 AM to 9 PM PT).
+# scripts/summaries/run.sh: the scheduled summaries job (launchd on the Mac, or .github/workflows/summaries.yml; every 2 hours 5 AM to 9 PM PT).
 # Runs in its own clone. Gathers facts, has Claude (claude -p, Scott's subscription) write summaries.json, checks it,
 # commits only summaries.json and pushes to main.
 set -euo pipefail
-export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH:/usr/bin:/bin"
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 echo "== $(TZ=America/Los_Angeles date)"
 git pull --rebase -q origin main
