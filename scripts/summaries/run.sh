@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# scripts/summaries/run.sh: the scheduled summaries job (launchd, every 2 hours 5 AM to 9 PM PT).
+# Runs in its own clone. Gathers facts, has Claude (claude -p, Scott's subscription) write summaries.json, checks it,
+# commits only summaries.json and pushes to main.
+set -euo pipefail
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+echo "== $(TZ=America/Los_Angeles date)"
+git pull --rebase -q origin main
+WORK="$(mktemp -d /tmp/mw-summaries.XXXXXX)"
+trap 'rm -rf "$WORK"' EXIT
+node scripts/summaries/gather.mjs "$WORK"
+PROMPT="$(sed "s|FACTS_PATH|$WORK/facts.json|" scripts/summaries/prompt.md)"
+claude -p "$PROMPT" --allowedTools Read --add-dir "$WORK" --output-format text < /dev/null > "$WORK/raw.txt"
+node -e '
+const fs=require("fs");const raw=fs.readFileSync(process.argv[1],"utf8");const m=raw.match(/\{[\s\S]*\}/);if(!m){console.error("no JSON in reply");process.exit(1)}
+const o=JSON.parse(m[0]);o.at=new Date().toISOString();fs.writeFileSync(process.argv[2],JSON.stringify(o,null,1)+"\n")' "$WORK/raw.txt" "$WORK/summaries.json"
+node scripts/summaries/check.mjs "$WORK/facts.json" "$WORK/summaries.json"
+cp "$WORK/summaries.json" summaries.json
+git add summaries.json
+if git diff --cached --quiet; then echo "no change"; exit 0; fi
+[ "$(git diff --cached --name-only)" = "summaries.json" ] || { echo "refusing: other files staged"; exit 1; }
+git commit -q -m "summaries: $(TZ=America/Los_Angeles date '+%Y-%m-%d %H:%M') PT"
+git push -q origin HEAD:main || { git pull --rebase -q origin main && git push -q origin HEAD:main; }
+echo "pushed summaries.json"
