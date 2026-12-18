@@ -1010,3 +1010,10 @@ dialog.pv::backdrop { background: var(--bg); }
 .st-link, .st-cams a { font-size: 13px; color: var(--accent); }
 .st-cams { display: flex; flex-wrap: wrap; gap: 4px var(--s3); align-items: baseline; margin: 0; border-top: 1px solid var(--line); padding-top: var(--s2); }
 .st-cams .st-sec { margin: 0; }
+.st-bestcard { gap: var(--s2); }
+.st-best-h { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); }
+.st-geo { font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--accent); color: var(--accent); background: none; border-radius: 16px; cursor: pointer; white-space: nowrap; }
+.st-best { margin: 0; padding-left: 22px; display: grid; gap: var(--s2); }
+.st-best li { font-size: 15px; }
+.st-kind { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; margin-left: 4px; }
+.st-why { display: block; font-size: 13px; color: var(--muted); }

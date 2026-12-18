@@ -16,10 +16,14 @@ export const CAMS = {
     stills: [{ name: "US 2 at Stevens Pass summit (WSDOT)", url: "https://images.wsdot.wa.gov/nc/002vc06458.jpg" }] },
   res_summit_snoq: { page: "https://www.summitatsnoqualmie.com/webcams",
     stills: [{ name: "I-90 at Snoqualmie Pass summit (WSDOT)", url: "https://images.wsdot.wa.gov/sc/090VC05200.jpg" }] },
-  res_crystal: { page: "https://www.crystalmountainresort.com/the-mountain/mountain-report/web-cams", stills: [] },
+  res_crystal: { page: "https://crystalmountainresort.com/the-mountain/mountain-report-and-webcams/webcams", stills: [] },
   res_white_pass: { page: "https://skiwhitepass.com/mountain-cams",
     stills: [{ name: "US 12 at White Pass summit (WSDOT)", url: "https://images.wsdot.wa.gov/sc/012vc15095.jpg" }] },
-  res_mission: { page: "https://www.missionridge.com/mountain-report#webcam", stills: [] },
+  // Mission Ridge streams its cams on YouTube; the live thumbnail refreshes with the stream (checked 2026-12-17).
+  res_mission: { page: "https://www.missionridge.com/mountain-report#webcam", stills: [
+    { name: "Midway cam (YouTube live)", url: "https://i.ytimg.com/vi/AlJPPPl1yIw/maxresdefault_live.jpg" },
+    { name: "Sunspot cam (YouTube live)", url: "https://i.ytimg.com/vi/28Vhz4mcM64/maxresdefault_live.jpg" },
+    { name: "Mimi cam (YouTube live)", url: "https://i.ytimg.com/vi/TERghSgEi_o/maxresdefault_live.jpg" }] },
 };
 
 /* ---------- current conditions (Open-Meteo best match, one request for all spots) ---------- */

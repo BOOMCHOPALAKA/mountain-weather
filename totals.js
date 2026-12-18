@@ -5,6 +5,7 @@
 // towns (Open-Meteo geocoding). Picked spots are saved in this browser as favorites.
 // Snow level is an estimate: Open-Meteo has no snow level variable, so it is the freezing level minus 1,000 ft.
 const MODELS = [["ecmwf_ifs", "ECMWF"], ["gfs_seamless", "GFS"], ["icon_seamless", "ICON"], ["gem_seamless", "GEM"]];
+import { rank, reason, SEATTLE, ROAD_FACTOR, MAX_DRIVE_MI } from "./rank.js";
 import { CAMS, DANGER, currentUrl, nowFacts, nwsText, avalanche, plainSummary } from "./extras.js";
 const OM = "https://api.open-meteo.com/v1/forecast";
 const GEO = "https://geocoding-api.open-meteo.com/v1/search";
@@ -245,14 +246,25 @@ function camBlock(spot) {
   return `<p class="st-cams"><span class="st-sec">Cams</span>${links.join("")}</p>`;
 }
 
+function bestBlock(b) {
+  const where = b.pos ? "your location" : SEATTLE.label;
+  const btn = `<button type="button" class="st-geo" data-geo="1">${b.pos ? "Using your location" : "Use my location"}</button>`;
+  const head = `<div class="st-best-h"><h2 class="st-h">Best places to ski</h2>${btn}</div><p class="st-sub">Within about ${MAX_DRIVE_MI} driving miles of ${where}. Ranked on new snow; backcountry also on avalanche danger.</p>${b.msg ? `<p class="st-sub" role="status">${esc(b.msg)}</p>` : ""}`;
+  if (!b.list) return `${head}<p class="muted">Ranking loading…</p>`;
+  if (!b.list.length) return `${head}<p class="muted">Nothing within range has forecast data yet.</p>`;
+  return `${head}<ol class="st-best">${b.list.map((c) => `<li><b>${esc(c.name)}</b> <span class="st-kind">${c.kind === "backcountry" ? "Backcountry" : "Resort"}</span><span class="st-why">${esc(reason(c))}</span></li>`).join("")}</ol>`;
+}
+
 export function mountTotals(root, places) {
+  const bcSpots = places.filter((p) => p.mode === "backcountry").map(fromPlace);
+  const best = { pos: null, msg: "", bc: null, layer: null, list: null };
   json(`summaries.json?t=${Math.floor(Date.now() / 600000)}`).then((d) => { for (const [k, v] of Object.entries(d?.spots || {})) SAVED.set(k, { ...v, at: d.at }); draw(); }).catch(() => {});
   const state = new Map();   // id -> { state, sum, depth }
   const defaults = DEFAULTS.map((id) => places.find((p) => p.id === id)).filter(Boolean).map(fromPlace);
   let favs = LS.get(FAV_KEY) || [];
   let q = "", results = [], seq = 0;
 
-  root.innerHTML = `<div class="st-top"><h2 class="st-h">Snow totals</h2>
+  root.innerHTML = `<section class="card st-bestcard" id="st-bestw" aria-label="Best places to ski"></section><div class="st-top"><h2 class="st-h">Snow totals</h2>
     <div class="st-search"><input type="search" id="st-q" placeholder="Search US resorts or towns" autocomplete="off" aria-label="Search US resorts or towns">
     <ul id="st-res" class="st-res" role="listbox" hidden></ul></div></div>
     <div id="st-favs"></div><div id="st-cards"></div>
@@ -275,8 +287,22 @@ export function mountTotals(root, places) {
       .catch(() => todo.forEach((s) => state.set(s.id, { state: "error" })))
       .finally(draw);
   }
+  function rankNow() {
+    const from = best.pos || SEATTLE;
+    const cands = [];
+    const add = (s, kind, sum, level) => sum && cands.push({ id: s.id, name: s.name, kind, h24: sum.h24.range?.mid, d5: sum.d5.range?.mid, level,
+      driveMi: miles(from, s) * ROAD_FACTOR });
+    for (const s of [...defaults, ...favs]) { const st = state.get(s.id); if (st?.state === "ok" && !cands.some((c) => c.id === s.id)) add(s, "resort", st.sum); }
+    if (best.bc && best.layer) bcSpots.forEach((s, i) => {
+      const f = (best.layer.features || []).find((x) => String(x.id) === String(s.avy?.zone));
+      add(s, "backcountry", best.bc[i], f?.properties?.danger_level);
+    });
+    best.list = best.bc ? rank(cands) : null;
+  }
   function draw() {
     load([...favs, ...defaults]);
+    rankNow();
+    $("#st-bestw").innerHTML = bestBlock(best);
     $("#st-favs").innerHTML = favs.length ? `<p class="st-group">Favorites</p>${favs.map((s) => card(s, state.get(s.id), true)).join("")}` : "";
     $("#st-cards").innerHTML = `<p class="st-group">Washington resorts</p>${defaults.map((s) => card(s, state.get(s.id), false)).join("")}`;
   }
@@ -312,9 +338,19 @@ export function mountTotals(root, places) {
       q = ""; results = []; $("#st-q").value = ""; drawResults(); draw();
       return;
     }
+    if (e.target.closest("[data-geo]")) {
+      const geo = globalThis.navigator?.geolocation;
+      if (!geo) { best.msg = "This browser can't share a location. Using Seattle."; draw(); return; }
+      best.msg = "Getting your location…"; draw();
+      geo.getCurrentPosition((p) => { best.pos = { lat: p.coords.latitude, lon: p.coords.longitude }; best.msg = ""; draw(); },
+        () => { best.msg = "Couldn't get your location. Using Seattle."; draw(); }, { timeout: 10000, maximumAge: 600000 });
+      return;
+    }
     const un = e.target.closest("[data-unfav]");
     if (un) { favs = favs.filter((f) => f.id !== un.dataset.unfav); LS.set(FAV_KEY, favs); draw(); }
   });
+  forecast(bcSpots).then((l) => { best.bc = l.map((d) => summarize(d)); draw(); }).catch(() => { best.bc = []; draw(); });
+  json("https://api.avalanche.org/v2/public/products/map-layer").then((l) => { best.layer = l; draw(); }).catch(() => { best.layer = { features: [] }; draw(); });
   draw();
   return { refresh() { state.clear(); cache.clear(); draw(); } };
 }
