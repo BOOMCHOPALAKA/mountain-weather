@@ -9,6 +9,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;600;700&family=Public+Sans:wght@400;600&display=swap">
 <link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1F5D88">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Weather Window">
+<script type="module" src="offline.js"></script>
 </head>
 <body>
 
@@ -26,6 +32,7 @@
     </div>
     <p class="saved-tag" id="saved-tag" hidden></p>
   </div>
+  <p class="offline-banner" id="offline-banner" role="status" hidden></p>
 </header>
 <p class="wrap notice" id="notice" role="status" hidden></p>
 

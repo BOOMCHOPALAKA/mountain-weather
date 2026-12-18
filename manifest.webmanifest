@@ -1,0 +1,15 @@
+{
+  "name": "Weather Window",
+  "short_name": "Weather Window",
+  "description": "Mountain weather for skiing and hiking: snow totals, avalanche danger, cams and weather windows. Works offline with the last data loaded.",
+  "start_url": "./#ski",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1F5D88",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

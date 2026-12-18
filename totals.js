@@ -243,7 +243,9 @@ function camBlock(spot) {
   const c = CAMS[spot.id];
   if (!c) return "";
   const links = [...c.stills.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`), `<a href="${esc(c.page)}" target="_blank" rel="noopener">Resort cams</a>`];
-  return `<p class="st-cams"><span class="st-sec">Cams</span>${links.join("")}</p>`;
+  // Thumbnails load with the page, so the service worker keeps the last still for offline use (sw.js).
+  const thumbs = c.stills.length ? `<div class="st-thumbs">${c.stills.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener"><img src="${esc(s.url)}" alt="${esc(s.name)}" loading="eager" decoding="async"></a>`).join("")}</div>` : "";
+  return `<p class="st-cams"><span class="st-sec">Cams</span>${links.join("")}</p>${thumbs}`;
 }
 
 function bestBlock(b) {
