@@ -195,7 +195,9 @@ function dailyBars(s) {
     ...s.next.map((x) => ({ day: x.day, mid: x.range?.mid ?? null, hi: x.range?.hi ?? null, past: false }))];
   const max = Math.max(1, ...cols.map((c) => c.hi).filter(fin));
   const pct = (x) => `${Math.min(100, (x / max) * 100).toFixed(1)}%`;
-  return `<div class="st-bars" role="img" aria-label="Daily snow, last 3 days then next 10 days">${cols.map((c, i) => `
+  const np = s.days.length, nf = cols.length - np;
+  const cap = `<p class="st-bars-cap">New snow per day (in)</p><div class="st-bars-lab" style="grid-template-columns:${np}fr ${nf}fr"><span>Past</span><span class="fc">Forecast</span></div>`;
+  return `${cap}<div class="st-bars" role="img" aria-label="New snow per day in inches, last ${np} days then next ${nf} days">${cols.map((c, i) => `
     <div class="st-col${c.past ? " past" : ""}${i === s.days.length ? " today" : ""}">
       <span class="st-num">${fin(c.mid) && c.mid >= 0.1 ? r1(c.mid) : ""}</span>
       <span class="st-track">${fin(c.hi) ? `<span class="st-hi" style="height:${pct(c.hi)}"></span>` : ""}${fin(c.mid) ? `<span class="st-mean" style="height:${pct(c.mid)}"></span>` : ""}</span>
