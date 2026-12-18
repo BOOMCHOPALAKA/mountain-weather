@@ -237,7 +237,7 @@ function avyBlock(st) {
     : fin(a.level) && a.level > 0 ? band("Overall (center's map rating)", a.level)
     : `<p class="muted">${a.offSeason ? "Off season" : "No danger rating published"}.</p>`;
   const probs = a.problems.length ? `<p class="st-probs">Problems: ${a.problems.map((p) => `${esc(p.name)}${p.likelihood ? ` (${esc(p.likelihood)})` : ""}`).join(", ")}</p>` : "";
-  return `<div class="st-avy"><p class="st-sec">Avalanche · ${esc(a.zone)}</p>${bands}${probs}${a.link ? `<a class="st-link" href="${esc(a.link)}" target="_blank" rel="noopener">Full forecast at ${esc(a.center)}</a>` : ""}</div>`;
+  return `<div class="st-avy"><p class="st-sec">Avalanche · ${esc(a.zone)}</p>${a.issuedLabel ? `<p class="st-src st-avy-date">${esc(a.issuedLabel)}</p>` : ""}${bands}${probs}${a.link ? `<a class="st-link" href="${esc(a.link)}" target="_blank" rel="noopener">Full forecast at ${esc(a.center)}</a>` : ""}</div>`;
 }
 function camBlock(spot) {
   const c = CAMS[spot.id];
@@ -268,7 +268,7 @@ export function mountTotals(root, places) {
     <div class="st-search"><input type="search" id="st-q" placeholder="Search US resorts or towns" autocomplete="off" aria-label="Search US resorts or towns">
     <ul id="st-res" class="st-res" role="listbox" hidden></ul></div></div>
     <div id="st-favs"></div><div id="st-cards"></div>
-    <p class="st-foot">Snow from ECMWF, GFS, ICON and GEM (Open-Meteo) at each spot's mid elevation. Daily bars: muted is the last 3 days; solid is the model mean and the light part reaches the highest model. Total bars show the low to high model; the tick is the mean. Snow level is estimated as the freezing level minus 1,000 ft (SL). FL is the freezing level range. Ski areas from OpenSkiMap. Avalanche danger from avalanche.org (NWAC in Washington). Summaries for the six Washington resorts are written every 2 hours from 5 AM to 9 PM by a job that also reads the cam stills; other spots get a forecast-only summary.</p>`;
+    <p class="st-foot">Snow from ECMWF, GFS, ICON and GEM (Open-Meteo) at each spot's mid elevation. Daily bars: muted is the last 3 days; solid is the model mean and the light part reaches the highest model. Total bars show the low to high model; the tick is the mean. Snow level is estimated as the freezing level minus 1,000 ft (SL). FL is the freezing level range. Ski areas from OpenSkiMap. Avalanche danger from avalanche.org (NWAC in Washington). Summaries for the six Washington resorts are written every 30 minutes from 5 AM to 9 PM, including just after NWAC's 6 PM forecast, by a job that also reads the cam stills; other spots get a forecast-only summary.</p>`;
   const $ = (s) => root.querySelector(s);
 
   function load(spots) {

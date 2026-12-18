@@ -106,15 +106,37 @@ export async function avalanche(spot, getJson) {
   const f = spot.avy ? (layer.features || []).find((x) => String(x.id) === String(spot.avy.zone)) : zoneAt(layer, spot.lat, spot.lon);
   if (!f) return { none: true };
   const p = f.properties || {};
-  const out = { zone: p.name, center: p.center, link: p.link || p.center_link, level: p.danger_level, offSeason: !!p.off_season, bands: null, problems: [], bottom: "" };
+  const out = { zone: p.name, center: p.center, link: p.link || p.center_link, level: p.danger_level, offSeason: !!p.off_season, bands: null, problems: [], bottom: "",
+    tz: p.timezone || "America/Los_Angeles" };
+  // The map layer's dates carry no zone suffix; they are UTC (start 02:00 = 6 PM Pacific, NWAC's posting time).
+  if (p.start_date && p.end_date) Object.assign(out, forecastDates({ published_time: p.start_date + "Z", expires_time: p.end_date + "Z" }, out.tz));
   try {
     const d = await getJson(`${AVY}/product?type=forecast&center_id=${encodeURIComponent(p.center_id)}&zone_id=${f.id}`);
     const cur = (d?.danger || []).find((x) => x.valid_day === "current");
     if (cur) out.bands = { above: cur.upper, near: cur.middle, below: cur.lower };
+    Object.assign(out, forecastDates(d, out.tz));
     out.problems = (d?.forecast_avalanche_problems || []).map((x) => ({ name: x.name, likelihood: x.likelihood }));
     out.bottom = strip(d?.bottom_line).slice(0, 400);
   } catch { /* the map rating still shows */ }
   return out;
+}
+
+// Each forecast's own date (Scott, 2026-12-18). NWAC issues at 6 PM for the next day and the product expires at 6 PM on
+// that day, so the day it is for is the local date of expires_time minus 12 hours. updated_at is shown when it is
+// more than 15 minutes after the issue time (NWAC edits some zones up to a few hours later).
+export function forecastDates(d, tz = "America/Los_Angeles") {
+  const t = (x) => (x ? Date.parse(x) : NaN);
+  const pub = t(d?.published_time), exp = t(d?.expires_time), upd = t(d?.updated_at);
+  if (!Number.isFinite(exp)) return {};
+  const day = (ms) => new Date(ms).toLocaleDateString("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric" }).replace(",", "");
+  const wk = (ms) => new Date(ms).toLocaleDateString("en-US", { timeZone: tz, weekday: "short" });
+  const hm = (ms) => new Date(ms).toLocaleTimeString("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" });
+  const validFor = day(exp - 12 * 3600e3);
+  const validIso = new Date(exp - 12 * 3600e3).toLocaleDateString("en-CA", { timeZone: tz });
+  let label = `Forecast for ${validFor}`;
+  if (Number.isFinite(pub)) label += `, issued ${wk(pub)} ${hm(pub)}`;
+  if (Number.isFinite(upd) && Number.isFinite(pub) && upd - pub > 15 * 60e3) label += `, updated ${wk(upd) === wk(pub) ? "" : wk(upd) + " "}${hm(upd)}`;
+  return { validFor, validIso, issuedLabel: label };
 }
 
 /* ---------- forecast-only summary (searched spots, and a fallback when summaries.json has no fresh entry) ---------- */
