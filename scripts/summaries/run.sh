@@ -11,11 +11,20 @@ WORK="$(mktemp -d /tmp/mw-summaries.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 node scripts/summaries/gather.mjs "$WORK"
 PROMPT="$(sed "s|FACTS_PATH|$WORK/facts.json|" scripts/summaries/prompt.md)"
-claude -p "$PROMPT" --allowedTools Read --add-dir "$WORK" --output-format text < /dev/null > "$WORK/raw.txt"
-node -e '
+# One retry: the second pass gets the checker's violations.
+for try in 1 2; do
+  claude -p "$PROMPT" --allowedTools Read --add-dir "$WORK" --output-format text < /dev/null > "$WORK/raw.txt"
+  node -e '
 const fs=require("fs");const raw=fs.readFileSync(process.argv[1],"utf8");const m=raw.match(/\{[\s\S]*\}/);if(!m){console.error("no JSON in reply");process.exit(1)}
 const o=JSON.parse(m[0]);o.at=new Date().toISOString();fs.writeFileSync(process.argv[2],JSON.stringify(o,null,1)+"\n")' "$WORK/raw.txt" "$WORK/summaries.json"
-node scripts/summaries/check.mjs "$WORK/facts.json" "$WORK/summaries.json"
+  if CHECK="$(node scripts/summaries/check.mjs "$WORK/facts.json" "$WORK/summaries.json")"; then echo "$CHECK"; break; fi
+  echo "check failed (try $try): $CHECK"
+  [ "$try" = 2 ] && exit 1
+  PROMPT="$PROMPT
+
+Your last answer failed these checks. Fix exactly these and answer again:
+$CHECK"
+done
 cp "$WORK/summaries.json" summaries.json
 git add summaries.json
 if git diff --cached --quiet; then echo "no change"; exit 0; fi

@@ -64,7 +64,22 @@ export async function nwsText(spot, getJson) {
   const url = pt?.properties?.forecast;
   if (!url) return null;
   const f = await getJson(url);
-  return (f?.properties?.periods || []).slice(0, 2).map((p) => ({ name: p.name, text: p.detailedForecast || p.shortForecast }));
+  return (f?.properties?.periods || []).slice(0, 2).map((p) => ({ name: p.name, text: shortNws(p) }));
+}
+// NWS period -> "Snow. Low 29. WSW 8-15 mph, gusts 30. New snow 3-7 in." (sky, temp, wind, snow amount only).
+const DIRS = { north: "N", south: "S", east: "E", west: "W", northeast: "NE", northwest: "NW", southeast: "SE", southwest: "SW" };
+const abbrDir = (s) => s.toLowerCase().split(/\s+/).map((w) => DIRS[w] || w[0].toUpperCase()).join("");
+export function shortNws(p) {
+  const d = p.detailedForecast || "";
+  const out = [String(p.shortForecast || "").replace(/\.$/, "")];
+  const t = /(Low|High) (?:around|near) (-?\d+)/.exec(d);
+  if (t) out.push(`${t[1]} ${t[2]}°F`);
+  else if (fin(p.temperature)) out.push(`${p.isDaytime ? "High" : "Low"} ${p.temperature}°F`);
+  const w = /((?:(?:north|south)?(?:east|west)|north|south)(?:\s+(?:(?:north|south)?(?:east|west)|north|south))*) wind (?:around |)(\d+)(?: to (\d+))? mph(?:, with gusts as high as (\d+) mph)?/i.exec(d);
+  if (w) out.push(`${abbrDir(w[1])} ${w[2]}${w[3] ? `-${w[3]}` : ""} mph${w[4] ? `, gusts ${w[4]}` : ""}`);
+  const s = /New snow accumulation of (?:(\d+) to )?(\d+|less than (?:one|half an) inch)/i.exec(d);
+  if (s) out.push(`New snow ${s[1] ? `${s[1]}-${s[2]} in` : /less/i.test(s[2]) ? "under 1 in" : `${s[2]} in`}`);
+  return out.filter(Boolean).join(". ") + ".";
 }
 
 /* ---------- avalanche ---------- */
@@ -103,18 +118,19 @@ export async function avalanche(spot, getJson) {
 }
 
 /* ---------- forecast-only summary (searched spots, and a fallback when summaries.json has no fresh entry) ---------- */
-export function plainSummary({ name, now, sum, avy, depth }) {
+// The takeaway only: no live numbers (those live in Current conditions). Best day, trend vs the past 3 days, and the
+// avalanche implication. Used for searched spots and when summaries.json has no fresh entry.
+export function plainSummary({ sum, avy }) {
   const bits = [];
-  if (now?.sky) bits.push(`${now.sky} right now${fin(now.temp) ? `, ${now.temp}°F` : ""}${fin(now.wind) ? `, wind ${now.dir} ${now.wind} mph` : ""}.`);
-  const h24 = sum?.h24?.range, d5 = sum?.d5?.range;
-  if (h24) bits.push(h24.hi < 0.5 ? "Little or no new snow in the next 24 hours." : `${fmtR(h24)} of snow in the next 24 hours.`);
-  if (d5) bits.push(`${fmtR(d5)} over 5 days.`);
-  if (fin(sum?.snowLevel)) bits.push(`Snow level near ${(Math.round(sum.snowLevel / 100) * 100).toLocaleString("en-US")} ft.`);
+  const next5 = (sum?.next || []).slice(0, 5).filter((d) => d.range);
+  const bestDay = next5.reduce((a, d) => (!a || d.range.mid > a.range.mid ? d : a), null);
   const past = (sum?.days || []).reduce((a, d) => a + (d.snow || 0), 0);
-  if (sum?.days?.length) bits.push(past >= 0.5 ? `About ${Math.round(past * 10) / 10}" fell in the last 3 days.` : "Dry the last 3 days.");
-  if (fin(depth?.in)) bits.push(`${Math.round(depth.in)}" on the ground at SNOTEL ${depth.name}.`);
-  if (avy?.bands && avy.bands.above > 0) bits.push(`Avalanche danger ${DANGER[avy.bands.above]} above treeline.`);
-  else if (avy?.level > 0) bits.push(`Avalanche danger ${DANGER[avy.level]} overall.`);
+  const d5 = sum?.d5?.range?.mid ?? 0;
+  if (bestDay && bestDay.range.mid >= 2) {
+    const day = new Date(`${bestDay.day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long" });
+    bits.push(`Best snow day looks like ${day}${d5 > past + 2 ? ", with more coming than the last 3 days brought" : ""}.`);
+  } else bits.push(past >= 2 ? "Mostly dry ahead, so ski the recent snow before it settles." : "Little new snow ahead or behind, so expect firm or old snow.");
+  if (avy?.bands?.above >= 3 || avy?.level >= 3) bits.push("Avalanche danger is elevated, so keep backcountry terrain simple.");
   return bits.join(" ");
 }
 const fmtR = (r) => { const a = Math.round(r.lo * 10) / 10, b = Math.round(r.hi * 10) / 10; return a === b ? `${a}"` : `${a}-${b}"`; };
