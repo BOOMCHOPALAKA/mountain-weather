@@ -1,29 +1,29 @@
 {
  "spots": {
   "res_baker": {
-   "text": "Saturday is the pick as Friday's heavy storm eases, with dense, wind affected snow near the top. Snowfall keeps building on recent days, so give the new snow time to settle before steep terrain.",
+   "text": "Friday offers the deepest turns as storm totals keep building with dense, wind affected snow. Stick to low angle, sheltered trees because dangerous storm slabs are likely.",
    "cam": false
   },
   "res_stevens": {
-   "text": "Saturday morning looks best after heavy snow tonight, with refills through Sunday and drier, wind drifted snow on top. It is a big jump from recent days, and the avalanche forecast did not load, so check NWAC before steep terrain.",
-   "cam": false
+   "text": "Friday and Saturday bring the best storm skiing with building, dense, wind drifted snow. The pass camera shows snow covered trees and gray skies, while dangerous storm slabs mean keeping to sheltered slopes under thirty five degrees.",
+   "cam": true
   },
   "res_summit_snoq": {
-   "text": "Sunday is the best bet, bringing the most snow after wet, heavy snow Friday, and the summit cam shows wet pavement. Snow builds again after a quieter Thursday; the avalanche forecast did not load, so check NWAC before steep terrain.",
+   "text": "Saturday and Sunday offer the best turns as snowfall keeps building with dense, wet snow. The summit camera shows gray skies over wet highway lanes, and dangerous storm slabs require sticking to gentle, forested slopes.",
    "cam": true
   },
   "res_crystal": {
-   "text": "Saturday is the pick after a stormy night, with another reload Sunday and drier but wind affected snow up high. Storm slabs are likely, so start on low angle, well treed slopes and avoid crossing below steep alpine terrain.",
+   "text": "Friday and Sunday provide the best powder windows as snowfall builds compared to recent days. Expect wind affected, dense snow and stick to low angle, well treed slopes where storm slabs are likely.",
    "cam": false
   },
   "res_white_pass": {
-   "text": "Saturday looks best after heavy snow through tonight, with more Sunday; the summit cam shows snow covering everything off the road. Snow is drier on top but wind loaded, so expect storm slabs and stay on low angle, treed slopes.",
+   "text": "Friday and Sunday offer the deepest storm skiing as snow totals keep building. The summit camera shows snowy lots under gray skies, with dense, wind drifted snow and storm slabs requiring gentle, sheltered terrain.",
    "cam": true
   },
   "res_mission": {
-   "text": "Sunday brings the biggest refresh, so Monday is the pick; until then strong winds scour and drift the light, dry snow. Cams show grooming and fog with snow plastered trees; storm slabs are likely, so keep to low angle terrain.",
+   "text": "Sunday offers the best powder window as snowfall builds over the weekend. Webcams show rime coated trees and fog at upper elevations, where dry, wind drifted snow creates storm slabs that require staying on lower angle slopes.",
    "cam": true
   }
  },
- "at": "2026-12-18T17:05:58.067Z"
+ "at": "2026-12-18T18:33:58.879Z"
 }
