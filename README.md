@@ -1,4 +1,4 @@
-# Mountain Weather
+# Weather Window
 
 Mountain weather on your phone: where to ski, where to hike, and what it looks like up there right now.
 
