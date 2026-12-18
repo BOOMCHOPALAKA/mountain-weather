@@ -980,3 +980,14 @@ dialog.pv::backdrop { background: var(--bg); }
 .st-day b { color: var(--ink); }
 .st-day .st-sn { font-family: var(--display); font-size: 17px; font-weight: 700; color: var(--measured); }
 .st-foot { font-size: 12px; color: var(--muted); margin: 0; }
+.st-bars { display: grid; grid-template-columns: repeat(13, 1fr); gap: 2px; align-items: end; padding-bottom: var(--s1); border-bottom: 1px solid var(--line); }
+.st-col { display: grid; grid-template-rows: auto 72px auto; justify-items: center; gap: 2px; min-width: 0; }
+.st-col.today { border-left: 1px dashed var(--line-strong); }
+.st-num { font-size: 10px; font-weight: 600; color: var(--forecast); min-height: 12px; line-height: 12px; }
+.st-col.past .st-num { color: var(--muted); }
+.st-track { position: relative; width: 70%; height: 72px; }
+.st-hi, .st-mean { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 2px 2px 0 0; }
+.st-hi { background: var(--forecast); opacity: .3; }
+.st-mean { background: var(--forecast); }
+.st-col.past .st-hi, .st-col.past .st-mean { background: var(--line-strong); opacity: .7; }
+.st-dn { font-size: 10px; color: var(--muted); }

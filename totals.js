@@ -86,7 +86,15 @@ export function summarize(d, nowMs = Date.now()) {
       hi: tp.length ? Math.max(...tp) : null, lo: tp.length ? Math.min(...tp) : null,
     });
   }
+  // Next 10 local days from today: per-model daily sums, then the spread across models.
+  const fwd = new Map();
+  for (let i = 0; i < t.length; i++) { const k = dayOf(i); if (today && k >= today) { if (!fwd.has(k)) fwd.set(k, []); fwd.get(k).push(i); } }
+  const next = [...fwd].slice(0, 10).map(([k, idx]) => {
+    const per = snow.map((s) => windowSum(idx.map((i) => s[i]), 0, idx.length));
+    return { day: k, range: spread(per) };
+  });
   return {
+    next,
     h24: win(24), d5: win(120), d10: win(240),
     snowLevel: frz24.length ? Math.max(0, Math.min(...frz24) - SNOW_LEVEL_DROP_FT) : null,
     frzNow: meanAt(frz, i0), days,
@@ -154,6 +162,21 @@ function bar(w, max) {
   return `<span class="st-v">${r1(r.lo) === r1(r.hi) ? r1(r.lo) : `${r1(r.lo)}–${r1(r.hi)}`}″</span>
     <span class="st-bar" role="img" aria-label="Models: ${esc(title)}" title="${esc(title)}"><span class="st-fill" style="left:${pct(r.lo)};width:max(3px, calc(${pct(r.hi)} - ${pct(r.lo)}))"></span><span class="st-mid" style="left:${pct(r.mid)}"></span></span>`;
 }
+// OpenSnow-style daily bars: past 3 days muted on the left, then the next 10 days. The solid part is the model
+// mean; the lighter extension above it reaches the highest model.
+function dailyBars(s) {
+  const wd = (ymd) => new Date(`${ymd}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" }).slice(0, 2);
+  const cols = [...s.days.map((x) => ({ day: x.day, mid: x.snow, hi: x.snow, past: true })),
+    ...s.next.map((x) => ({ day: x.day, mid: x.range?.mid ?? null, hi: x.range?.hi ?? null, past: false }))];
+  const max = Math.max(1, ...cols.map((c) => c.hi).filter(fin));
+  const pct = (x) => `${Math.min(100, (x / max) * 100).toFixed(1)}%`;
+  return `<div class="st-bars" role="img" aria-label="Daily snow, last 3 days then next 10 days">${cols.map((c, i) => `
+    <div class="st-col${c.past ? " past" : ""}${i === s.days.length ? " today" : ""}">
+      <span class="st-num">${fin(c.mid) && c.mid >= 0.1 ? r1(c.mid) : ""}</span>
+      <span class="st-track">${fin(c.hi) ? `<span class="st-hi" style="height:${pct(c.hi)}"></span>` : ""}${fin(c.mid) ? `<span class="st-mean" style="height:${pct(c.mid)}"></span>` : ""}</span>
+      <span class="st-dn">${i === s.days.length ? "Tod" : wd(c.day)}</span>
+    </div>`).join("")}</div>`;
+}
 function card(spot, st, fav) {
   const star = fav ? `<button type="button" class="st-x" data-unfav="${esc(spot.id)}" aria-label="Remove ${esc(spot.name)}">×</button>` : "";
   const head = `<div class="st-head"><div><h3 class="st-name">${esc(spot.name)}</h3><p class="st-sub">${esc(spot.sub)}</p></div>${star}</div>`;
@@ -169,6 +192,7 @@ function card(spot, st, fav) {
     <span>SL ${fin(x.frzLo) ? ft(x.frzLo - SNOW_LEVEL_DROP_FT) : "–"}</span><span>FL ${ft(x.frzLo)}–${ft(x.frzHi)}</span>
     <span>${fin(x.hi) ? Math.round(x.hi) : "–"}° / ${fin(x.lo) ? Math.round(x.lo) : "–"}°</span></div>`).join("");
   return `<article class="card st-card">${head}
+    ${dailyBars(s)}
     <div class="st-rows">${row("24h", s.h24)}${row("5 day", s.d5)}${row("10 day", s.d10)}</div>
     <p class="st-meta"><span>Snow level ~${ft(s.snowLevel)} ft</span><span>Depth ${dep} <small>${depSrc}</small></span></p>
     <div class="st-past" aria-label="Last 3 days"><p class="st-past-h">Last 3 days</p><div class="st-days">${past}</div></div>
@@ -186,7 +210,7 @@ export function mountTotals(root, places) {
     <div class="st-search"><input type="search" id="st-q" placeholder="Search US resorts or towns" autocomplete="off" aria-label="Search US resorts or towns">
     <ul id="st-res" class="st-res" role="listbox" hidden></ul></div></div>
     <div id="st-favs"></div><div id="st-cards"></div>
-    <p class="st-foot">Snow from ECMWF, GFS, ICON and GEM (Open-Meteo) at each spot's mid elevation. The bar shows the low to high model; the tick is the mean. Snow level is estimated as the freezing level minus 1,000 ft (SL). FL is the freezing level range. Ski areas from OpenSkiMap.</p>`;
+    <p class="st-foot">Snow from ECMWF, GFS, ICON and GEM (Open-Meteo) at each spot's mid elevation. Daily bars: muted is the last 3 days; solid is the model mean and the light part reaches the highest model. Total bars show the low to high model; the tick is the mean. Snow level is estimated as the freezing level minus 1,000 ft (SL). FL is the freezing level range. Ski areas from OpenSkiMap.</p>`;
   const $ = (s) => root.querySelector(s);
 
   function load(spots) {
