@@ -1,0 +1,29 @@
+{
+ "spots": {
+  "res_baker": {
+   "text": "Snowing hard at 32°F, S wind 15 mph gusting 35, visibility 1.4 miles. NWS expects 1 to 2 inches tonight and 4 to 8 Friday; models show 9 to 15 inches over the next day and 13 to 23 over 5 days, snow level near 1,800 ft. Avalanche danger is Considerable above treeline, with storm slabs likely.",
+   "cam": false
+  },
+  "res_stevens": {
+   "text": "Rain and snow mix at 32°F, SW wind 8 mph gusting 22. NWS expects 3 to 7 inches tonight and 8 to 12 Friday; models show 8 to 11 inches over the next day and 18 to 26 over 5 days, snow level near 2,700 ft. Avalanche danger is Considerable above treeline, storm slabs and wet loose likely.",
+   "cam": false
+  },
+  "res_summit_snoq": {
+   "text": "Snowing at 33°F with light wind, and the cam shows a wet road with haze. NWS calls for rain and snow with fog through Friday, with 1 to 2 inches of rain Friday; models show 0 to 7 inches of snow over the next day and 14 to 23 over 5 days, snow level near 2,500 ft. Avalanche danger is Considerable above treeline.",
+   "cam": true
+  },
+  "res_crystal": {
+   "text": "Snowing at 31°F, SW wind 17 mph gusting 34. NWS expects 3 to 7 inches tonight and 6 to 10 Friday; models show 4 to 12 inches over the next day and 14 to 36 over 5 days, snow level near 3,200 ft. Morse Lake SNOTEL has 49 inches of snow; avalanche danger is Considerable above treeline, storm slabs likely.",
+   "cam": false
+  },
+  "res_white_pass": {
+   "text": "Snowing hard at 30°F, gusts to 36 mph, visibility 0.2 miles; the cam shows a snow covered road. NWS expects 6 to 10 inches tonight and 10 to 16 Friday; models show 9 to 15 inches over the next day and 24 to 35 over 5 days, snow level near 3,100 ft. Avalanche danger is Considerable above treeline, storm slabs likely.",
+   "cam": true
+  },
+  "res_mission": {
+   "text": "Snowing at 29°F, wind 17 mph gusting 23, visibility 0.2 miles. NWS expects under 1 inch tonight and 1 to 3 Friday, gusts to 53; models show 2 to 4 inches over the next day and 7 to 15 over 5 days, snow level near 2,800 ft. Upper Wheeler SNOTEL shows 9 inches of snow; avalanche danger is Considerable above treeline, storm slabs likely.",
+   "cam": false
+  }
+ },
+ "at": "2026-12-18T06:52:00.673Z"
+}
