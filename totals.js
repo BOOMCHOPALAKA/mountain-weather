@@ -138,7 +138,26 @@ export async function depth(spot) {
 }
 // One request for many spots (Open-Meteo takes comma-separated points and returns one result per point), so the
 // cards never burst past the per-minute limit. One retry after a 429.
+// Per-spot saved copies for offline use (Scott, 2026-12-18). The forecast and current-conditions requests batch every
+// shown spot into one URL, and that URL changes when a favorite is added, so the service worker's copy of an older
+// batch can't answer a new one. Each spot's last good answer is kept in localStorage and used when a batch fails.
+const SAVE_PREFIX = "mw3:spot:";
+const spotKey = (kind, s) => `${SAVE_PREFIX}${kind}:${s.lat.toFixed(4)},${s.lon.toFixed(4)},${Math.round(s.elev_ft)}`;
+export async function batchWithSaved(kind, spots, fetchAll) {
+  try {
+    const list = await fetchAll();
+    spots.forEach((s, i) => { try { if (list[i]) localStorage.setItem(spotKey(kind, s), JSON.stringify(list[i])); } catch { /* quota or blocked */ } });
+    return list;
+  } catch (e) {
+    const saved = spots.map((s) => { try { return JSON.parse(localStorage.getItem(spotKey(kind, s))); } catch { return null; } });
+    if (saved.some(Boolean)) return saved;
+    throw e;
+  }
+}
 export async function forecast(spots) {
+  return batchWithSaved("fc", spots, () => forecastLive(spots));
+}
+async function forecastLive(spots) {
   const url = `${OM}?latitude=${spots.map((s) => s.lat.toFixed(4)).join(",")}&longitude=${spots.map((s) => s.lon.toFixed(4)).join(",")}`
     + `&elevation=${spots.map((s) => Math.round(s.elev_ft / 3.28084)).join(",")}`
     + `&hourly=snowfall,freezing_level_height,temperature_2m&models=${MODELS.map((m) => m[0]).join(",")}`
@@ -278,8 +297,9 @@ export function mountTotals(root, places) {
     if (!todo.length) return;
     for (const s of todo) state.set(s.id, { state: "loading" });
     const later = (s, key, p) => p.catch(() => null).then((v) => { const cur = state.get(s.id); if (cur?.state === "ok") { cur[key] = v; draw(); } });
-    const nowP = json(currentUrl(todo)).then((d) => (Array.isArray(d) ? d : [d])).catch(() => []);
+    const nowP = batchWithSaved("now", todo, () => json(currentUrl(todo)).then((d) => (Array.isArray(d) ? d : [d]))).catch(() => []);
     forecast(todo).then((list) => todo.forEach((s, i) => {
+      if (!list[i]) { state.set(s.id, { state: "error" }); return; }
       state.set(s.id, { state: "ok", sum: summarize(list[i]), depth: undefined, now: undefined, nws: undefined, avy: undefined });
       later(s, "depth", depth(s));
       later(s, "now", nowP.then((l) => nowFacts(l[i]?.current)));
