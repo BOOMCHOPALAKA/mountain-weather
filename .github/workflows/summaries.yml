@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  pages: write
 concurrency:
   group: summaries
   cancel-in-progress: false
@@ -32,4 +33,15 @@ jobs:
           test -n "$CLAUDE_CODE_OAUTH_TOKEN" || { echo "Missing secret CLAUDE_CODE_OAUTH_TOKEN"; exit 1; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BEFORE="$(git rev-parse HEAD)"
           bash scripts/summaries/run.sh
+          echo "BEFORE=$BEFORE" >> "$GITHUB_ENV"
+      # A push made with GITHUB_TOKEN starts no other workflow, so the branch Pages build would not run on its own.
+      # Ask GitHub for a Pages build of main: the same effect as a push, per the REST docs.
+      - name: Rebuild Pages
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(git rev-parse HEAD)" = "$BEFORE" ]; then echo "no new commit, no rebuild"; exit 0; fi
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" --jq .status
