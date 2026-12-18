@@ -1,11 +1,11 @@
 {
-  "at": "2026-12-18T06:37:53-08:00",
-  "ski": "Snow falls across the Washington and Oregon Cascades through Monday, and it dries out Tuesday. Snow coming: White Pass gets 42 in at 5,500 ft and the Mount Adams backcountry 65 in at 7,795 ft by Tuesday, NWAC Considerable today. Best ski day: Mount Ellinor and Lake Cushman on Saturday, good weather window all day, through 10 PM, NWAC Considerable today.",
-  "hike": "Snow continues in the Cascades through Monday, and it dries out Tuesday. Best hike day: Hurricane Ridge on Saturday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "at": "2026-12-18T12:37:41-08:00",
+  "ski": "Snow keeps falling in the Cascades through Sunday, and it turns drier Tuesday. Snow coming: White Pass gets 39 in at 5,500 ft and the Mount Rainier backcountry 57 in at 6,919 ft by Tuesday, NWAC Considerable today. Best ski day: North Cascades Highway on Saturday, good weather window all day, through 10 PM, NWAC High today.",
+  "hike": "Snow keeps falling in the Cascades through Sunday, and it turns drier Tuesday. Best hike day: Hurricane Ridge on Saturday, good weather window all day, through 10 PM, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-18T06:37:35-08:00",
+    "at": "2026-12-18T12:37:29-08:00",
     "ski": {
-      "id": "ellinor",
+      "id": "nchwy",
       "ymd": "2026-12-19"
     },
     "hike": {
