@@ -1,7 +1,7 @@
 # Writes summaries.json every 2 hours from 5 AM to 9 PM Pacific (the cron below is in UTC and set for PST,
 # so during daylight time the runs land an hour later, 6 AM to 10 PM). Same steps as the launchd job on Scott's Mac:
-# scripts/summaries/run.sh gathers facts and cam stills, has Claude write the takeaways, checks them, and pushes summaries.json.
-# Auth: CLAUDE_CODE_OAUTH_TOKEN, made with `claude setup-token` (Scott's Claude subscription, no API billing).
+# scripts/summaries/run.sh gathers facts and cam stills, has the model write the takeaways, checks them, and pushes summaries.json.
+# Writer: Gemini API free tier (scripts/summaries/gemini.mjs), key in the repo secret GEMINI_API_KEY.
 name: Summaries
 on:
   schedule:
@@ -24,13 +24,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install Claude Code
-        run: npm install -g @anthropic-ai/claude-code
       - name: Write and push summaries
         env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          test -n "$CLAUDE_CODE_OAUTH_TOKEN" || { echo "Missing secret CLAUDE_CODE_OAUTH_TOKEN"; exit 1; }
+          test -n "$GEMINI_API_KEY" || { echo "Missing secret GEMINI_API_KEY"; exit 1; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           BEFORE="$(git rev-parse HEAD)"

@@ -13,7 +13,13 @@ node scripts/summaries/gather.mjs "$WORK"
 PROMPT="$(sed "s|FACTS_PATH|$WORK/facts.json|" scripts/summaries/prompt.md)"
 # One retry: the second pass gets the checker's violations.
 for try in 1 2; do
-  claude -p "$PROMPT" --allowedTools Read --add-dir "$WORK" --output-format text < /dev/null > "$WORK/raw.txt"
+  # GitHub Actions sets GEMINI_API_KEY and uses Gemini; the Mac's launchd job has no key and keeps using claude -p.
+  if [ -n "${GEMINI_API_KEY:-}" ]; then
+    printf '%s' "$PROMPT" > "$WORK/prompt.txt"
+    node scripts/summaries/gemini.mjs "$WORK/facts.json" "$WORK/prompt.txt" "$WORK/raw.txt"
+  else
+    claude -p "$PROMPT" --allowedTools Read --add-dir "$WORK" --output-format text < /dev/null > "$WORK/raw.txt"
+  fi
   node -e '
 const fs=require("fs");const raw=fs.readFileSync(process.argv[1],"utf8");const m=raw.match(/\{[\s\S]*\}/);if(!m){console.error("no JSON in reply");process.exit(1)}
 const o=JSON.parse(m[0]);o.at=new Date().toISOString();fs.writeFileSync(process.argv[2],JSON.stringify(o,null,1)+"\n")' "$WORK/raw.txt" "$WORK/summaries.json"
