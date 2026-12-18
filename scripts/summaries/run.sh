@@ -31,6 +31,14 @@ const o=JSON.parse(m[0]);o.at=new Date().toISOString();fs.writeFileSync(process.
 Your last answer failed these checks. Fix exactly these and answer again:
 $CHECK"
 done
+# Skip the commit when the takeaways match what is live and that copy is under 5 hours old (the page drops a
+# summary after 6), so a run every 30 minutes adds a commit only when the text changed.
+if node -e '
+const fs=require("fs");let a;try{a=JSON.parse(fs.readFileSync("summaries.json"))}catch{process.exit(1)}
+const b=JSON.parse(fs.readFileSync(process.argv[1]));
+process.exit(JSON.stringify(a.spots)===JSON.stringify(b.spots)&&Date.now()-Date.parse(a.at)<5*3600e3?0:1)' "$WORK/summaries.json"; then
+  echo "no change"; exit 0
+fi
 cp "$WORK/summaries.json" summaries.json
 git add summaries.json
 if git diff --cached --quiet; then echo "no change"; exit 0; fi
