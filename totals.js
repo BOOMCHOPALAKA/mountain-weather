@@ -216,7 +216,7 @@ function summaryBlock(spot, st, saved) {
   const fresh = saved && Date.now() - Date.parse(saved.at) < SUMMARY_MAX_AGE_MS;
   const text = fresh ? saved.text : plainSummary({ name: spot.name, now: st.now, sum: st.sum, avy: st.avy, depth: st.depth });
   if (!text) return "";
-  const note = fresh ? `Updated ${tclock(saved.at)}${saved.cam ? " · includes a cam read" : " · no cam still for this spot"}` : "Forecast-only summary, built on this page";
+  const note = fresh ? `Updated ${tclock(saved.at)}${saved.cam ? " · includes a cam read" : " · forecast data only, no cam read"}` : "Forecast-only summary, built on this page";
   return `<div class="st-sum"><p>${esc(text)}</p><p class="st-sum-n">${esc(note)}</p></div>`;
 }
 function nowBlock(st) {
