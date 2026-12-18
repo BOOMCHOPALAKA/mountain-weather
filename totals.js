@@ -18,6 +18,11 @@ const DEFAULTS = ["res_baker", "res_stevens", "res_summit_snoq", "res_crystal", 
 const fin = (x) => typeof x === "number" && Number.isFinite(x);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const r1 = (x) => (fin(x) ? (x < 10 ? Math.round(x * 10) / 10 : Math.round(x)) : null);
+// Daily amounts to the nearest half inch (Scott, 2026-12-18): whole numbers without ".0", "<0.5" for a trace, "" for none.
+export const half = (x) => (!fin(x) || x < 0.05 ? "" : x < 0.25 ? "<0.5" : String(Math.round(x * 2) / 2));
+const whole = (x) => (fin(x) ? Math.round(x) : null);
+// Bar color by amount, same on past and forecast bars: blue below 6 in, muted gold from 6, bright gold from 12.
+export const tier = (x) => (!fin(x) ? 0 : Math.round(x * 2) / 2 >= 12 ? 2 : Math.round(x * 2) / 2 >= 6 ? 1 : 0);
 const ft = (x) => (fin(x) ? `${Math.round(x / 100) * 100}`.replace(/\B(?=(\d{3})+$)/g, ",") : "–");
 const LS = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
@@ -184,7 +189,7 @@ function bar(w, max) {
   if (!r) return `<div class="st-row"><span class="st-k"></span><span class="st-v muted">–</span><span class="st-bar"></span></div>`;
   const pct = (x) => `${Math.min(100, (x / max) * 100).toFixed(1)}%`;
   const title = w.per.map(([n, v]) => `${n} ${fin(v) ? r1(v) + '"' : "–"}`).join(", ");
-  return `<span class="st-v">${r1(r.lo) === r1(r.hi) ? r1(r.lo) : `${r1(r.lo)}–${r1(r.hi)}`}″</span>
+  return `<span class="st-v">${whole(r.lo) === whole(r.hi) ? whole(r.lo) : `${whole(r.lo)}–${whole(r.hi)}`}″</span>
     <span class="st-bar" role="img" aria-label="Models: ${esc(title)}" title="${esc(title)}"><span class="st-fill" style="left:${pct(r.lo)};width:max(3px, calc(${pct(r.hi)} - ${pct(r.lo)}))"></span><span class="st-mid" style="left:${pct(r.mid)}"></span></span>`;
 }
 // OpenSnow-style daily bars: past 3 days muted on the left, then the next 10 days. The solid part is the model
@@ -198,8 +203,8 @@ function dailyBars(s) {
   const np = s.days.length, nf = cols.length - np;
   const cap = `<p class="st-bars-cap">New snow per day (in)</p><div class="st-bars-lab" style="grid-template-columns:${np}fr ${nf}fr"><span>Past</span><span class="fc">Forecast</span></div>`;
   return `${cap}<div class="st-bars" role="img" aria-label="New snow per day in inches, last ${np} days then next ${nf} days">${cols.map((c, i) => `
-    <div class="st-col${c.past ? " past" : ""}${i === s.days.length ? " today" : ""}">
-      <span class="st-num">${fin(c.mid) && c.mid >= 0.1 ? r1(c.mid) : ""}</span>
+    <div class="st-col${c.past ? " past" : ""}${i === s.days.length ? " today" : ""} t${tier(c.mid)}">
+      <span class="st-num">${half(c.mid)}</span>
       <span class="st-track">${fin(c.hi) ? `<span class="st-hi" style="height:${pct(c.hi)}"></span>` : ""}${fin(c.mid) ? `<span class="st-mean" style="height:${pct(c.mid)}"></span>` : ""}</span>
       <span class="st-dn">${i === s.days.length ? "Tod" : wd(c.day)}</span>
     </div>`).join("")}</div>`;
@@ -216,7 +221,7 @@ function card(spot, st, fav) {
   const dep = d === undefined ? "…" : d && fin(d.in) ? `${Math.round(d.in)}″` : "–";
   const depSrc = d === undefined ? "" : d?.failed ? "SNOTEL unavailable right now" : d?.name ? `SNOTEL ${esc(d.name)}${fin(d.mi) ? `, ${d.mi.toFixed(0)} mi` : ""}` : "No SNOTEL within 25 mi";
   const wd = (ymd) => new Date(`${ymd}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" });
-  const past = s.days.map((x) => `<div class="st-day"><b>${wd(x.day)}</b><span class="st-sn">${r1(x.snow)}″</span>
+  const past = s.days.map((x) => `<div class="st-day"><b>${wd(x.day)}</b><span class="st-sn">${half(x.snow) || "0"}″</span>
     <span>SL ${fin(x.frzLo) ? ft(x.frzLo - SNOW_LEVEL_DROP_FT) : "–"}</span><span>FL ${ft(x.frzLo)}–${ft(x.frzHi)}</span>
     <span>${fin(x.hi) ? Math.round(x.hi) : "–"}° / ${fin(x.lo) ? Math.round(x.lo) : "–"}°</span></div>`).join("");
   return `<article class="card st-card">${head}

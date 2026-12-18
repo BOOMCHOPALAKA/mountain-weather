@@ -1025,3 +1025,17 @@ dialog.pv::backdrop { background: var(--bg); }
 .st-bars-cap { margin: var(--s1) 0 2px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .st-bars-lab { display: grid; gap: 2px; font-size: 10px; color: var(--muted); margin-bottom: 2px; }
 .st-bars-lab .fc { border-left: 1px dashed var(--line-strong); padding-left: 4px; color: var(--forecast); }
+/* Daily bar colors by amount (Scott, 2026-12-18): blue below 6 in, muted gold from 6, bright gold from 12. Past bars stay muted. */
+.st-col { --bar: var(--forecast); --bar-text: var(--forecast); }
+.st-col.t1 { --bar: #C9A227; --bar-text: #85690F; }
+.st-col.t2 { --bar: #F2B705; --bar-text: #8F5F00; }
+.st-col .st-mean { background: var(--bar); }
+.st-col .st-hi { background: var(--bar); opacity: .3; }
+.st-col .st-num { color: var(--bar-text); }
+.st-col.past.t0 { --bar: var(--line-strong); --bar-text: var(--muted); }
+.st-col.past .st-mean, .st-col.past .st-hi { background: var(--bar); opacity: .55; }
+.st-col.past .st-num { color: var(--bar-text); opacity: .8; }
+@media (prefers-color-scheme: dark) {
+  .st-col.t1 { --bar-text: #E3C766; }
+  .st-col.t2 { --bar-text: #FFD34D; }
+}
