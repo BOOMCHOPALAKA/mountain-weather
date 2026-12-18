@@ -19,6 +19,8 @@ import { avalFor, depthReading, zonesFrom, zoneExpired, forecastNotice } from ".
 import { landing, briefDrift, driftReady } from "./guide.js";
 import { placeView, tabFor } from "./place.js";
 import * as UI from "./ui.js";
+import { mountTotals } from "./totals.js";
+let totals = null;   // the Ski view's snow totals section, mounted on first Ski render
 
 const MODES = ["ski", "hike"];
 const OLD_SKI = ["resorts", "backcountry"];   // v2 hashes and saved views
@@ -301,6 +303,9 @@ function renderMain() {
   S.now = Date.now();
   shell();
   document.querySelectorAll(".seg [data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === S.mode)));
+  const tEl = $("#totals");
+  tEl.hidden = S.mode !== "ski";
+  if (S.mode === "ski" && !totals) totals = mountTotals(tEl, S.P.places);
   const m = landingModel();
   swap("brief", $("#brief-slot"), UI.tldr(briefFor(S.mode, m), S.mode));
   swap("guide", $("#guide-slot"), UI.guide(m));
@@ -611,6 +616,7 @@ document.addEventListener("error", (e) => {   // a cam that fails to load says s
 
 /* ---------- Refresh, return to the tab, compact header (v2) ---------- */
 function refresh() {   // fetch again; a landing forecast stays on the device as the fallback until a new one replaces it
+  totals?.refresh();
   if (!S.P) { location.reload(); return; }   // the place list never loaded: start over
   S.triedAt = Date.now();
   for (const u of S.seen) {
