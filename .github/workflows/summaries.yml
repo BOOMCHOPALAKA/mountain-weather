@@ -5,6 +5,8 @@
 name: Summaries
 on:
   schedule:
+    # If scheduled runs stop appearing (gh run list --event schedule), a commit that edits this file re-registers the
+    # schedule; workflow_dispatch below runs it by hand meanwhile.
     # At :15 and :45, so a run lands just after NWAC's 6 PM PST post (02:00 UTC; its forecasts are mostly final by
     # about 6:30) at 6:15 and 6:45 PM.
     - cron: "15,45 13-23 * * *"
