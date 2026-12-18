@@ -1,29 +1,29 @@
 {
  "spots": {
   "res_baker": {
-   "text": "Storm peaks Friday with dense, wind affected snow, well above recent days. Saturday is the pick. Storm slabs likely, so start in low angle, sheltered terrain.",
+   "text": "Saturday is the pick as Friday's heavy storm eases, with dense, wind affected snow near the top. Snowfall keeps building on recent days, so give the new snow time to settle before steep terrain.",
    "cam": false
   },
   "res_stevens": {
-   "text": "Heavy, dense snow builds Friday through Sunday. Saturday is the powder day. Slides likely at every elevation, so keep to lower angle, wind sheltered slopes.",
+   "text": "Saturday morning looks best after heavy snow tonight, with refills through Sunday and drier, wind drifted snow on top. It is a big jump from recent days, and the avalanche forecast did not load, so check NWAC before steep terrain.",
    "cam": false
   },
   "res_summit_snoq": {
-   "text": "Pass cam shows fog, and rain mixes in down low, so expect heavy wet snow. Sunday looks deepest. Stick to lower angle treed slopes.",
+   "text": "Sunday is the best bet, bringing the most snow after wet, heavy snow Friday, and the summit cam shows wet pavement. Snow builds again after a quieter Thursday; the avalanche forecast did not load, so check NWAC before steep terrain.",
    "cam": true
   },
   "res_crystal": {
-   "text": "Snow builds well past recent days, deepest Friday and Sunday, dense and wind affected up high. Sunday is the pick. Storm slabs likely, so stay in lower angle trees.",
+   "text": "Saturday is the pick after a stormy night, with another reload Sunday and drier but wind affected snow up high. Storm slabs are likely, so start on low angle, well treed slopes and avoid crossing below steep alpine terrain.",
    "cam": false
   },
   "res_white_pass": {
-   "text": "Summit cam shows fresh snow covering the pass. Friday dumps the most, drier but wind packed. Saturday is the powder day. Storm slabs likely, so keep to lower angle trees.",
+   "text": "Saturday looks best after heavy snow through tonight, with more Sunday; the summit cam shows snow covering everything off the road. Snow is drier on top but wind loaded, so expect storm slabs and stay on low angle, treed slopes.",
    "cam": true
   },
   "res_mission": {
-   "text": "Cams show snow falling at Midway and rimed trees in cloud. Dry snow, but wind will pack it. Sunday brings the biggest refill. Storm slabs likely, so stay on low angle terrain.",
+   "text": "Sunday brings the biggest refresh, so Monday is the pick; until then strong winds scour and drift the light, dry snow. Cams show grooming and fog with snow plastered trees; storm slabs are likely, so keep to low angle terrain.",
    "cam": true
   }
  },
- "at": "2026-12-18T07:10:56.567Z"
+ "at": "2026-12-18T17:05:58.067Z"
 }
