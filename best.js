@@ -110,14 +110,19 @@ export function rankBy(chip, cands, day, half = "am", maxMi = MAX_DRIVE_MI) {
 
 const tierOf = (x) => (!fin(x) ? 0 : Math.round(x * 2) / 2 >= 12 ? 2 : Math.round(x * 2) / 2 >= 6 ? 1 : 0);
 const amtText = (x) => (!fin(x) ? "–" : x < 0.25 ? "0" : String(Math.round(x * 2) / 2));
-export function rowHtml(c, day, i, half = "am") {
+// The ranked extras a Best row adds to the shared spot card (totals.js card()): rank, time-labeled tags and the big
+// amount. Best has no row component of its own, so every list shows the same card (Scott, 2026-12-19).
+export function rowParts(c, day, i, half = "am") {
   const when = dayLabel(day), wwhen = `${when} ${halfLabel(half)}`, swhen = day === 0 ? "Next 24h" : when;
   const tag = (cls, ic, text, est, w = when) => `<span class="bt ${cls}">${icon(ic)}<span class="bt-when">${w}</span>${esc(text)}${est ? ' <span class="bt-src">est.</span>' : ""}</span>`;
   const wt = weatherTag(c.w);
   const tags = [tag(`q-${c.cond.key}`, c.cond.icon, c.cond.label, true), wt ? tag(`sky-${wt[0]}`, wt[2], wt[1], false, wwhen) : ""];
   const avy = c.kind === "backcountry" && fin(c.level) && c.level > 0 ? `<span class="bavy d${c.level}"><b>${c.level}</b>${DANGER[c.level]}</span>` : "";
-  const sub = `${c.kind === "backcountry" ? "Avalanche zone" : "Resort"} · about ${Math.round(c.driveMi)} mi`;
-  return `<li><button type="button" class="brow" data-go="${esc(c.id)}"><span class="brk">${i + 1}</span>
-    <span class="bmain"><b class="bname">${esc(c.kind === "backcountry" ? `${c.name} backcountry` : c.name)}</b><span class="bsub">${sub}</span><span class="btags">${tags.join("")}${avy}</span></span>
-    <span class="bbig t${tierOf(c.amt)}">${amtText(c.amt)}″<small>${swhen}</small></span></button></li>`;
+  return {
+    rank: i + 1,
+    name: c.kind === "backcountry" ? `${c.name} backcountry` : c.name,
+    sub: `${c.kind === "backcountry" ? "Avalanche zone" : "Resort"} · about ${Math.round(c.driveMi)} mi`,
+    tags: `<span class="btags">${tags.join("")}${avy}</span>`,
+    big: `<span class="bbig t${tierOf(c.amt)}">${amtText(c.amt)}″<small>${swhen}</small></span>`,
+  };
 }

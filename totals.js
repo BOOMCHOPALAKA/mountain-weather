@@ -6,7 +6,7 @@
 // Snow level is an estimate: Open-Meteo has no snow level variable, so it is the freezing level minus 1,000 ft.
 const MODELS = [["ecmwf_ifs", "ECMWF"], ["gfs_seamless", "GFS"], ["icon_seamless", "ICON"], ["gem_seamless", "GEM"]];
 import { ROAD_FACTOR, MAX_DRIVE_MI } from "./rank.js";
-import { defaultHalf, CHIPS, SPRITE, icon, targetDay, dayLabel, wxUrl, wxDays, rankBy, rowHtml } from "./best.js";
+import { defaultHalf, CHIPS, SPRITE, icon, targetDay, dayLabel, wxUrl, wxDays, rankBy, rowParts } from "./best.js";
 import { CAMS, DANGER, currentUrl, nowFacts, nwsText, avalanche, plainSummary } from "./extras.js";
 const OM = "https://api.open-meteo.com/v1/forecast";
 const GEO = "https://geocoding-api.open-meteo.com/v1/search";
@@ -105,7 +105,7 @@ export function summarize(d, nowMs = Date.now()) {
   for (let i = 0; i < t.length; i++) { const k = dayOf(i); if (today && k >= today) { if (!fwd.has(k)) fwd.set(k, []); fwd.get(k).push(i); } }
   const next = [...fwd].slice(0, 10).map(([k, idx]) => {
     const per = snow.map((s) => windowSum(idx.map((i) => s[i]), 0, idx.length));
-    return { day: k, range: spread(per) };
+    return { day: k, range: spread(per), per };
   });
   return {
     next,
@@ -170,7 +170,7 @@ export async function forecast(spots) {
 }
 async function forecastLive(spots) {
   const url = `${OM}?latitude=${spots.map((s) => s.lat.toFixed(4)).join(",")}&longitude=${spots.map((s) => s.lon.toFixed(4)).join(",")}`
-    + `&elevation=${spots.map((s) => Math.round(s.elev_ft / 3.28084)).join(",")}`
+    + `&elevation=${spots.map((s) => (fin(s.elev_ft) ? Math.round(s.elev_ft / 3.28084) : "nan")).join(",")}`   // nan: the API's own terrain height
     + `&hourly=snowfall,freezing_level_height,temperature_2m&models=${MODELS.map((m) => m[0]).join(",")}`
     + "&forecast_days=11&past_days=3&timezone=auto&temperature_unit=fahrenheit&precipitation_unit=inch";
   const d = await json(url).catch(async (e) => { await new Promise((r) => setTimeout(r, 5000)); cache.delete(url); return json(url); });
@@ -187,9 +187,15 @@ const fromArea = (a) => {
   const mid = Math.round((a.base + a.top) / 2);
   return { id: `osm:${a.name}|${a.st}`, name: a.name, sub: `${a.st} · Mid ${ft(mid)} ft`, lat: a.lat, lon: a.lon, elev_ft: mid };
 };
-const fromTown = (g) => ({ id: `geo:${g.id}`, name: g.name, sub: `${g.admin1 || ""} · ${ft(g.elevation * 3.28084)} ft`, lat: g.latitude, lon: g.longitude, elev_ft: Math.round((g.elevation || 0) * 3.28084) });
+// A town with no elevation from the geocoder gets null (the forecast then uses the API's terrain height), never 0 ft.
+const fromTown = (g) => ({ id: `geo:${g.id}`, name: g.name, sub: `${g.admin1 || ""}${fin(g.elevation) ? ` · ${ft(g.elevation * 3.28084)} ft` : ""}`, lat: g.latitude, lon: g.longitude, elev_ft: fin(g.elevation) ? Math.round(g.elevation * 3.28084) : null });
 
 /* ---------- rendering ---------- */
+// Why a forecast is missing, in words: the free API's limits are per network, so a 429 says so instead of "unavailable".
+const errText = (why) => (/429/.test(why || "") ? "Forecast limit reached for this network today (Open-Meteo's free plan). Try again later." : "Forecast unavailable right now. Try again later.");
+const spotHash = (id) => `#ski/spot/${encodeURIComponent(id)}`;
+// A spot page link read before app.js rewrites the hash on load.
+const START_SPOT = (() => { const m = /^#ski\/spot\/(.+)$/.exec(globalThis.location?.hash || ""); return m ? decodeURIComponent(m[1]) : null; })();
 // Low and high model totals under the pill ends; one centered "low–high" label when the ends sit too close.
 function ends(r, max, pct) {
   const lo = half(r.lo) || "0", hi = half(r.hi) || "0";
@@ -236,15 +242,20 @@ export function quality(s, elev) {
 }
 const SAVED = new Map();
 // fav: true = saved (filled star removes), false = not saved (outline star saves), null = a default resort (no star).
-function card(spot, st, fav, open) {
+// The one spot card every list uses: Nearby, Best, Favorites and search (Scott, 2026-12-19). The summary row is the
+// same everywhere; extra (Best only) adds the rank, the time-labeled tags and the big amount to that row.
+// tests/ski-home.mjs checks that each list renders only these cards.
+function card(spot, st, fav, open, extra = null) {
   const star = fav === null ? "" : `<button type="button" class="st-x${fav ? " on" : ""}" data-${fav ? "unfav" : "fav"}="${esc(spot.id)}" aria-pressed="${fav}" aria-label="${fav ? "Remove" : "Save"} ${esc(spot.name)} ${fav ? "from" : "to"} favorites">${fav ? "★" : "☆"}</button>`;
   const ok = st?.state === "ok";
   const q = ok ? quality(st.sum, spot.elev_ft) : null;
   const brief = ok ? `<span class="st-brief">${q ? `<span class="st-q q-${q[0]}" title="Estimate from the next 24 h snow and snow level">${q[1]}</span>` : ""}<span>24h ${half(st.sum.h24.range?.mid) || "0"}″ · 5 day ${whole(st.sum.d5.range?.mid) ?? "–"}″</span></span>` : "";
-  const head = `<summary class="st-head"><div><h3 class="st-name">${esc(spot.name)}</h3><p class="st-sub">${esc(spot.sub)}</p>${brief}</div><span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span></summary>`;
-  const wrap = (body) => `<details class="card st-card" id="spot-${esc(spot.id)}" data-id="${esc(spot.id)}"${open ? " open" : ""}>${head}${body}</details>`;
+  const rank = extra ? `<span class="brk">${extra.rank}</span>` : "";
+  const head = `<summary class="st-head${extra ? " st-head-r" : ""}">${rank}<div class="st-hmain"><h3 class="st-name">${esc(extra?.name || spot.name)}</h3><p class="st-sub">${esc(extra?.sub || spot.sub)}</p>${extra ? extra.tags : brief}</div>${extra ? extra.big : ""}<span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span></summary>`;
+  const more = `<p class="st-open"><a class="st-link-btn" href="${spotHash(spot.id)}" data-spot-page="${esc(spot.id)}">Open details</a></p>`;
+  const wrap = (body) => `<details class="card st-card" data-id="${esc(spot.id)}"${open ? " open" : ""}>${head}${more}${body}</details>`;
   if (!st || st.state === "loading") return wrap('<p class="muted">Loading…</p>');
-  if (st.state === "error") return wrap('<p class="muted">Forecast unavailable.</p>');
+  if (st.state === "error") return wrap(`<p class="muted">${esc(errText(st.why))}</p>`);
   const s = st.sum, max = Math.max(12, s.d10.range?.hi || 0, s.d5.range?.hi || 0);
   const row = (k, w) => `<div class="st-row"><span class="st-k">${k}</span>${bar(w, max)}</div>`;
   const d = st.depth;
@@ -304,6 +315,77 @@ function camBlock(spot) {
   return `<p class="st-cams"><span class="st-sec">Cams</span>${links.join("")}</p>${thumbs}`;
 }
 
+/* ---------- spot page (Scott, 2026-12-19) ----------
+   Layout, top to bottom: name, place and star; the takeaway; current conditions; next 72 hours as four stacked
+   charts on one time axis (snow per hour with the model range, temperature, freezing level against the spot's
+   elevation, wind and gusts); 10-day snow per model; the last 3 days; avalanche; cams. */
+export function windUrl(s) {
+  return `${OM}?latitude=${s.lat.toFixed(4)}&longitude=${s.lon.toFixed(4)}${fin(s.elev_ft) ? `&elevation=${Math.round(s.elev_ft / 3.28084)}` : ""}`
+    + "&hourly=wind_speed_10m,wind_gusts_10m&wind_speed_unit=mph&timezone=auto&forecast_days=4";
+}
+const HOURS = 72;
+// One small SVG chart. rows: values per hour (null for gaps). kind "bar" or "line"; band: [lo[], hi[]] drawn light.
+function chart({ title, unit, days, vals, band, kind = "line", ref, refLabel, min = null, color = "var(--accent)" }) {
+  const W = 340, H = 96, padL = 34, padR = 6, padT = 8, padB = 16, n = vals.length;
+  const all = [...vals, ...(band ? [...band[0], ...band[1]] : []), ...(fin(ref) ? [ref] : [])].filter(fin);
+  if (!all.length) return `<div class="sp-chart"><p class="sp-ct">${title}</p><p class="muted">No data.</p></div>`;
+  let lo = min ?? Math.min(...all), hi = Math.max(...all);
+  if (hi - lo < 1e-6) hi = lo + 1;
+  const x = (i) => padL + (i + 0.5) * (W - padL - padR) / n, y = (v) => padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB);
+  const path = (arr) => arr.map((v, i) => (fin(v) ? `${i && fin(arr[i - 1]) ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}` : "")).join("");
+  const bw = Math.max(1, (W - padL - padR) / n - 1);
+  const body = kind === "bar"
+    ? `${band ? band[1].map((v, i) => (fin(v) && v > 0 ? `<rect x="${(x(i) - bw / 2).toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(lo) - y(v)).toFixed(1)}" class="sp-band"/>` : "")).join("") : ""}
+       ${vals.map((v, i) => (fin(v) && v > 0 ? `<rect x="${(x(i) - bw / 2).toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(lo) - y(v)).toFixed(1)}" fill="${color}"/>` : "")).join("")}`
+    : `${band ? `<path d="${band[1].map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(fin(v) ? v : lo).toFixed(1)}`).join("")}${band[0].map((v, i) => [i, v]).reverse().map(([i, v]) => `L${x(i).toFixed(1)},${y(fin(v) ? v : lo).toFixed(1)}`).join("")}Z" class="sp-band"/>` : ""}
+       <path d="${path(vals)}" fill="none" stroke="${color}" stroke-width="2"/>`;
+  const refLine = fin(ref) && ref >= lo && ref <= hi ? `<line x1="${padL}" x2="${W - padR}" y1="${y(ref).toFixed(1)}" y2="${y(ref).toFixed(1)}" class="sp-ref"/><text x="${W - padR}" y="${(y(ref) - 3).toFixed(1)}" text-anchor="end" class="sp-tx">${refLabel}</text>` : "";
+  const ticks = days.map((d) => `<line x1="${x(d.i) - (W - padL - padR) / n / 2}" x2="${x(d.i) - (W - padL - padR) / n / 2}" y1="${padT}" y2="${H - padB}" class="sp-grid"/><text x="${x(d.i) + 2}" y="${H - 4}" class="sp-tx">${d.label}</text>`).join("");
+  const fmt = (v) => (Math.abs(v) >= 1000 ? `${Math.round(v / 100) / 10}k` : Math.abs(v) < 10 && v % 1 ? v.toFixed(1) : Math.round(v));
+  return `<div class="sp-chart"><p class="sp-ct">${title} <small>${unit}</small></p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">
+    <text x="2" y="${padT + 8}" class="sp-tx">${fmt(hi)}</text><text x="2" y="${H - padB}" class="sp-tx">${fmt(lo)}</text>${ticks}${body}${refLine}</svg></div>`;
+}
+function spotPage(spot, st, wind, fav) {
+  const star = `<button type="button" class="st-x${fav ? " on" : ""}" data-${fav ? "unfav" : "fav"}="${esc(spot.id)}" aria-pressed="${fav}" aria-label="${fav ? "Remove" : "Save"} ${esc(spot.name)} ${fav ? "from" : "to"} favorites">${fav ? "★" : "☆"}</button>`;
+  const head = `<div class="sp-head"><div><h2 class="st-h">${esc(spot.name)}</h2><p class="st-sub">${esc(spot.sub || "")}</p></div>${star}</div>`;
+  if (!st || st.state === "loading") return `${head}<p class="muted">Loading…</p>`;
+  if (st.state === "error") return `${head}<p class="muted">${esc(errText(st.why))}</p>`;
+  const d = st.raw, h = d.hourly, off = (d.utc_offset_seconds || 0) * 1000, now = Date.now();
+  let i0 = h.time.findIndex((t) => Date.parse(`${t}:00Z`) - off > now - 3600000);
+  if (i0 < 0) i0 = 0;
+  const idx = [...Array(Math.min(HOURS, h.time.length - i0)).keys()].map((k) => i0 + k);
+  const per = (v) => MODELS.map(([m]) => h[`${v}_${m}`] || []);
+  const stat = (lists) => idx.map((i) => spread(lists.map((l) => l[i])));
+  const snow = stat(per("snowfall")), temp = stat(per("temperature_2m")), frz = stat(per("freezing_level_height"));
+  const days = idx.map((i, k) => [k, h.time[i]]).filter(([k, t]) => k === 0 || t.slice(11, 13) === "00")
+    .map(([k, t]) => ({ i: k, label: k === 0 ? "Now" : new Date(`${t.slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" }) }));
+  const mid = (a) => a.map((r) => r?.mid ?? null), lo = (a) => a.map((r) => r?.lo ?? null), hi = (a) => a.map((r) => r?.hi ?? null);
+  let windBlock = '<div class="sp-chart"><p class="sp-ct">Wind</p><p class="muted">Loading…</p></div>';
+  if (wind === false) windBlock = '<div class="sp-chart"><p class="sp-ct">Wind</p><p class="muted">Wind forecast unavailable right now.</p></div>';
+  else if (wind?.hourly) {
+    const wh = wind.hourly, j0 = Math.max(0, wh.time.indexOf(h.time[i0]));
+    const take = (a) => idx.map((_, k) => a?.[j0 + k] ?? null);
+    windBlock = chart({ title: "Wind", unit: "mph · line is speed, light area reaches the gusts", days, vals: take(wh.wind_speed_10m), band: [take(wh.wind_speed_10m), take(wh.wind_gusts_10m)], min: 0 });
+  }
+  const s = st.sum;
+  const models = `<div class="sp-models"><p class="st-sec">Snow by model, next 10 days <small>in</small></p><table><thead><tr><th></th>${MODELS.map(([, n]) => `<th>${n}</th>`).join("")}</tr></thead><tbody>
+    ${s.next.map((x) => `<tr><th>${new Date(`${x.day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" })}</th>${(x.per || []).map((v) => `<td>${fin(v) ? half(v) || "0" : "–"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const past = s.days.map((x) => `<div class="st-day"><b>${new Date(`${x.day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" })}</b><span class="st-sn">${half(x.snow) || "0"}″</span><span>${fin(x.hi) ? Math.round(x.hi) : "–"}° / ${fin(x.lo) ? Math.round(x.lo) : "–"}°</span></div>`).join("");
+  return `${head}
+    ${summaryBlock(spot, st, SAVED.get(spot.id))}
+    ${nowBlock(st)}
+    <div class="sp-charts"><p class="st-sec">Next 72 hours <small>model average; light shading is the lowest to highest model</small></p>
+      ${chart({ title: "Snow per hour", unit: "in", days, vals: mid(snow), band: [lo(snow), hi(snow)], kind: "bar", min: 0 })}
+      ${chart({ title: "Temperature", unit: "°F", days, vals: mid(temp), band: [lo(temp), hi(temp)], ref: 32, refLabel: "32°" })}
+      ${chart({ title: "Freezing level", unit: "ft · dashed line is this spot", days, vals: mid(frz), band: [lo(frz), hi(frz)], ref: spot.elev_ft, refLabel: fin(spot.elev_ft) ? `${ft(spot.elev_ft)} ft` : "" })}
+      ${windBlock}</div>
+    ${models}
+    <div class="st-past" aria-label="Last 3 days"><p class="st-past-h">Last 3 days</p><div class="st-days">${past}</div></div>
+    ${avyBlock(st)}
+    ${camBlock(spot)}
+    <p class="st-src">Snow, temperature and freezing level: ECMWF, GFS, ICON and GEM through Open-Meteo at ${fin(spot.elev_ft) ? `${ft(spot.elev_ft)} ft` : "the terrain height"}. Wind: Open-Meteo's best model.</p>`;
+}
+
 const CHIP_KEY = "mw3:snow-chip";
 const DAY_KEY = "mw3:snow-day";
 const RANGE_KEY = "mw3:snow-range";   // Shared Nearby/Best distance filter in driving miles: 50, 100, 150 (default), 200 or "any"
@@ -322,16 +404,16 @@ const CHIP_WHY = {
   overall: "Snow, weather and conditions scores blended, a third each.",
 };
 // Best places (Scott, 2026-12-18): only once a place is set (no Seattle default); chips re-rank the same candidates.
-function bestBlock(b, chip, day, half, range) {
+function bestBlock(b, chip, day, half, range, renderCard) {
   if (!b.pos) return "";
   const when = dayLabel(day).toLowerCase();
   const chips = `<div class="bchips" role="tablist" aria-label="Rank by">${CHIPS.map(([k, label, ic]) => `<button type="button" role="tab" class="bchip${k === chip ? " on" : ""}" aria-selected="${k === chip}" data-chip="${k}">${icon(ic)}${label}</button>`).join("")}</div>`;
   const seg = (attr, opts, cur) => `<div class="seg bseg" role="tablist">${opts.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === cur}" class="${k === cur ? "on" : ""}" ${attr}="${k}">${l}</button>`).join("")}</div>`;
   const when2 = `<div class="bwhen">${seg("data-day", [[0, "Today"], [1, "Tomorrow"]], day)}${chip === "weather" || chip === "overall" ? seg("data-half", [["am", "AM"], ["pm", "PM"]], half) : ""}</div>${rangeSeg(range)}`;
-  const head = `<div class="bpage-h"><button type="button" class="st-link-btn" data-sec-back="1">‹ Back</button><h2 class="st-h">Best places ${when}</h2></div>${when2}${chips}<p class="bwhy">${CHIP_WHY[chip]}</p><p class="st-sub">${range === "any" ? `Every ski area and backcountry zone we track, any distance from ${esc(b.where || "your location")}.` : `Within about ${range} driving miles of ${esc(b.where || "your location")}.`} Backcountry spots lose points for avalanche danger.</p>`;
+  const head = `<div class="bpage-h"><h2 class="st-h">Best places ${when}</h2></div>${when2}${chips}<p class="bwhy">${CHIP_WHY[chip]}</p><p class="st-sub">${range === "any" ? `Every ski area and backcountry zone we track, any distance from ${esc(b.where || "your location")}.` : `Within about ${range} driving miles of ${esc(b.where || "your location")}.`} Backcountry spots lose points for avalanche danger.</p>`;
   if (!b.list) return `${head}<p class="muted">Ranking loading…</p>`;
   if (!b.list.length) return `${head}<p class="muted">${range === "any" ? "Nothing has forecast data yet." : `Nothing tracked within ${range} driving miles. Try a wider distance.`}</p>`;
-  return `${head}<ol class="bl">${b.list.map((c, i) => rowHtml(c, day, i, half)).join("")}</ol>
+  return `${head}<ol class="bl">${b.list.map((c, i) => `<li>${renderCard(c, rowParts(c, day, i, half))}</li>`).join("")}</ol>
     <p class="blegend">Dashed tags are forecasts for the time shown; "est." marks a model estimate of snow quality. No observed reports are wired in yet.</p>`;
 }
 
@@ -340,7 +422,14 @@ export function mountTotals(root, places) {
   const best = { pos: null, msg: "", bc: null, layer: null, list: null };
   json(`summaries.json?t=${Math.floor(Date.now() / 600000)}`).then((d) => { for (const [k, v] of Object.entries(d?.spots || {})) SAVED.set(k, { ...v, at: d.at }); draw(); }).catch(() => {});
   const state = new Map();   // id -> { state, sum, depth }
-  const known = places.filter((p) => p.mode === "resort").map(fromPlace);   // resorts with SNOTEL, avalanche zone and cams
+  const known = places.filter((p) => p.mode === "resort").map(fromPlace);
+  const placePoints = [];
+  for (const p of places) for (const pt of p.points || []) {
+    if (!fin(pt.lat) || !fin(pt.lon) || placePoints.some((x) => x.name === pt.name && x.place === p.title)) continue;
+    placePoints.push({ id: `pt:${p.id}:${pt.name}`, name: pt.name, place: p.title, sub: `${p.title} · ${ft(pt.elev_ft)} ft`, lat: pt.lat, lon: pt.lon, elev_ft: pt.elev_ft,
+      snotel: p.snotel?.[0] || null, avy: p.avalanche?.zone ? { center: p.avalanche.center, zone: p.avalanche.zone } : null,
+      hay: `${pt.name} ${p.title} ${p.subtitle || ""}`.toLowerCase() });
+  }   // resorts with SNOTEL, avalanche zone and cams
   let near = [], pool = [], nearAll = false, nearOpen = new Set(), geoState = "idle";   // near: shown "Nearby"; pool: ranking candidates around the ranking origin
   let last = LS.get(LAST_KEY);
   let home = LS.get(HOME_KEY), homeMsg = "", homeChoices = [], editHome = false;
@@ -411,7 +500,7 @@ export function mountTotals(root, places) {
   const savedDay = LS.get(DAY_KEY);
   let day = savedDay?.on === today() ? savedDay.day : targetDay();
   let half = savedDay?.on === today() && savedDay.half ? savedDay.half : defaultHalf(day);
-  let backTo = null;
+  let page = null;   // the open spot page: a spot object, or null
   // A saved 180 (the old default, before steps of 50) becomes 150; anything unknown falls back to the default.
   let range = LS.get(RANGE_KEY) === "180" ? "150" : RANGES.includes(LS.get(RANGE_KEY)) ? LS.get(RANGE_KEY) : String(MAX_DRIVE_MI);
   if (LS.get(RANGE_KEY) === "180") LS.set(RANGE_KEY, range);
@@ -429,24 +518,35 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     <div id="st-view"></div>
     <section class="card st-bestcard" id="st-bestw" aria-label="Best places to ski"></section>
     <div id="st-favs"></div><div id="st-cards"></div>
+    <section id="st-spot" class="st-spot" aria-label="Spot details" hidden></section>
     <p class="st-foot">Snow from ECMWF, GFS, ICON and GEM (Open-Meteo) at each spot's mid elevation. Daily bars: muted is the last 3 days; solid is the model mean and the light part reaches the highest model. Total bars show the low to high model; the tick is the mean. Snow level is estimated as the freezing level minus 1,000 ft (SL). FL is the freezing level range. Ski areas from OpenSkiMap. Avalanche danger from avalanche.org (NWAC in Washington). Summaries for the Washington resorts are written every 30 minutes from 5 AM to 9 PM, including just after NWAC's 6 PM forecast, by a job that also reads the cam stills; other spots get a forecast-only summary.</p>`;
   const $ = (s) => root.querySelector(s);
 
+  // Forecasts: the tracked places share one batched call; a searched spot (a town, an OpenSkiMap area, a place point)
+  // gets its own call, so one bad or failed request never blanks the other cards. The raw response is kept for the
+  // spot page's hourly charts.
+  const tracked = (s) => !/^(geo|osm|pt):/.test(s.id);
   function load(spots) {
     const todo = spots.filter((s) => !state.has(s.id));
     if (!todo.length) return;
+    const groups = [todo.filter(tracked), ...todo.filter((s) => !tracked(s)).map((s) => [s])].filter((g) => g.length);
+    for (const g of groups) loadGroup(g);
+  }
+  function seed(s, raw, i, nowP) {
+    const later = (key, p) => p.catch(() => null).then((v) => { const cur = state.get(s.id); if (cur?.state === "ok") { cur[key] = v; draw(); } });
+    let sum;
+    try { sum = summarize(raw); } catch (e) { state.set(s.id, { state: "error", why: String(e) }); return; }
+    state.set(s.id, { state: "ok", sum, raw, depth: undefined, now: undefined, nws: undefined, avy: undefined });
+    later("depth", depth(s));
+    later("now", nowP.then((l) => nowFacts(l[i]?.current)));
+    later("nws", nwsText(s, json));
+    later("avy", avalanche(s, json));
+  }
+  function loadGroup(todo) {
     for (const s of todo) state.set(s.id, { state: "loading" });
-    const later = (s, key, p) => p.catch(() => null).then((v) => { const cur = state.get(s.id); if (cur?.state === "ok") { cur[key] = v; draw(); } });
     const nowP = batchWithSaved("now", todo, () => json(currentUrl(todo)).then((d) => (Array.isArray(d) ? d : [d]))).catch(() => []);
-    forecast(todo).then((list) => todo.forEach((s, i) => {
-      if (!list[i]) { state.set(s.id, { state: "error" }); return; }
-      state.set(s.id, { state: "ok", sum: summarize(list[i]), depth: undefined, now: undefined, nws: undefined, avy: undefined });
-      later(s, "depth", depth(s));
-      later(s, "now", nowP.then((l) => nowFacts(l[i]?.current)));
-      later(s, "nws", nwsText(s, json));
-      later(s, "avy", avalanche(s, json));
-    }))
-      .catch(() => todo.forEach((s) => state.set(s.id, { state: "error" })))
+    forecast(todo).then((list) => todo.forEach((s, i) => (list[i] ? seed(s, list[i], i, nowP) : state.set(s.id, { state: "error", why: "empty" }))))
+      .catch((e) => todo.forEach((s) => state.set(s.id, { state: "error", why: String(e?.message || e) })))
       .finally(draw);
   }
   function rankNow() {
@@ -470,11 +570,19 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     const tabs = [["near", "Nearby", placeSet], ["best", "Best", placeSet], ["favs", `Favorites${favs.length ? ` (${favs.length})` : ""}`, true]].filter((t) => t[2]);
     $("#st-nav").innerHTML = placeSet || favs.length ? `<div class="seg st-seg" role="tablist">${tabs.map(([k, label]) => `<button type="button" role="tab" aria-selected="${k === sec}" class="${k === sec ? "on" : ""}" data-sec="${k}">${label}</button>`).join("")}</div>` : "";
     root.classList.toggle("sec-none", !sec);
-    root.classList.toggle("page-best", sec === "best" && placeSet);   // Best places is its own page
+    root.classList.toggle("page-best", sec === "best" && placeSet && !page);   // Best places is its own view
+    root.classList.toggle("page-spot", !!page);   // the spot page: nav stays, everything else steps aside
     $("#st-bestw").hidden = sec !== "best" || !placeSet;
     $("#st-favs").hidden = sec !== "favs";
     $("#st-cards").hidden = sec !== "near";
-    $("#st-bestw").innerHTML = bestBlock(best, chip, day, half, range);
+    const spotOf = (c) => (c.kind === "backcountry" ? bcSpots : [...pool, ...near, ...known, ...favs, ...viewing]).find((x) => x.id === c.id);
+    const bestCard = (c, extra) => {
+      const sp = spotOf(c);
+      if (sp) load([sp]);
+      return card(sp || c, sp ? state.get(sp.id) : null, favs.some((f) => f.id === c.id), nearOpen.has(c.id), extra);
+    };
+    $("#st-bestw").innerHTML = bestBlock(best, chip, day, half, range, bestCard);
+    drawPage();
     const isFav = (s) => favs.some((f) => f.id === s.id);
     // Viewing shows picked spots unless the open section already shows that card.
     const view = viewing.filter((s) => !(sec === "favs" && isFav(s)) && !(sec === "near" && near.some((d) => d.id === s.id)));
@@ -530,9 +638,13 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
       .map((a) => ({ ...fromArea(a), kind: "Ski area" }));
     if (my !== seq) return;
     results = areas; drawResults();
-    const g = await json(`${GEO}?name=${encodeURIComponent(q)}&count=6&countryCode=US&language=en`).catch(() => ({}));
+    // Named points from our own places (trailheads, passes, peaks) come next: they carry a checked elevation.
+    const pts = placePoints.filter((x) => x.hay.includes(lq))
+      .sort((a, b) => (a.name.toLowerCase().startsWith(lq) ? 0 : a.name.toLowerCase().includes(lq) ? 1 : 2) - (b.name.toLowerCase().startsWith(lq) ? 0 : b.name.toLowerCase().includes(lq) ? 1 : 2)).slice(0, 6).map(({ hay, ...x }) => ({ ...x, kind: "Place" }));
+    results = [...areas, ...pts]; drawResults();
+    const g = await json(`${GEO}?name=${encodeURIComponent(q.replace(/,.*$/, ""))}&count=10&countryCode=US&language=en`).catch(() => ({}));
     if (my !== seq) return;
-    results = [...areas, ...(g.results || []).map((x) => ({ ...fromTown(x), kind: "Town" }))];
+    results = [...areas, ...pts, ...(g.results || []).filter((x) => fin(x.latitude) && fin(x.longitude)).map((x) => ({ ...fromTown(x), kind: "Town" }))];
     if (!results.length) { $("#st-res").innerHTML = '<li class="st-none">No US ski area or town found</li>'; return; }
     drawResults();
   }
@@ -572,12 +684,13 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     if (rg) { range = rg.dataset.range; LS.set(RANGE_KEY, range); loadWx(); draw(); return; }
     const hf = e.target.closest("[data-half]");
     if (hf) { half = hf.dataset.half; LS.set(DAY_KEY, { day, half, on: today() }); draw(); return; }
-    if (e.target.closest("[data-sec-back]")) { history.state?.mwBest ? history.back() : closeBest(); return; }
     const sc = e.target.closest("[data-sec]");
     if (sc) {
-      if (sc.dataset.sec === "best") { backTo = sec; history.pushState({ ...(history.state || {}), mwBest: 1 }, ""); scrollTo(0, 0); }
-      sec = sc.dataset.sec; userSec = true; draw(); return;
+      if (page) closePage(true);
+      sec = sc.dataset.sec; userSec = true; scrollTo(0, 0); draw(); return;
     }
+    const sp = e.target.closest("[data-spot-page]");
+    if (sp) { e.preventDefault(); openPage(sp.dataset.spotPage); return; }
     const hp = e.target.closest("[data-home-pick]");
     if (hp) { setHome(homeChoices[+hp.dataset.homePick]); return; }
     if (e.target.closest("[data-home-edit]")) { editHome = true; homeMsg = ""; draw(); root.querySelector("#st-home-q")?.focus(); return; }
@@ -600,19 +713,50 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
   root.addEventListener("toggle", (e) => {
     const d = e.target;
     if (!d.matches?.("details.st-card")) return;
-    if (d.closest("#st-cards")) { if (d.open) nearOpen.add(d.dataset.id); else nearOpen.delete(d.dataset.id); return; }
+    if (d.closest("#st-cards, #st-bestw")) { if (d.open) nearOpen.add(d.dataset.id); else nearOpen.delete(d.dataset.id); return; }
     const id = d.dataset.id, was = shut.has(id);
     if (d.open) shut.delete(id); else shut.add(id);
     if (was !== shut.has(id)) LS.set(SHUT_KEY, [...shut]);
   }, true);
-  function closeBest() { if (sec === "best") { sec = backTo && backTo !== "best" ? backTo : best.pos ? "near" : "favs"; draw(); } }
-  addEventListener("popstate", closeBest);
+  /* ---------- spot page (#ski/spot/<id>) ---------- */
+  const PAGE_KEY = "mw3:snow-page";   // the last opened spot, so its URL still works after a reload
+  const findSpot = (id) => [...viewing, ...favs, ...near, ...pool, ...known, ...bcSpots, ...(last ? [last] : [])].find((s) => s.id === id)
+    || (LS.get(PAGE_KEY)?.id === id ? LS.get(PAGE_KEY) : null);
+  const pageWx = new Map();   // id -> hourly wind for the spot page (one small call per spot)
+  function openPage(id, { push = true } = {}) {
+    const spot = findSpot(id);
+    if (!spot) return;
+    page = spot; LS.set(PAGE_KEY, spot);
+    if (push && location.hash !== spotHash(id)) history.pushState({ mwSpot: id }, "", spotHash(id));
+    load([spot]);
+    if (!pageWx.has(id)) {
+      pageWx.set(id, null);
+      json(windUrl(spot)).then((d) => { pageWx.set(id, d); draw(); }).catch(() => pageWx.set(id, false));
+    }
+    scrollTo(0, 0); draw();
+  }
+  function closePage(replace) {
+    page = null;
+    if (/^#ski\/spot\//.test(location.hash)) history[replace ? "replaceState" : "pushState"](null, "", "#ski");
+  }
+  addEventListener("popstate", () => {
+    const m = /^#ski\/spot\/(.+)$/.exec(location.hash);
+    if (m) openPage(decodeURIComponent(m[1]), { push: false }); else if (page) { page = null; draw(); }
+  });
+  function drawPage() {
+    const el = $("#st-spot");
+    el.hidden = !page;
+    if (!page) { el.innerHTML = ""; return; }
+    el.innerHTML = spotPage(page, state.get(page.id), pageWx.get(page.id), favs.some((f) => f.id === page.id));
+  }
   if (home) useHome();
   // Ask for the location on load only when there are no favorites and the browser already allows it (no surprise prompt);
   // otherwise the "Use my location" button asks. The position stays in memory only.
   if (!home) globalThis.navigator?.permissions?.query({ name: "geolocation" }).then((r) => { if (r.state === "granted") locate(true); else if (r.state === "denied") { geoState = "denied"; draw(); } }).catch(() => {});
   forecast(bcSpots).then((l) => { best.bc = l.map((d) => summarize(d)); draw(); }).catch(() => { best.bc = []; draw(); });
   json("https://api.avalanche.org/v2/public/products/map-layer").then((l) => { best.layer = l; draw(); }).catch(() => { best.layer = { features: [] }; draw(); });
+  if (START_SPOT) openPage(START_SPOT, { push: false });
   draw();
+  if (START_SPOT && page) history.replaceState(null, "", spotHash(START_SPOT));
   return { refresh() { state.clear(); cache.clear(); draw(); } };
 }

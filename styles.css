@@ -1116,7 +1116,7 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 #totals.sec-none .st-foot { display: none; }
 .st-more{display:block;margin:8px auto 4px}
 /* Best places as its own page: only the page header, chips, switches and list */
-#totals.page-best > :not(#st-bestw):not(svg) { display: none !important; }
+#totals.page-best > :is(.st-top, #st-cta, #st-view, #st-favs, #st-cards, .st-foot) { display: none !important; }
 #totals.page-best #st-bestw { margin-top: 0; }
 .bpage-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .bpage-h .st-h { margin: 0; }
@@ -1128,3 +1128,30 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .brange { margin: 4px 0 8px; }
 .brange .bseg { display: flex; width: 100%; box-sizing: border-box; }
 .brange .bseg button { flex: 1 1 auto; white-space: nowrap; padding: 6px 4px; }
+
+/* Ski nav: fixed like browser tabs on every view (Scott, 2026-12-19) */
+#st-nav { position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 6px 0; }
+#st-nav:empty { display: none; }
+#totals.page-spot > :not(#st-nav):not(#st-spot):not(svg) { display: none !important; }
+/* The shared spot card row with Best's extras: rank | name, place, tags | amount | star */
+.st-head.st-head-r { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; }
+.st-hmain { min-width: 0; }
+.st-hmain .btags { margin-top: 4px; }
+#st-bestw .bl { gap: 8px; }
+#st-bestw .bl > li > details.st-card { margin: 0; }
+.st-open { margin: 4px 0 8px; }
+/* Spot page */
+.st-spot { display: grid; gap: 12px; min-width: 0; }
+.sp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.sp-charts { display: grid; gap: 10px; }
+.sp-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.sp-ct { margin: 0 0 2px; font-size: 13px; font-weight: 700; }
+.sp-ct small, .st-sec small { font-weight: 400; color: var(--muted); }
+.sp-tx { font-size: 9px; fill: var(--muted); }
+.sp-grid { stroke: var(--line); stroke-width: 1; }
+.sp-ref { stroke: var(--muted); stroke-dasharray: 4 3; stroke-width: 1; }
+.sp-band { fill: var(--accent); opacity: .22; }
+.sp-models table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.sp-models th, .sp-models td { padding: 3px 4px; text-align: right; border-top: 1px solid var(--line); }
+.sp-models thead th { border-top: 0; color: var(--muted); font-weight: 600; }
+.sp-models tbody th { text-align: left; font-weight: 500; }

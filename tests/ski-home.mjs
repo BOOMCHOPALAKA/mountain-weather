@@ -9,7 +9,7 @@ const om = [];
 const ctx = async (o) => { const c = await b.newContext(o); om.push(await useOpenMeteo(c)); return c; };
 const b = await chromium.launch({ channel: "chrome" });
 const geo = { geolocation: { latitude: 47.6062, longitude: -122.3321 }, permissions: ["geolocation"] };
-const rows = (p) => p.evaluate(() => [...document.querySelectorAll(".brow")].map((r) => r.querySelector(".bname").textContent + " (" + r.querySelector(".bsub").textContent.replace(/.*about /, "") + ")"));
+const rows = (p) => p.evaluate(() => [...document.querySelectorAll("#st-bestw details.st-card")].map((r) => r.querySelector(".st-name").textContent + " (" + r.querySelector(".st-sub").textContent.replace(/.*about /, "") + ")"));
 for (const cs of ["light", "dark"]) {
   const c = await ctx({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: cs, ...geo });
   const p = await c.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
@@ -19,7 +19,7 @@ for (const cs of ["light", "dark"]) {
     console.log(cs, "NEARBY", r, await p.evaluate(() => [document.documentElement.scrollWidth, [...document.querySelectorAll("#st-cards details")].map((d) => d.querySelector("summary")?.innerText.split("\n")[0]).join(", "), document.querySelector("#st-cards .muted")?.textContent || ""])); }
   await p.click('#st-cards [data-range="100"]'); await p.waitForTimeout(500);
   await p.screenshot({ path: `${SHOTS}/v8-nearby-${cs}.png` });
-  await p.click("[data-sec=best]"); await p.waitForSelector(".brow", { timeout: 40000 }); await p.waitForTimeout(2000);
+  await p.click("[data-sec=best]"); await p.waitForSelector("#st-bestw details.st-card", { timeout: 40000 }); await p.waitForTimeout(2000);
   console.log(cs, "best shows shared:", await p.evaluate(() => document.querySelector("[data-range].on")?.textContent));
   for (const r of ["50", "100", "150", "200", "any"]) {
     await p.click(`#st-bestw [data-range="${r}"]`); await p.waitForTimeout(r === "any" ? 12000 : 800);
