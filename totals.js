@@ -308,10 +308,10 @@ const CHIP_KEY = "mw3:snow-chip";
 const DAY_KEY = "mw3:snow-day";
 // Helper text under the chips. Keep in step with rankBy(), weatherScore() and conditions() in best.js.
 const CHIP_WHY = {
-  snow: "Ranked by new snow, the average of 4 forecast models: the next 24 hours for Today, the day's total for Tomorrow. A quarter of each spot's 5-day total is added on top.",
-  weather: "Ranked on daytime weather in the window you pick (AM is 8 to 11, PM is noon to 4): visibility up to 10 miles is half the score, clear sky 30% and light wind 20%. Ties go to better visibility, then less wind, then less cloud.",
-  cond: "Snow quality is a model guess (est.), not a report. 6″ or more of new snow that day reads Powder and 1″ or more New snow, unless the snow level is near or above mid mountain (Cascade concrete or Rain). With no new snow, a day above 34°F in the last 3 days and a freezing level now below mid mountain reads Icy; otherwise Packed.",
-  overall: "An equal three-way blend: new snow (12″ or more scores full marks), the Weather score and the Conditions score, a third each.",
+  snow: "Most new snow, averaged across 4 models, plus a small boost for the 5-day total.",
+  weather: "Best visibility, clear sky and light wind in the AM or PM window, weighted 50/30/20.",
+  cond: "Best estimated snow quality, guessed from new snow, snow level and recent thaws.",
+  overall: "Snow, weather and conditions scores blended, a third each.",
 };
 // Best places (Scott, 2026-12-18): only once a place is set (no Seattle default); chips re-rank the same candidates.
 function bestBlock(b, chip, day, half) {
