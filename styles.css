@@ -1068,3 +1068,10 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .st-end { position: absolute; top: 100%; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; margin-top: 2px; }
 .st-rows { gap: 0; }
 .st-start { gap: var(--s2); } .st-start .st-geo { justify-self: start; }
+.st-home { display: grid; gap: 6px; margin-top: var(--s2); }
+.st-home-row { display: flex; gap: 6px; }
+.st-home-row input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+.st-home-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.st-chip { font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.st-near-h { display: flex; justify-content: space-between; align-items: baseline; }
+.st-link-btn { font: inherit; font-size: 13px; color: var(--accent); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 4px 0; }

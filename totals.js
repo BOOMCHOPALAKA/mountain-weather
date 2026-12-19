@@ -16,6 +16,7 @@ const TTL = 30 * 60000;
 const SNOW_LEVEL_DROP_FT = 1000;
 const LAST_KEY = "mw3:snow-last";   // the last spot picked from search (a ski area or town, never the viewer's position)
 const NEAR_N = 6;
+const HOME_KEY = "mw3:snow-home";   // a zip code or town the viewer typed (Scott, 2026-12-18); kept in this browser
 // Home list (Scott, 2026-12-18): favorites when there are any; else the ski areas nearest the viewer's location;
 // else a prompt to share a location or search. No hardcoded Washington list.
 
@@ -303,7 +304,7 @@ function camBlock(spot) {
 }
 
 function bestBlock(b) {
-  const where = b.pos ? "your location" : SEATTLE.label;   // ranking falls back to Seattle until a location is shared
+  const where = b.pos ? esc(b.where || "your location") : SEATTLE.label;   // ranking falls back to Seattle until a location is shared
   const btn = `<button type="button" class="st-geo" data-geo="1">${b.pos ? "Using your location" : "Use my location"}</button>`;
   const head = `<div class="st-best-h"><h2 class="st-h">Best places to ski</h2>${btn}</div><p class="st-sub">Within about ${MAX_DRIVE_MI} driving miles of ${where}. Ranked on new snow; backcountry also on avalanche danger.</p>${b.msg ? `<p class="st-sub" role="status">${esc(b.msg)}</p>` : ""}`;
   if (!b.list) return `${head}<p class="muted">Ranking loading…</p>`;
@@ -319,6 +320,29 @@ export function mountTotals(root, places) {
   const known = places.filter((p) => p.mode === "resort").map(fromPlace);   // resorts with SNOTEL, avalanche zone and cams
   let near = [], pool = [], geoState = "idle";   // near: shown "Near you"; pool: ranking candidates around the ranking origin
   let last = LS.get(LAST_KEY);
+  let home = LS.get(HOME_KEY), homeMsg = "", homeChoices = [], editHome = false;
+  const placeName = (g) => `${g.name}${g.admin1 ? `, ${g.admin1}` : ""}`;
+  function setHome(g) {
+    home = { name: placeName(g), lat: g.latitude ?? g.lat, lon: g.longitude ?? g.lon };
+    LS.set(HOME_KEY, home); homeMsg = ""; homeChoices = []; editHome = false;
+    useHome();
+  }
+  function useHome() {
+    if (!home || geoState === "ok") return;
+    best.pos = { lat: home.lat, lon: home.lon }; best.where = home.name; placeAround();
+  }
+  // Zip code or town, US only, through the same Open-Meteo geocoding as search. Several matches: the viewer picks one.
+  async function findHome(text) {
+    const t = text.trim();
+    if (t.length < 2) { homeMsg = "Enter a zip code or a town."; draw(); return; }
+    homeMsg = "Looking up…"; homeChoices = []; draw();
+    const g = await json(`${GEO}?name=${encodeURIComponent(t)}&count=5&countryCode=US&language=en`).catch(() => null);
+    const r = g?.results || [];
+    if (!g) { homeMsg = "Couldn't look that up right now. Try again."; draw(); return; }
+    if (!r.length) { homeMsg = `No US zip code or town matches "${t}".`; draw(); return; }
+    if (r.length === 1 || /^\d{5}$/.test(t)) { setHome(r[0]); return; }
+    homeMsg = "Which one?"; homeChoices = r; draw();
+  }
   // Nearest ski areas to a point; an OpenSkiMap area within 3 mi of a known resort uses that resort's richer record.
   async function nearest(from, n) {
     // Skip tiny hills and areas marked private or closed (OpenSkiMap keeps them).
@@ -343,7 +367,7 @@ export function mountTotals(root, places) {
     const geo = globalThis.navigator?.geolocation;
     if (!geo) { geoState = "denied"; best.msg = auto ? "" : "This browser can't share a location."; draw(); return; }
     geoState = "asking"; best.msg = auto ? "" : "Getting your location…"; draw();
-    geo.getCurrentPosition((p) => { best.pos = { lat: p.coords.latitude, lon: p.coords.longitude }; geoState = "ok"; best.msg = ""; placeAround(); },
+    geo.getCurrentPosition((p) => { best.pos = { lat: p.coords.latitude, lon: p.coords.longitude }; best.where = "your location"; geoState = "ok"; best.msg = ""; placeAround(); },
       () => { geoState = "denied"; best.msg = auto ? "" : "Couldn't get your location."; draw(); }, { timeout: 10000, maximumAge: 600000 });
   }
   let favs = LS.get(FAV_KEY) || [];
@@ -397,16 +421,31 @@ export function mountTotals(root, places) {
     const c = (s, fav) => card(s, state.get(s.id), fav, !shut.has(s.id));
     $("#st-view").innerHTML = view.length ? `<p class="st-group">Viewing</p>${view.map((s) => c(s, false)).join("")}` : "";
     $("#st-favs").innerHTML = favs.length ? `<p class="st-group">Favorites</p>${favs.map((s) => c(s, true)).join("")}` : "";
-    const nearOnly = near.filter((s) => !isFav(s));
+    const hq = root.querySelector("#st-home-q"), hv = hq?.value || "", hf = hq && document.activeElement === hq;
+    const nearOnly = editHome ? [] : near.filter((s) => !isFav(s));
+    const nearHead = `<div class="st-near-h"><p class="st-group">Near ${esc(best.where || "you")}</p>${geoState === "ok" ? "" : '<button type="button" class="st-link-btn" data-home-edit="1">Change</button>'}</div>`;
     // With favorites, those are the default; "Near you" adds itself only after the viewer shares a location.
-    $("#st-cards").innerHTML = nearOnly.length ? `<p class="st-group">Near you</p>${nearOnly.map((s) => c(s, false)).join("")}`
-      : favs.length || view.length ? ""
+    $("#st-cards").innerHTML = nearOnly.length ? `${nearHead}${nearOnly.map((s) => c(s, false)).join("")}`
+      : (favs.length || view.length) && !editHome ? ""
       : `<div class="card st-start"><h3 class="st-name">Ski areas near you</h3>
         <p class="st-sub">${geoState === "denied" ? "Location is off or unavailable. Search for a ski area or town above, then star it to keep it here." : geoState === "asking" ? "Getting your location…" : "Share your location to see the closest ski areas, or search above. Star a spot to keep it here."}</p>
-        ${geoState === "asking" ? "" : `<button type="button" class="st-geo" data-geo="1">Use my location</button>`}</div>
+        ${geoState === "asking" ? "" : `<button type="button" class="st-geo" data-geo="1">Use my location</button>`}
+        ${homeForm()}</div>
         ${last ? `<p class="st-group">Last viewed</p>${c(last, false)}` : ""}`;
     if (!nearOnly.length && !favs.length && last) load([last]);
+    const hq2 = root.querySelector("#st-home-q");   // keep what the viewer is typing across re-renders
+    if (hq2 && hv) { hq2.value = hv; if (hf) hq2.focus(); }
   }
+  function homeForm() {
+    return `<form class="st-home" data-home-form="1"><label for="st-home-q" class="st-sub">Or enter a zip code or town</label>
+      <div class="st-home-row"><input id="st-home-q" type="text" inputmode="search" autocomplete="postal-code" placeholder="98101 or Leavenworth" value="${esc(home && editHome ? "" : "")}"><button type="submit" class="st-geo">Set</button></div>
+      ${homeMsg ? `<p class="st-sub" role="status">${esc(homeMsg)}</p>` : ""}
+      ${homeChoices.length ? `<div class="st-home-pick">${homeChoices.map((g, i) => `<button type="button" class="st-chip" data-home-pick="${i}">${esc(placeName(g))}</button>`).join("")}</div>` : ""}</form>`;
+  }
+  root.addEventListener("submit", (e) => {
+    if (!e.target.matches("[data-home-form]")) return;
+    e.preventDefault(); findHome(e.target.querySelector("input").value);
+  });
   function drawResults() {
     const ul = $("#st-res");
     ul.hidden = !q;
@@ -456,6 +495,9 @@ export function mountTotals(root, places) {
       return;
     }
     if (e.target.closest("[data-geo]")) { locate(false); return; }
+    const hp = e.target.closest("[data-home-pick]");
+    if (hp) { setHome(homeChoices[+hp.dataset.homePick]); return; }
+    if (e.target.closest("[data-home-edit]")) { editHome = true; homeMsg = ""; draw(); root.querySelector("#st-home-q")?.focus(); return; }
     const un = e.target.closest("[data-unfav]");
     if (un) {
       e.preventDefault();
@@ -480,7 +522,7 @@ export function mountTotals(root, places) {
     if (d.open) shut.delete(id); else shut.add(id);
     if (was !== shut.has(id)) LS.set(SHUT_KEY, [...shut]);
   }, true);
-  placeAround();
+  if (home && !favs.length) useHome(); else placeAround();
   // Ask for the location on load only when there are no favorites and the browser already allows it (no surprise prompt);
   // otherwise the "Use my location" button asks. The position stays in memory only.
   if (!favs.length) globalThis.navigator?.permissions?.query({ name: "geolocation" }).then((r) => { if (r.state === "granted") locate(true); else if (r.state === "denied") { geoState = "denied"; draw(); } }).catch(() => {});
