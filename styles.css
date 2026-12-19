@@ -1077,7 +1077,7 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .st-link-btn { font: inherit; font-size: 13px; color: var(--accent); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 4px 0; }
 
 /* Ski home v2 (Scott, 2026-12-18): section nav, place call to action, Best places chips and visual tags */
-#totals:not([hidden]):not(.sec-all) ~ #main { display: none; }
+#totals:not([hidden]) ~ #main { display: none; }   /* Ski has no old landing; Hike still uses #main */
 :root { --c-sun: #E69F00; --c-cloud: #8A97A0; --q-pow: #0072B2; --q-fresh: #3D8FC6; --q-packed: #6B7B85; --q-icy: #008C8C; --q-wet: #A6611A; --q-rain: #CC4A3C;
   --d1: #50B848; --d2: #FFF200; --d3: #F7941E; --d4: #ED1C24; --d5: #231F20; }
 @media (prefers-color-scheme: dark) { :root { --q-pow: #56A8E0; --q-fresh: #7CC0EA; --q-packed: #9AA9B3; --q-icy: #3CC6C6; --q-wet: #D08A4A; --q-rain: #F07A6C; } }
@@ -1125,3 +1125,4 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .bseg button { font: inherit; font-size: 13px; padding: 6px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); cursor: pointer; }
 .bseg button.on { background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / .15); font-weight: 700; }
 .bwhy { font-style: italic; font-size: 13px; line-height: 1.4; color: var(--muted, var(--ink)); margin: 8px 0 2px; }
+.brange { margin: 4px 0 8px; }

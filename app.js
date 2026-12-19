@@ -23,7 +23,7 @@ import { mountTotals } from "./totals.js";
 let totals = null;   // the Ski view's snow totals section, mounted on first Ski render
 
 const MODES = ["ski", "hike"];
-const OLD_SKI = ["resorts", "backcountry"];   // v2 hashes and saved views
+const OLD_SKI = ["resorts", "backcountry", "all"];   // v2 hashes and saved views; #all was the dropped All tab (now Best)
 const CENTERS = ["NWAC", "COAA", "IPAC"];
 const KEEP_MODE_MS = 14 * 86400000;
 const CACHE_TTL_MIN = 30;   // every cached request on this page

@@ -306,6 +306,13 @@ function camBlock(spot) {
 
 const CHIP_KEY = "mw3:snow-chip";
 const DAY_KEY = "mw3:snow-day";
+const RANGE_KEY = "mw3:snow-range";   // Best's proximity filter in driving miles: "50", "100", "180" (default) or "any"
+const RANGES = ["50", "100", String(MAX_DRIVE_MI), "any"];
+const rangeMi = (r) => (r === "any" ? Infinity : +r);
+// One distance filter shared by Nearby and Best: changing it on either changes both.
+const rangeSeg = (range) => `<div class="bwhen brange" role="group" aria-label="Distance"><div class="seg bseg" role="tablist">${RANGES.map((r) => `<button type="button" role="tab" aria-selected="${r === range}" class="${r === range ? "on" : ""}" data-range="${r}">${r === "any" ? "Anywhere" : `${r} mi`}</button>`).join("")}</div></div>`;
+// The dropped All tab: an old #all or #ski/all link opens Best instead (read before app.js rewrites the hash).
+const FROM_ALL = /^#(ski\/)?all(\/|$)/.test(globalThis.location?.hash || "");
 // Helper text under the chips. Keep in step with rankBy(), weatherScore() and conditions() in best.js.
 const CHIP_WHY = {
   snow: "Most new snow, averaged across 4 models, plus a small boost for the 5-day total.",
@@ -314,15 +321,15 @@ const CHIP_WHY = {
   overall: "Snow, weather and conditions scores blended, a third each.",
 };
 // Best places (Scott, 2026-12-18): only once a place is set (no Seattle default); chips re-rank the same candidates.
-function bestBlock(b, chip, day, half) {
+function bestBlock(b, chip, day, half, range) {
   if (!b.pos) return "";
   const when = dayLabel(day).toLowerCase();
   const chips = `<div class="bchips" role="tablist" aria-label="Rank by">${CHIPS.map(([k, label, ic]) => `<button type="button" role="tab" class="bchip${k === chip ? " on" : ""}" aria-selected="${k === chip}" data-chip="${k}">${icon(ic)}${label}</button>`).join("")}</div>`;
   const seg = (attr, opts, cur) => `<div class="seg bseg" role="tablist">${opts.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === cur}" class="${k === cur ? "on" : ""}" ${attr}="${k}">${l}</button>`).join("")}</div>`;
-  const when2 = `<div class="bwhen">${seg("data-day", [[0, "Today"], [1, "Tomorrow"]], day)}${chip === "weather" || chip === "overall" ? seg("data-half", [["am", "AM"], ["pm", "PM"]], half) : ""}</div>`;
-  const head = `<div class="bpage-h"><button type="button" class="st-link-btn" data-sec-back="1">‹ Back</button><h2 class="st-h">Best places ${when}</h2></div>${when2}${chips}<p class="bwhy">${CHIP_WHY[chip]}</p><p class="st-sub">Within about ${MAX_DRIVE_MI} driving miles of ${esc(b.where || "your location")}. Backcountry spots lose points for avalanche danger.</p>`;
+  const when2 = `<div class="bwhen">${seg("data-day", [[0, "Today"], [1, "Tomorrow"]], day)}${chip === "weather" || chip === "overall" ? seg("data-half", [["am", "AM"], ["pm", "PM"]], half) : ""}</div>${rangeSeg(range)}`;
+  const head = `<div class="bpage-h"><button type="button" class="st-link-btn" data-sec-back="1">‹ Back</button><h2 class="st-h">Best places ${when}</h2></div>${when2}${chips}<p class="bwhy">${CHIP_WHY[chip]}</p><p class="st-sub">${range === "any" ? `Every ski area and backcountry zone we track, any distance from ${esc(b.where || "your location")}.` : `Within about ${range} driving miles of ${esc(b.where || "your location")}.`} Backcountry spots lose points for avalanche danger.</p>`;
   if (!b.list) return `${head}<p class="muted">Ranking loading…</p>`;
-  if (!b.list.length) return `${head}<p class="muted">Nothing within range has forecast data yet.</p>`;
+  if (!b.list.length) return `${head}<p class="muted">${range === "any" ? "Nothing has forecast data yet." : `Nothing tracked within ${range} driving miles. Try a wider distance.`}</p>`;
   return `${head}<ol class="bl">${b.list.map((c, i) => rowHtml(c, day, i, half)).join("")}</ol>
     <p class="blegend">Dashed tags are forecasts for the time shown; "est." marks a model estimate of snow quality. No observed reports are wired in yet.</p>`;
 }
@@ -384,7 +391,7 @@ export function mountTotals(root, places) {
   const wx = new Map();
   let wxSeq = 0;
   function loadWx() {
-    const spots = [...pool, ...bcSpots].filter((sp) => miles(best.pos, sp) * ROAD_FACTOR <= MAX_DRIVE_MI && !wx.has(sp.id));
+    const spots = [...pool, ...bcSpots, ...(range === "any" ? known : [])].filter((sp) => miles(best.pos, sp) * ROAD_FACTOR <= rangeMi(range) && !wx.has(sp.id));
     if (!spots.length) return;
     const my = ++wxSeq;
     json(wxUrl(spots)).then((d) => { const l = Array.isArray(d) ? d : [d]; spots.forEach((sp, i) => wx.set(sp.id, wxDays(l[i]))); if (my === wxSeq) draw(); }).catch(() => {});
@@ -404,9 +411,10 @@ export function mountTotals(root, places) {
   let day = savedDay?.on === today() ? savedDay.day : targetDay();
   let half = savedDay?.on === today() && savedDay.half ? savedDay.half : defaultHalf(day);
   let backTo = null;
-  // Section nav (Scott, 2026-12-18): one section at a time instead of a long scroll. "All places" shows the older
-  // landing (TLDR, Where to go, All places list) below, which is hidden otherwise in Ski.
-  let sec = favs.length ? "favs" : null, userSec = false;
+  let range = RANGES.includes(LS.get(RANGE_KEY)) ? LS.get(RANGE_KEY) : String(MAX_DRIVE_MI);
+  // Section nav (Scott, 2026-12-18): one section at a time instead of a long scroll. The All tab and the older Ski
+  // landing (TLDR, Where to go, All places list) were dropped on 2026-12-19; Best's "Anywhere" covers far resorts.
+  let sec = FROM_ALL ? "best" : favs.length ? "favs" : null, userSec = FROM_ALL;
   let viewing = [];   // spots opened from search or the ranking this visit; not saved
   const shut = new Set(LS.get(SHUT_KEY) || []);   // collapsed card ids, kept in this browser
   let q = "", results = [], seq = 0;
@@ -444,27 +452,26 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     const cands = [];
     const add = (s, kind, sum, level) => sum && cands.push({ id: s.id, name: s.name, kind, sum, elev: s.elev_ft, wx: wx.get(s.id), level,
       driveMi: miles(from, s) * ROAD_FACTOR });
-    for (const s of [...pool, ...near, ...favs, ...viewing]) { const st = state.get(s.id); if (st?.state === "ok" && !cands.some((c) => c.id === s.id)) add(s, "resort", st.sum); }
+    for (const s of [...pool, ...near, ...favs, ...viewing, ...(range === "any" ? known : [])]) { const st = state.get(s.id); if (st?.state === "ok" && !cands.some((c) => c.id === s.id)) add(s, "resort", st.sum); }
     if (best.bc && best.layer) bcSpots.forEach((s, i) => {
       const f = (best.layer.features || []).find((x) => String(x.id) === String(s.avy?.zone));
       add(s, "backcountry", best.bc[i], f?.properties?.danger_level);
     });
-    best.list = best.bc ? rankBy(chip, cands, day, half) : null;
+    best.list = best.bc ? rankBy(chip, cands, day, half, rangeMi(range)) : null;
   }
   function draw() {
-    load([...viewing, ...favs, ...near, ...pool]);
+    load([...viewing, ...favs, ...near, ...pool, ...(range === "any" && sec === "best" ? known : [])]);
     rankNow();
     const placeSet = !!best.pos;
     if (!sec && placeSet) sec = "near";
-    const tabs = [["near", "Nearby", placeSet], ["best", "Best", placeSet], ["favs", `Favorites${favs.length ? ` (${favs.length})` : ""}`, true], ["all", "All", true]].filter((t) => t[2]);
+    const tabs = [["near", "Nearby", placeSet], ["best", "Best", placeSet], ["favs", `Favorites${favs.length ? ` (${favs.length})` : ""}`, true]].filter((t) => t[2]);
     $("#st-nav").innerHTML = placeSet || favs.length ? `<div class="seg st-seg" role="tablist">${tabs.map(([k, label]) => `<button type="button" role="tab" aria-selected="${k === sec}" class="${k === sec ? "on" : ""}" data-sec="${k}">${label}</button>`).join("")}</div>` : "";
-    root.classList.toggle("sec-all", sec === "all");
     root.classList.toggle("sec-none", !sec);
     root.classList.toggle("page-best", sec === "best" && placeSet);   // Best places is its own page
     $("#st-bestw").hidden = sec !== "best" || !placeSet;
     $("#st-favs").hidden = sec !== "favs";
     $("#st-cards").hidden = sec !== "near";
-    $("#st-bestw").innerHTML = bestBlock(best, chip, day, half);
+    $("#st-bestw").innerHTML = bestBlock(best, chip, day, half, range);
     const isFav = (s) => favs.some((f) => f.id === s.id);
     // Viewing shows picked spots unless the open section already shows that card.
     const view = viewing.filter((s) => !(sec === "favs" && isFav(s)) && !(sec === "near" && near.some((d) => d.id === s.id)));
@@ -472,12 +479,16 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     $("#st-view").innerHTML = view.length ? `<p class="st-group">Viewing</p>${view.map((s) => c(s, false)).join("")}` : "";
     $("#st-favs").innerHTML = favs.length ? `${favs.map((s) => c(s, true)).join("")}` : '<p class="muted">No favorites yet. Tap the star on a spot to keep it here.</p>';
     const hq = root.querySelector("#st-home-q"), hv = hq?.value || "", hf = hq && document.activeElement === hq;
-    const nearOnly = editHome ? [] : near.filter((s) => !isFav(s));
+    // Nearby follows the shared distance filter; Anywhere adds every tracked resort, nearest first.
+    const dist = (s) => (best.pos ? miles(best.pos, s) * ROAD_FACTOR : 0);
+    const nearAny = range === "any" ? [...near, ...known.filter((k) => !near.some((n) => n.id === k.id))].sort((a, b) => dist(a) - dist(b)) : near.filter((s) => dist(s) <= rangeMi(range));
+    const nearOnly = editHome ? [] : nearAny.filter((s) => !isFav(s));
     const nearHead = `<div class="st-near-h"><p class="st-place">Nearby, from <b>${esc(best.where || "you")}</b></p>${geoState === "ok" ? "" : '<button type="button" class="st-link-btn" data-home-edit="1">Change</button>'}</div>`;
     // With favorites, those are the default; "Nearby" adds itself only after the viewer shares a location.
     // Nearby: the closest NEAR_N, collapsed to their headers until tapped, with "Show more" for the rest.
     const nearShown = nearAll ? nearOnly : nearOnly.slice(0, NEAR_N), nearRest = nearOnly.length - nearShown.length;
-    $("#st-cards").innerHTML = nearShown.map((s) => card(s, state.get(s.id), false, nearOpen.has(s.id))).join("")
+    if (sec === "near") load(nearShown);
+    $("#st-cards").innerHTML = (placeSet ? rangeSeg(range) : "") + (placeSet && !nearOnly.length ? `<p class="muted">Nothing tracked within ${range} driving miles. Try a wider distance.</p>` : "") + nearShown.map((s) => card(s, state.get(s.id), false, nearOpen.has(s.id))).join("")
       + (nearRest > 0 ? `<button type="button" class="st-link-btn st-more" data-near-more="1">Show ${nearRest} more</button>` : "");
     // The place card sits at the top: a primary call to action until a place is set, then a one-line "Near X · Change".
     $("#st-cta").innerHTML = placeSet && !editHome ? nearHead
@@ -554,6 +565,8 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     if (ch) { chip = ch.dataset.chip; LS.set(CHIP_KEY, chip); draw(); return; }
     const dy = e.target.closest("[data-day]");
     if (dy) { day = +dy.dataset.day; half = defaultHalf(day); LS.set(DAY_KEY, { day, half, on: today() }); draw(); return; }
+    const rg = e.target.closest("[data-range]");
+    if (rg) { range = rg.dataset.range; LS.set(RANGE_KEY, range); loadWx(); draw(); return; }
     const hf = e.target.closest("[data-half]");
     if (hf) { half = hf.dataset.half; LS.set(DAY_KEY, { day, half, on: today() }); draw(); return; }
     if (e.target.closest("[data-sec-back]")) { history.state?.mwBest ? history.back() : closeBest(); return; }

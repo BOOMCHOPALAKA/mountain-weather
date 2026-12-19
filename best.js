@@ -91,8 +91,8 @@ export function conditions(s, elev, day) {
 
 // Rank candidates for one chip. c: { id, name, kind, sum, elev, wx (wxDays list), level, driveMi }.
 // Snow: today ranks on the next 24 h (what is falling now); tomorrow ranks on tomorrow's day total.
-export function rankBy(chip, cands, day, half = "am") {
-  const scored = cands.filter((c) => c.driveMi <= MAX_DRIVE_MI && c.sum).map((c) => {
+export function rankBy(chip, cands, day, half = "am", maxMi = MAX_DRIVE_MI) {
+  const scored = cands.filter((c) => c.driveMi <= maxMi && c.sum).map((c) => {
     const amt = (day === 0 ? c.sum.h24?.range?.mid : c.sum.next[day]?.range?.mid) ?? null;
     const w = c.wx?.find((x) => x.day === c.sum.next[day]?.day)?.[half] || null;
     const ws = weatherScore(w), cond = conditions(c.sum, c.elev, day);
