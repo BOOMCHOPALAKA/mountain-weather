@@ -333,7 +333,7 @@ export function mountTotals(root, places) {
   json(`summaries.json?t=${Math.floor(Date.now() / 600000)}`).then((d) => { for (const [k, v] of Object.entries(d?.spots || {})) SAVED.set(k, { ...v, at: d.at }); draw(); }).catch(() => {});
   const state = new Map();   // id -> { state, sum, depth }
   const known = places.filter((p) => p.mode === "resort").map(fromPlace);   // resorts with SNOTEL, avalanche zone and cams
-  let near = [], pool = [], nearAll = false, nearOpen = new Set(), geoState = "idle";   // near: shown "Near you"; pool: ranking candidates around the ranking origin
+  let near = [], pool = [], nearAll = false, nearOpen = new Set(), geoState = "idle";   // near: shown "Nearby"; pool: ranking candidates around the ranking origin
   let last = LS.get(LAST_KEY);
   let home = LS.get(HOME_KEY), homeMsg = "", homeChoices = [], editHome = false;
   const placeName = (g) => `${g.name}${g.admin1 ? `, ${g.admin1}` : ""}`;
@@ -456,7 +456,7 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     rankNow();
     const placeSet = !!best.pos;
     if (!sec && placeSet) sec = "near";
-    const tabs = [["best", "Best places", placeSet], ["near", "Near you", placeSet], ["favs", `Favorites${favs.length ? ` (${favs.length})` : ""}`, true], ["all", "All places", true]].filter((t) => t[2]);
+    const tabs = [["near", "Nearby", placeSet], ["best", "Best", placeSet], ["favs", `Favorites${favs.length ? ` (${favs.length})` : ""}`, true], ["all", "All", true]].filter((t) => t[2]);
     $("#st-nav").innerHTML = placeSet || favs.length ? `<div class="seg st-seg" role="tablist">${tabs.map(([k, label]) => `<button type="button" role="tab" aria-selected="${k === sec}" class="${k === sec ? "on" : ""}" data-sec="${k}">${label}</button>`).join("")}</div>` : "";
     root.classList.toggle("sec-all", sec === "all");
     root.classList.toggle("sec-none", !sec);
@@ -473,9 +473,9 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     $("#st-favs").innerHTML = favs.length ? `${favs.map((s) => c(s, true)).join("")}` : '<p class="muted">No favorites yet. Tap the star on a spot to keep it here.</p>';
     const hq = root.querySelector("#st-home-q"), hv = hq?.value || "", hf = hq && document.activeElement === hq;
     const nearOnly = editHome ? [] : near.filter((s) => !isFav(s));
-    const nearHead = `<div class="st-near-h"><p class="st-place">Near <b>${esc(best.where || "you")}</b></p>${geoState === "ok" ? "" : '<button type="button" class="st-link-btn" data-home-edit="1">Change</button>'}</div>`;
-    // With favorites, those are the default; "Near you" adds itself only after the viewer shares a location.
-    // Near you: the closest NEAR_N, collapsed to their headers until tapped, with "Show more" for the rest.
+    const nearHead = `<div class="st-near-h"><p class="st-place">Nearby, from <b>${esc(best.where || "you")}</b></p>${geoState === "ok" ? "" : '<button type="button" class="st-link-btn" data-home-edit="1">Change</button>'}</div>`;
+    // With favorites, those are the default; "Nearby" adds itself only after the viewer shares a location.
+    // Nearby: the closest NEAR_N, collapsed to their headers until tapped, with "Show more" for the rest.
     const nearShown = nearAll ? nearOnly : nearOnly.slice(0, NEAR_N), nearRest = nearOnly.length - nearShown.length;
     $("#st-cards").innerHTML = nearShown.map((s) => card(s, state.get(s.id), false, nearOpen.has(s.id))).join("")
       + (nearRest > 0 ? `<button type="button" class="st-link-btn st-more" data-near-more="1">Show ${nearRest} more</button>` : "");
