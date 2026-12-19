@@ -306,7 +306,13 @@ function camBlock(spot) {
 
 const CHIP_KEY = "mw3:snow-chip";
 const DAY_KEY = "mw3:snow-day";
-const CHIP_WHY = { snow: "new snow (next 24 hours today, the day total tomorrow)", weather: "visibility, then sun, then calm wind (AM is 8 to 11, PM is noon to 4)", cond: "estimated snow quality", overall: "snow, weather and conditions together" };
+// Helper text under the chips. Keep in step with rankBy(), weatherScore() and conditions() in best.js.
+const CHIP_WHY = {
+  snow: "Ranked by new snow, the average of 4 forecast models: the next 24 hours for Today, the day's total for Tomorrow. A quarter of each spot's 5-day total is added on top.",
+  weather: "Ranked on daytime weather in the window you pick (AM is 8 to 11, PM is noon to 4): visibility up to 10 miles is half the score, clear sky 30% and light wind 20%. Ties go to better visibility, then less wind, then less cloud.",
+  cond: "Snow quality is a model guess (est.), not a report. 6″ or more of new snow that day reads Powder and 1″ or more New snow, unless the snow level is near or above mid mountain (Cascade concrete or Rain). With no new snow, a day above 34°F in the last 3 days and a freezing level now below mid mountain reads Icy; otherwise Packed.",
+  overall: "An equal three-way blend: new snow (12″ or more scores full marks), the Weather score and the Conditions score, a third each.",
+};
 // Best places (Scott, 2026-12-18): only once a place is set (no Seattle default); chips re-rank the same candidates.
 function bestBlock(b, chip, day, half) {
   if (!b.pos) return "";
@@ -314,7 +320,7 @@ function bestBlock(b, chip, day, half) {
   const chips = `<div class="bchips" role="tablist" aria-label="Rank by">${CHIPS.map(([k, label, ic]) => `<button type="button" role="tab" class="bchip${k === chip ? " on" : ""}" aria-selected="${k === chip}" data-chip="${k}">${icon(ic)}${label}</button>`).join("")}</div>`;
   const seg = (attr, opts, cur) => `<div class="seg bseg" role="tablist">${opts.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === cur}" class="${k === cur ? "on" : ""}" ${attr}="${k}">${l}</button>`).join("")}</div>`;
   const when2 = `<div class="bwhen">${seg("data-day", [[0, "Today"], [1, "Tomorrow"]], day)}${chip === "weather" || chip === "overall" ? seg("data-half", [["am", "AM"], ["pm", "PM"]], half) : ""}</div>`;
-  const head = `<div class="bpage-h"><button type="button" class="st-link-btn" data-sec-back="1">‹ Back</button><h2 class="st-h">Best places ${when}</h2></div>${chips}${when2}<p class="st-sub">Within about ${MAX_DRIVE_MI} driving miles of ${esc(b.where || "your location")}. Ranked on ${CHIP_WHY[chip]}; backcountry also on avalanche danger.</p>`;
+  const head = `<div class="bpage-h"><button type="button" class="st-link-btn" data-sec-back="1">‹ Back</button><h2 class="st-h">Best places ${when}</h2></div>${chips}<p class="bwhy">${CHIP_WHY[chip]}</p>${when2}<p class="st-sub">Within about ${MAX_DRIVE_MI} driving miles of ${esc(b.where || "your location")}. Backcountry spots lose points for avalanche danger.</p>`;
   if (!b.list) return `${head}<p class="muted">Ranking loading…</p>`;
   if (!b.list.length) return `${head}<p class="muted">Nothing within range has forecast data yet.</p>`;
   return `${head}<ol class="bl">${b.list.map((c, i) => rowHtml(c, day, i, half)).join("")}</ol>

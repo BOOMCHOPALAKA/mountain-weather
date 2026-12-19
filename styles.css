@@ -1124,3 +1124,4 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .bseg { display: inline-flex; gap: 3px; padding: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; }
 .bseg button { font: inherit; font-size: 13px; padding: 6px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); cursor: pointer; }
 .bseg button.on { background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / .15); font-weight: 700; }
+.bwhy { font-style: italic; font-size: 13px; line-height: 1.4; color: var(--muted, var(--ink)); margin: 8px 0 2px; }
