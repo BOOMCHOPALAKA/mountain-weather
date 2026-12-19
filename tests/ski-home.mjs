@@ -23,7 +23,7 @@ for (const cs of ["light", "dark"]) {
   console.log(cs, "best shows shared:", await p.evaluate(() => document.querySelector("[data-range].on")?.textContent));
   for (const r of ["50", "100", "180", "any"]) {
     await p.click(`#st-bestw [data-range="${r}"]`); await p.waitForTimeout(r === "any" ? 12000 : 800);
-    console.log(cs, r, await p.evaluate(() => document.documentElement.scrollWidth), cs === "light" ? JSON.stringify(await rows(p)) : "");
+    console.log(cs, r, await p.evaluate(() => document.documentElement.scrollWidth), cs === "light" ? JSON.stringify(await rows(p)) : `${(await rows(p)).length} rows`);
   }
   await p.click('#st-bestw [data-range="180"]'); await p.waitForTimeout(500);
   await p.screenshot({ path: `${SHOTS}/v8-range-${cs}.png` });
@@ -43,5 +43,7 @@ for (const h of ["#all", "#ski/all"]) {
 const c = await ctx({ viewport: { width: 390, height: 844 } }); const p = await c.newPage();
 await p.goto(BASE + "#hike", { waitUntil: "load" }); await p.waitForTimeout(4000);
 console.log("hike mainShown:", await p.evaluate(() => [getComputedStyle(document.querySelector("#main")).display, document.querySelector("#main").innerText.slice(0, 60)]));
+const tot = om.reduce((a, x) => { for (const k in x) a[k] = (a[k] || 0) + x[k]; return a; }, {});
+if (tot.synthetic) console.log(`NOTE: ${tot.synthetic} Open-Meteo responses were SYNTHETIC stand-ins; rankings and amounts are not real forecasts.`);
 console.log("open-meteo:", JSON.stringify(om.reduce((a, x) => { for (const k in x) a[k] = (a[k] || 0) + x[k]; return a; }, {})));
 await b.close();
