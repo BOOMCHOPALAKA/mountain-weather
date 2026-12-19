@@ -1088,7 +1088,7 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .st-seg button.on { background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / .15); font-weight: 700; }
 .st-place { margin: 0; font-size: 14px; }
 .st-start .st-h { margin: 0; }
-.bchips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.bchips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 2px; }
 .bchip { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface); color: var(--ink); white-space: nowrap; cursor: pointer; }
 .bchip.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
 .bl { list-style: none; margin: 0; padding: 0; display: grid; }
