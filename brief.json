@@ -1,16 +1,16 @@
 {
-  "at": "2026-12-18T12:37:41-08:00",
-  "ski": "Snow keeps falling in the Cascades through Sunday, and it turns drier Tuesday. Snow coming: White Pass gets 39 in at 5,500 ft and the Mount Rainier backcountry 57 in at 6,919 ft by Tuesday, NWAC Considerable today. Best ski day: North Cascades Highway on Saturday, good weather window all day, through 10 PM, NWAC High today.",
-  "hike": "Snow keeps falling in the Cascades through Sunday, and it turns drier Tuesday. Best hike day: Hurricane Ridge on Saturday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "at": "2026-12-19T06:37:53-08:00",
+  "ski": "Snow falls across the Washington Cascades and the Oregon Cascades from Saturday through Monday, with the snow level to valley floor. Snow coming: White Pass gets 37 in at 5,500 ft and the Mount St. Helens backcountry 55 in at 6,936 ft by Wednesday, NWAC Considerable today. Best ski day: Bumping Lake and American Ridge on Monday, good weather window from 2 PM through 10 PM, NWAC Considerable today.",
+  "hike": "Snow falls across the Washington Cascades and the Oregon Cascades from Saturday through Monday, with the snow level to valley floor. Best hike day: Mountain Loop Highway on Monday, good weather window all day, through 10 PM, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-18T12:37:29-08:00",
+    "at": "2026-12-19T06:37:38-08:00",
     "ski": {
-      "id": "nchwy",
-      "ymd": "2026-12-19"
+      "id": "bumping",
+      "ymd": "2026-12-21"
     },
     "hike": {
-      "id": "hurricane",
-      "ymd": "2026-12-19"
+      "id": "mtloop",
+      "ymd": "2026-12-21"
     }
   }
 }
