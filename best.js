@@ -58,13 +58,13 @@ export function wxDays(d) {
 export function weatherScore(w) {
   if (!w || !fin(w.vis)) return null;
   const vis = Math.min(w.vis, 10) / 10, sun = fin(w.cloud) ? 1 - w.cloud / 100 : 0.5, calm = fin(w.wind) ? 1 - Math.min(w.wind, 40) / 40 : 0.5;
-  return Math.round(100 * (0.5 * vis + 0.3 * sun + 0.2 * calm));
+  return 100 * (0.5 * vis + 0.3 * sun + 0.2 * calm);   // unrounded so all-cloudy days still separate
 }
 export function weatherTag(w) {
   if (!w || !fin(w.vis)) return null;
   if (w.vis < 1) return ["fog", "Low vis", "fog"];
   if (fin(w.wind) && w.wind >= 25) return ["wind", `Windy ${Math.round(w.wind)} mph`, "wind"];
-  if (fin(w.cloud) && w.cloud >= 70) return ["cloud", "Cloudy", "cloud"];
+  if (fin(w.cloud) && w.cloud >= 70) return ["cloud", `Cloudy · ${w.vis >= 10 ? "10+" : Math.round(w.vis)} mi vis`, "cloud"];
   if (fin(w.cloud) && w.cloud < 30) return ["sun", "Good weather", "sun"];
   return ["partly", "Partly cloudy", "partly"];
 }
@@ -98,7 +98,9 @@ export function rankBy(chip, cands, day) {
     const score = { snow: snowS, weather: fin(ws) ? ws - pen * 4 : null, cond: cond.score - pen * 4, overall }[chip];
     return fin(score) ? { ...c, amt, w, ws, cond, score } : null;
   }).filter(Boolean);
-  return scored.sort((a, b) => b.score - a.score).slice(0, 5);
+  // Ties (common when every spot is cloudy): more visibility, then less wind, then less cloud.
+  const tie = (a, b) => (b.w?.vis ?? -1) - (a.w?.vis ?? -1) || (a.w?.wind ?? 99) - (b.w?.wind ?? 99) || (a.w?.cloud ?? 101) - (b.w?.cloud ?? 101);
+  return scored.sort((a, b) => b.score - a.score || tie(a, b)).slice(0, 5);
 }
 
 const tierOf = (x) => (!fin(x) ? 0 : Math.round(x * 2) / 2 >= 12 ? 2 : Math.round(x * 2) / 2 >= 6 ? 1 : 0);
@@ -109,8 +111,8 @@ export function rowHtml(c, day, i) {
   const wt = weatherTag(c.w);
   const tags = [tag(`q-${c.cond.key}`, c.cond.icon, c.cond.label, true), wt ? tag(`sky-${wt[0]}`, wt[2], wt[1], false) : ""];
   const avy = c.kind === "backcountry" && fin(c.level) && c.level > 0 ? `<span class="bavy d${c.level}"><b>${c.level}</b>${DANGER[c.level]}</span>` : "";
-  const sub = `${c.kind === "backcountry" ? "Backcountry" : "Resort"} · about ${Math.round(c.driveMi)} mi`;
+  const sub = `${c.kind === "backcountry" ? "Avalanche zone" : "Resort"} · about ${Math.round(c.driveMi)} mi`;
   return `<li><button type="button" class="brow" data-go="${esc(c.id)}"><span class="brk">${i + 1}</span>
-    <span class="bmain"><b class="bname">${esc(c.name)}</b><span class="bsub">${sub}</span><span class="btags">${tags.join("")}${avy}</span></span>
+    <span class="bmain"><b class="bname">${esc(c.kind === "backcountry" ? `${c.name} backcountry` : c.name)}</b><span class="bsub">${sub}</span><span class="btags">${tags.join("")}${avy}</span></span>
     <span class="bbig t${tierOf(c.amt)}">${amtText(c.amt)}″<small>${when}</small></span></button></li>`;
 }

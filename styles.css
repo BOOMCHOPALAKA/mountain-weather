@@ -1114,3 +1114,4 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 :root[data-theme="dark"] .bbig.t1 { color: #E0C060; } :root[data-theme="dark"] .bbig.t2 { color: #F2B705; }
 .blegend { margin: 0; font-size: 11px; color: var(--muted); }
 #totals.sec-none .st-foot { display: none; }
+.st-more{display:block;margin:8px auto 4px}

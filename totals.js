@@ -324,7 +324,7 @@ export function mountTotals(root, places) {
   json(`summaries.json?t=${Math.floor(Date.now() / 600000)}`).then((d) => { for (const [k, v] of Object.entries(d?.spots || {})) SAVED.set(k, { ...v, at: d.at }); draw(); }).catch(() => {});
   const state = new Map();   // id -> { state, sum, depth }
   const known = places.filter((p) => p.mode === "resort").map(fromPlace);   // resorts with SNOTEL, avalanche zone and cams
-  let near = [], pool = [], geoState = "idle";   // near: shown "Near you"; pool: ranking candidates around the ranking origin
+  let near = [], pool = [], nearAll = false, nearOpen = new Set(), geoState = "idle";   // near: shown "Near you"; pool: ranking candidates around the ranking origin
   let last = LS.get(LAST_KEY);
   let home = LS.get(HOME_KEY), homeMsg = "", homeChoices = [], editHome = false;
   const placeName = (g) => `${g.name}${g.admin1 ? `, ${g.admin1}` : ""}`;
@@ -366,7 +366,7 @@ export function mountTotals(root, places) {
   async function placeAround() {
     if (!best.pos) { pool = []; near = []; draw(); return; }   // never rank around a default city
     pool = await nearest(best.pos, 10);
-    near = pool.slice(0, NEAR_N);
+    near = pool; nearAll = false;
     if (!userSec) sec = "best";
     loadWx();
     draw();
@@ -459,7 +459,10 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     const nearOnly = editHome ? [] : near.filter((s) => !isFav(s));
     const nearHead = `<div class="st-near-h"><p class="st-place">Near <b>${esc(best.where || "you")}</b></p>${geoState === "ok" ? "" : '<button type="button" class="st-link-btn" data-home-edit="1">Change</button>'}</div>`;
     // With favorites, those are the default; "Near you" adds itself only after the viewer shares a location.
-    $("#st-cards").innerHTML = nearOnly.length ? `${nearOnly.map((s) => c(s, false)).join("")}` : "";
+    // Near you: the closest NEAR_N, collapsed to their headers until tapped, with "Show more" for the rest.
+    const nearShown = nearAll ? nearOnly : nearOnly.slice(0, NEAR_N), nearRest = nearOnly.length - nearShown.length;
+    $("#st-cards").innerHTML = nearShown.map((s) => card(s, state.get(s.id), false, nearOpen.has(s.id))).join("")
+      + (nearRest > 0 ? `<button type="button" class="st-link-btn st-more" data-near-more="1">Show ${nearRest} more</button>` : "");
     // The place card sits at the top: a primary call to action until a place is set, then a one-line "Near X · Change".
     $("#st-cta").innerHTML = placeSet && !editHome ? nearHead
       : `<div class="card st-start"><h2 class="st-h">Where are you skiing from?</h2>
@@ -530,6 +533,7 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
       return;
     }
     if (e.target.closest("[data-geo]")) { locate(false); return; }
+    if (e.target.closest("[data-near-more]")) { nearAll = true; draw(); return; }
     const ch = e.target.closest("[data-chip]");
     if (ch) { chip = ch.dataset.chip; LS.set(CHIP_KEY, chip); draw(); return; }
     const sc = e.target.closest("[data-sec]");
@@ -556,6 +560,7 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
   root.addEventListener("toggle", (e) => {
     const d = e.target;
     if (!d.matches?.("details.st-card")) return;
+    if (d.closest("#st-cards")) { if (d.open) nearOpen.add(d.dataset.id); else nearOpen.delete(d.dataset.id); return; }
     const id = d.dataset.id, was = shut.has(id);
     if (d.open) shut.delete(id); else shut.add(id);
     if (was !== shut.has(id)) LS.set(SHUT_KEY, [...shut]);
