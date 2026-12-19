@@ -185,13 +185,20 @@ const fromArea = (a) => {
 const fromTown = (g) => ({ id: `geo:${g.id}`, name: g.name, sub: `${g.admin1 || ""} · ${ft(g.elevation * 3.28084)} ft`, lat: g.latitude, lon: g.longitude, elev_ft: Math.round((g.elevation || 0) * 3.28084) });
 
 /* ---------- rendering ---------- */
+// Low and high model totals under the pill ends; one centered "low–high" label when the ends sit too close.
+function ends(r, max, pct) {
+  const lo = half(r.lo) || "0", hi = half(r.hi) || "0";
+  if ((r.hi - r.lo) / max >= 0.18) return `<span class="st-end" style="left:${pct(r.lo)}">${lo}</span><span class="st-end" style="left:${pct(r.hi)}">${hi}</span>`;
+  return `<span class="st-end" style="left:${pct((r.lo + r.hi) / 2)}">${lo === hi ? lo : `${lo}–${hi}`}</span>`;
+}
 function bar(w, max) {
   const r = w.range;
   if (!r) return `<div class="st-row"><span class="st-k"></span><span class="st-v muted">–</span><span class="st-bar"></span></div>`;
   const pct = (x) => `${Math.min(100, (x / max) * 100).toFixed(1)}%`;
   const title = w.per.map(([n, v]) => `${n} ${fin(v) ? r1(v) + '"' : "–"}`).join(", ");
   return `<span class="st-v">${whole(r.lo) === whole(r.hi) ? whole(r.lo) : `${whole(r.lo)}–${whole(r.hi)}`}″</span>
-    <span class="st-bar" role="img" aria-label="Models: ${esc(title)}" title="${esc(title)}"><span class="st-fill" style="left:${pct(r.lo)};width:max(3px, calc(${pct(r.hi)} - ${pct(r.lo)}))"></span><span class="st-mid" style="left:${pct(r.mid)}"></span></span>`;
+    <span class="st-bar" role="img" aria-label="Models: ${esc(title)}" title="${esc(title)}"><span class="st-fill" style="left:${pct(r.lo)};width:max(3px, calc(${pct(r.hi)} - ${pct(r.lo)}))"></span><span class="st-mid" style="left:${pct(r.mid)}"><b>${half(r.mid) || "0"}</b></span>
+    ${ends(r, max, pct)}</span>`;
 }
 // OpenSnow-style daily bars: past 3 days muted on the left, then the next 10 days. The solid part is the model
 // mean; the lighter extension above it reaches the highest model.
@@ -202,7 +209,7 @@ function dailyBars(s) {
   const max = Math.max(1, ...cols.map((c) => c.hi).filter(fin));
   const pct = (x) => `${Math.min(100, (x / max) * 100).toFixed(1)}%`;
   const np = s.days.length, nf = cols.length - np;
-  const cap = `<p class="st-bars-cap">New snow per day (in)</p><div class="st-bars-lab" style="grid-template-columns:${np}fr ${nf}fr"><span>Past</span><span class="fc">Forecast</span></div>`;
+  const cap = `<p class="st-bars-cap">New snow per day (in) · Today is the whole calendar day, including hours already past</p><div class="st-bars-lab" style="grid-template-columns:${np}fr ${nf}fr"><span>Past</span><span class="fc">Forecast</span></div>`;
   return `${cap}<div class="st-bars" role="img" aria-label="New snow per day in inches, last ${np} days then next ${nf} days">${cols.map((c, i) => `
     <div class="st-col${c.past ? " past" : ""}${i === s.days.length ? " today" : ""} t${tier(c.mid)}">
       <span class="st-num">${half(c.mid)}</span>
@@ -246,7 +253,8 @@ function card(spot, st, fav, open) {
     ${summaryBlock(spot, st, SAVED.get(spot.id))}
     ${nowBlock(st)}
     ${dailyBars(s)}
-    <div class="st-rows">${row("24h", s.h24)}${row("5 day", s.d5)}${row("10 day", s.d10)}</div>
+    <p class="st-bars-cap">Snow totals (in) · range across 4 models, tick = average</p>
+    <div class="st-rows">${row("Next 24h", s.h24)}${row("5 day", s.d5)}${row("10 day", s.d10)}</div>
     <p class="st-meta"><span>Snow level ~${ft(s.snowLevel)} ft</span><span>Depth ${dep} <small>${depSrc}</small></span></p>
     ${avyBlock(st)}
     <div class="st-past" aria-label="Last 3 days"><p class="st-past-h">Last 3 days</p><div class="st-days">${past}</div></div>

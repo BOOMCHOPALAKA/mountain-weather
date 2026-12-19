@@ -1062,3 +1062,8 @@ dialog.pv::backdrop { background: var(--bg); }
 .st-card { scroll-margin-top: 72px; }
 details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; box-sizing: border-box; }
 .st-card > summary.st-head > div { min-width: 0; }
+/* Range bars labelled (Scott, 2026-12-18): low and high model totals under the pill ends, average above the tick */
+.st-row { grid-template-columns: 64px 64px 1fr; padding: 14px 8px 14px 0; }
+.st-mid b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 700; color: var(--ink); white-space: nowrap; margin-bottom: 1px; }
+.st-end { position: absolute; top: 100%; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; margin-top: 2px; }
+.st-rows { gap: 0; }
