@@ -1,29 +1,29 @@
 {
  "spots": {
   "res_baker": {
-   "text": "Saturday and Sunday offer the best window with dry snow as conditions begin drying out compared to recent storms. For Saturday wind slabs are likely, so steer clear of steep wind loaded slopes.",
+   "text": "Sunday offers the best window to ski as snowfall tapers off following recent storms. Snow remains dry in the cold air, but wind slabs are likely on Saturday, so steer clear of steep wind loaded slopes.",
    "cam": false
   },
   "res_stevens": {
-   "text": "Saturday and Sunday provide the best skiing with dry snow building on recent storms. For Saturday dangerous storm slabs are very likely, so avoid avalanche terrain across middle and upper elevations.",
-   "cam": false
+   "text": "Highway cameras show snow covered pavement under overcast skies as dry wind drifted snow builds into Sunday. Very dangerous storm slabs are likely on Saturday, so avoid avalanche terrain at middle and upper elevations.",
+   "cam": true
   },
   "res_summit_snoq": {
-   "text": "The highway cam shows snow covered roads and snow flocked trees as dense snow builds through Sunday. On Saturday dangerous storm slabs are very likely, so keep to simple low angle terrain.",
+   "text": "Summit cameras show falling snow over wet roads as heavy dense snow builds toward Sunday. Dangerous storm slabs are very likely on Saturday, so keep to low angle terrain in the backcountry.",
    "cam": true
   },
   "res_crystal": {
-   "text": "Sunday offers the best window with dry wind affected snow building heavily over recent days. On Saturday dangerous storm slabs are very likely, so stick to simple sheltered terrain.",
+   "text": "Sunday brings the best skiing of the week as deep dry snow builds across the mountain. Large storm slabs are very likely on Saturday, so stick to simple low angle terrain.",
    "cam": false
   },
   "res_white_pass": {
-   "text": "Summit cams show snow covered lots and trees as dry wind affected snow builds toward Sunday. On Saturday dangerous storm slabs are very likely, requiring simple low angle terrain.",
+   "text": "Summit cameras show snow covered lots and trees as wind affected dry snow builds toward Sunday. Dangerous storm slabs are very likely on Saturday, so avoid steep slopes and choose simple terrain.",
    "cam": true
   },
   "res_mission": {
-   "text": "Cams show snow covered runs and flocked trees with dry wind affected snow building toward Sunday. On Saturday dangerous storm slabs are very likely, so stay in low angle terrain.",
+   "text": "Ridge cameras show snow covered trees and overcast skies as dry snow builds toward the best skiing on Sunday. Storm slabs are very likely on Saturday, so avoid steep open slopes and stay on low angles.",
    "cam": true
   }
  },
- "at": "2026-12-19T17:39:03.425Z"
+ "at": "2026-12-19T20:33:14.156Z"
 }
