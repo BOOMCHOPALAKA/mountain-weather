@@ -6,7 +6,7 @@
 // Snow level is an estimate: Open-Meteo has no snow level variable, so it is the freezing level minus 1,000 ft.
 const MODELS = [["ecmwf_ifs", "ECMWF"], ["gfs_seamless", "GFS"], ["icon_seamless", "ICON"], ["gem_seamless", "GEM"]];
 import { ROAD_FACTOR, MAX_DRIVE_MI } from "./rank.js";
-import { CHIPS, SPRITE, icon, targetDay, dayLabel, wxUrl, wxDays, rankBy, rowHtml } from "./best.js";
+import { defaultHalf, CHIPS, SPRITE, icon, targetDay, dayLabel, wxUrl, wxDays, rankBy, rowHtml } from "./best.js";
 import { CAMS, DANGER, currentUrl, nowFacts, nwsText, avalanche, plainSummary } from "./extras.js";
 const OM = "https://api.open-meteo.com/v1/forecast";
 const GEO = "https://geocoding-api.open-meteo.com/v1/search";
@@ -305,17 +305,20 @@ function camBlock(spot) {
 }
 
 const CHIP_KEY = "mw3:snow-chip";
-const CHIP_WHY = { snow: "new snow that day", weather: "visibility, then sun, then calm wind (9 AM to 3 PM)", cond: "estimated snow quality", overall: "snow, weather and conditions together" };
+const DAY_KEY = "mw3:snow-day";
+const CHIP_WHY = { snow: "new snow (next 24 hours today, the day total tomorrow)", weather: "visibility, then sun, then calm wind (AM is 8 to 11, PM is noon to 4)", cond: "estimated snow quality", overall: "snow, weather and conditions together" };
 // Best places (Scott, 2026-12-18): only once a place is set (no Seattle default); chips re-rank the same candidates.
-function bestBlock(b, chip) {
+function bestBlock(b, chip, day, half) {
   if (!b.pos) return "";
-  const day = targetDay(), when = dayLabel(day).toLowerCase();
+  const when = dayLabel(day).toLowerCase();
   const chips = `<div class="bchips" role="tablist" aria-label="Rank by">${CHIPS.map(([k, label, ic]) => `<button type="button" role="tab" class="bchip${k === chip ? " on" : ""}" aria-selected="${k === chip}" data-chip="${k}">${icon(ic)}${label}</button>`).join("")}</div>`;
-  const head = `<h2 class="st-h">Best places ${when}</h2>${chips}<p class="st-sub">Within about ${MAX_DRIVE_MI} driving miles of ${esc(b.where || "your location")}. Ranked on ${CHIP_WHY[chip]}; backcountry also on avalanche danger.</p>`;
+  const seg = (attr, opts, cur) => `<div class="seg bseg" role="tablist">${opts.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === cur}" class="${k === cur ? "on" : ""}" ${attr}="${k}">${l}</button>`).join("")}</div>`;
+  const when2 = `<div class="bwhen">${seg("data-day", [[0, "Today"], [1, "Tomorrow"]], day)}${chip === "weather" || chip === "overall" ? seg("data-half", [["am", "AM"], ["pm", "PM"]], half) : ""}</div>`;
+  const head = `<div class="bpage-h"><button type="button" class="st-link-btn" data-sec-back="1">‹ Back</button><h2 class="st-h">Best places ${when}</h2></div>${chips}${when2}<p class="st-sub">Within about ${MAX_DRIVE_MI} driving miles of ${esc(b.where || "your location")}. Ranked on ${CHIP_WHY[chip]}; backcountry also on avalanche danger.</p>`;
   if (!b.list) return `${head}<p class="muted">Ranking loading…</p>`;
   if (!b.list.length) return `${head}<p class="muted">Nothing within range has forecast data yet.</p>`;
-  return `${head}<ol class="bl">${b.list.map((c, i) => rowHtml(c, day, i)).join("")}</ol>
-    <p class="blegend">Dashed tags are forecasts for the day shown; "est." marks a model estimate of snow quality. No observed reports are wired in yet.</p>`;
+  return `${head}<ol class="bl">${b.list.map((c, i) => rowHtml(c, day, i, half)).join("")}</ol>
+    <p class="blegend">Dashed tags are forecasts for the time shown; "est." marks a model estimate of snow quality. No observed reports are wired in yet.</p>`;
 }
 
 export function mountTotals(root, places) {
@@ -367,7 +370,7 @@ export function mountTotals(root, places) {
     if (!best.pos) { pool = []; near = []; draw(); return; }   // never rank around a default city
     pool = await nearest(best.pos, 10);
     near = pool; nearAll = false;
-    if (!userSec) sec = "best";
+    if (!userSec && !favs.length) sec = "near";
     loadWx();
     draw();
   }
@@ -389,6 +392,12 @@ export function mountTotals(root, places) {
   }
   let favs = LS.get(FAV_KEY) || [];
   let chip = LS.get(CHIP_KEY) || "snow";
+  // Day and AM/PM: the saved pick holds for the rest of the date it was made, then the time rule takes over again.
+  const today = () => new Date().toLocaleDateString("en-CA");
+  const savedDay = LS.get(DAY_KEY);
+  let day = savedDay?.on === today() ? savedDay.day : targetDay();
+  let half = savedDay?.on === today() && savedDay.half ? savedDay.half : defaultHalf(day);
+  let backTo = null;
   // Section nav (Scott, 2026-12-18): one section at a time instead of a long scroll. "All places" shows the older
   // landing (TLDR, Where to go, All places list) below, which is hidden otherwise in Ski.
   let sec = favs.length ? "favs" : null, userSec = false;
@@ -434,21 +443,22 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
       const f = (best.layer.features || []).find((x) => String(x.id) === String(s.avy?.zone));
       add(s, "backcountry", best.bc[i], f?.properties?.danger_level);
     });
-    best.list = best.bc ? rankBy(chip, cands, targetDay()) : null;
+    best.list = best.bc ? rankBy(chip, cands, day, half) : null;
   }
   function draw() {
     load([...viewing, ...favs, ...near, ...pool]);
     rankNow();
     const placeSet = !!best.pos;
-    if (!sec && placeSet) sec = "best";
+    if (!sec && placeSet) sec = "near";
     const tabs = [["best", "Best places", placeSet], ["near", "Near you", placeSet], ["favs", `Favorites${favs.length ? ` (${favs.length})` : ""}`, true], ["all", "All places", true]].filter((t) => t[2]);
     $("#st-nav").innerHTML = placeSet || favs.length ? `<div class="seg st-seg" role="tablist">${tabs.map(([k, label]) => `<button type="button" role="tab" aria-selected="${k === sec}" class="${k === sec ? "on" : ""}" data-sec="${k}">${label}</button>`).join("")}</div>` : "";
     root.classList.toggle("sec-all", sec === "all");
     root.classList.toggle("sec-none", !sec);
+    root.classList.toggle("page-best", sec === "best" && placeSet);   // Best places is its own page
     $("#st-bestw").hidden = sec !== "best" || !placeSet;
     $("#st-favs").hidden = sec !== "favs";
     $("#st-cards").hidden = sec !== "near";
-    $("#st-bestw").innerHTML = bestBlock(best, chip);
+    $("#st-bestw").innerHTML = bestBlock(best, chip, day, half);
     const isFav = (s) => favs.some((f) => f.id === s.id);
     // Viewing shows picked spots unless the open section already shows that card.
     const view = viewing.filter((s) => !(sec === "favs" && isFav(s)) && !(sec === "near" && near.some((d) => d.id === s.id)));
@@ -536,8 +546,16 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     if (e.target.closest("[data-near-more]")) { nearAll = true; draw(); return; }
     const ch = e.target.closest("[data-chip]");
     if (ch) { chip = ch.dataset.chip; LS.set(CHIP_KEY, chip); draw(); return; }
+    const dy = e.target.closest("[data-day]");
+    if (dy) { day = +dy.dataset.day; half = defaultHalf(day); LS.set(DAY_KEY, { day, half, on: today() }); draw(); return; }
+    const hf = e.target.closest("[data-half]");
+    if (hf) { half = hf.dataset.half; LS.set(DAY_KEY, { day, half, on: today() }); draw(); return; }
+    if (e.target.closest("[data-sec-back]")) { history.state?.mwBest ? history.back() : closeBest(); return; }
     const sc = e.target.closest("[data-sec]");
-    if (sc) { sec = sc.dataset.sec; userSec = true; draw(); return; }
+    if (sc) {
+      if (sc.dataset.sec === "best") { backTo = sec; history.pushState({ ...(history.state || {}), mwBest: 1 }, ""); scrollTo(0, 0); }
+      sec = sc.dataset.sec; userSec = true; draw(); return;
+    }
     const hp = e.target.closest("[data-home-pick]");
     if (hp) { setHome(homeChoices[+hp.dataset.homePick]); return; }
     if (e.target.closest("[data-home-edit]")) { editHome = true; homeMsg = ""; draw(); root.querySelector("#st-home-q")?.focus(); return; }
@@ -565,6 +583,8 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     if (d.open) shut.delete(id); else shut.add(id);
     if (was !== shut.has(id)) LS.set(SHUT_KEY, [...shut]);
   }, true);
+  function closeBest() { if (sec === "best") { sec = backTo && backTo !== "best" ? backTo : best.pos ? "near" : "favs"; draw(); } }
+  addEventListener("popstate", closeBest);
   if (home) useHome();
   // Ask for the location on load only when there are no favorites and the browser already allows it (no surprise prompt);
   // otherwise the "Use my location" button asks. The position stays in memory only.

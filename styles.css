@@ -1115,3 +1115,12 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .blegend { margin: 0; font-size: 11px; color: var(--muted); }
 #totals.sec-none .st-foot { display: none; }
 .st-more{display:block;margin:8px auto 4px}
+/* Best places as its own page: only the page header, chips, switches and list */
+#totals.page-best > :not(#st-bestw):not(svg) { display: none !important; }
+#totals.page-best #st-bestw { margin-top: 0; }
+.bpage-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.bpage-h .st-h { margin: 0; }
+.bwhen { display: flex; gap: 8px; margin: 8px 0 4px; flex-wrap: wrap; }
+.bseg { display: inline-flex; gap: 3px; padding: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; }
+.bseg button { font: inherit; font-size: 13px; padding: 6px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); cursor: pointer; }
+.bseg button.on { background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / .15); font-weight: 700; }
