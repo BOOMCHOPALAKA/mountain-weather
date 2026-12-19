@@ -168,7 +168,9 @@ async function loadMode(mode) {
   loading.add(mode);
   try {
     const pts = landingPoints(S.areas, mode, S.places);
-    const jobs = [...forecastJobs(pts, "glance", S.glance, true), ...(mode === "hike" ? forecastJobs(pts, "freeze", S.freeze, true) : [])];
+    // Ski shows only the totals view (#main is hidden), which reads the hourly wx/ files: no landing forecasts to load.
+    // This load was 70 weighted Open-Meteo calls per ski page load (2026-12-19).
+    const jobs = mode === "ski" ? [] : [...forecastJobs(pts, "glance", S.glance, true), ...(mode === "hike" ? forecastJobs(pts, "freeze", S.freeze, true) : [])];
     await Promise.all([runJobs(jobs), loadLayers(), loadStations(), loadBrief()]);
   } finally { loading.delete(mode); schedule(); }
 }
@@ -359,6 +361,8 @@ function onScreen() {
 }
 // Never "Loading…" once every request has settled: a total failure says so, with the last good time if there was one.
 function updateAsOf() {
+  // Ski loads no landing forecasts; each card and spot page shows its own "Updated" time from the hourly file.
+  if (S.mode === "ski") { $(".asof-t").textContent = "Forecasts update hourly"; $("#notice").textContent = ""; return; }
   const { glance, all } = onScreen();
   const ats = glance.map((g) => g?.at).filter(fin);
   if (ats.length) {

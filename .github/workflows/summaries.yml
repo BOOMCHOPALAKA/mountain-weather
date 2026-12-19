@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  pages: write
+  actions: write
 concurrency:
   group: summaries
   cancel-in-progress: false
@@ -40,12 +40,12 @@ jobs:
           BEFORE="$(git rev-parse HEAD)"
           bash scripts/summaries/run.sh
           echo "BEFORE=$BEFORE" >> "$GITHUB_ENV"
-      # A push made with GITHUB_TOKEN starts no other workflow, so the branch Pages build would not run on its own.
-      # Ask GitHub for a Pages build of main: the same effect as a push, per the REST docs.
+      # A push made with GITHUB_TOKEN starts no other workflow, so the Pages workflow would not run on its own.
+      # Start it by hand (workflow_dispatch); it also refreshes stale forecast files.
       - name: Rebuild Pages
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$(git rev-parse HEAD)" = "$BEFORE" ]; then echo "no new commit, no rebuild"; exit 0; fi
-          gh api -X POST "repos/${{ github.repository }}/pages/builds" --jq .status
+          gh workflow run pages.yml --repo "${{ github.repository }}" --ref main

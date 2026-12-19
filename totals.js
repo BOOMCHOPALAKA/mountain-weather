@@ -6,8 +6,9 @@
 // Snow level is an estimate: Open-Meteo has no snow level variable, so it is the freezing level minus 1,000 ft.
 const MODELS = [["ecmwf_ifs", "ECMWF"], ["gfs_seamless", "GFS"], ["icon_seamless", "ICON"], ["gem_seamless", "GEM"]];
 import { ROAD_FACTOR, MAX_DRIVE_MI } from "./rank.js";
-import { defaultHalf, CHIPS, SPRITE, icon, targetDay, dayLabel, wxUrl, wxDays, rankBy, rowParts } from "./best.js";
-import { CAMS, DANGER, currentUrl, nowFacts, nwsText, avalanche, plainSummary } from "./extras.js";
+import { defaultHalf, CHIPS, SPRITE, icon, targetDay, dayLabel, wxDays, rankBy, rowParts } from "./best.js";
+import { wxKey } from "./wxstatic.js";
+import { CAMS, DANGER, auxUrl, nowFacts, nwsText, avalanche, plainSummary } from "./extras.js";
 const OM = "https://api.open-meteo.com/v1/forecast";
 const GEO = "https://geocoding-api.open-meteo.com/v1/search";
 const AWDB = "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1";
@@ -168,14 +169,38 @@ export async function batchWithSaved(kind, spots, fetchAll) {
 export async function forecast(spots) {
   return batchWithSaved("fc", spots, () => forecastLive(spots));
 }
-async function forecastLive(spots) {
-  const url = `${OM}?latitude=${spots.map((s) => s.lat.toFixed(4)).join(",")}&longitude=${spots.map((s) => s.lon.toFixed(4)).join(",")}`
+export const forecastUrl = (spots) => `${OM}?latitude=${spots.map((s) => s.lat.toFixed(4)).join(",")}&longitude=${spots.map((s) => s.lon.toFixed(4)).join(",")}`
     + `&elevation=${spots.map((s) => (fin(s.elev_ft) ? Math.round(s.elev_ft / 3.28084) : "nan")).join(",")}`   // nan: the API's own terrain height
     + `&hourly=snowfall,freezing_level_height,temperature_2m&models=${MODELS.map((m) => m[0]).join(",")}`
     + "&forecast_days=11&past_days=3&timezone=auto&temperature_unit=fahrenheit&precipitation_unit=inch";
+async function forecastLive(spots) {
+  const url = forecastUrl(spots);
   const d = await json(url).catch(async (e) => { await new Promise((r) => setTimeout(r, 5000)); cache.delete(url); return json(url); });
   return Array.isArray(d) ? d : [d];
 }
+
+// Where a spot's forecast comes from (Scott, 2026-12-19). Tracked spots read wx/<key>.json, written every hour by the
+// Pages job (scripts/wx/build.mjs), so a page load makes no Open-Meteo calls. A spot without a file (a searched town or
+// place point) calls Open-Meteo for that one location, and the answer is kept in localStorage for an hour. The spot
+// page's Refresh (force) always calls Open-Meteo for that one spot. Returns { at, fc, aux, src }.
+const LIVE_PREFIX = "mw3:live:";
+const LIVE_TTL = 60 * 60000;
+async function spotData(s, { force = false } = {}) {
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(LIVE_PREFIX + wxKey(s))); } catch { return null; } })();
+  if (!force) {
+    const file = await json(`wx/${wxKey(s)}.json?t=${Math.floor(Date.now() / 600000)}`).catch(() => null);
+    const newest = [file && { ...file, src: "static" }, saved && { ...saved, src: "live" }].filter((x) => x?.fc && x.at).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+    if (file?.fc) return newest;
+    if (newest && Date.now() - Date.parse(newest.at) < LIVE_TTL) return newest;
+  }
+  const fu = forecastUrl([s]), au = auxUrl([s]);
+  if (force) { cache.delete(fu); cache.delete(au); }
+  const [fc, aux] = await Promise.all([json(fu), json(au).catch(() => null)]);
+  const rec = { at: new Date().toISOString(), fc: Array.isArray(fc) ? fc[0] : fc, aux: Array.isArray(aux) ? aux[0] : aux };
+  try { localStorage.setItem(LIVE_PREFIX + wxKey(s), JSON.stringify(rec)); } catch { /* quota or blocked */ }
+  return { ...rec, src: "live" };
+}
+const updatedText = (st) => (st?.at ? `Updated ${new Date(st.at).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })}${st.src === "live" ? " · fetched in this browser" : ""}` : "");
 
 // Spots: { id, name, sub, lat, lon, elev_ft, snotel? }
 function fromPlace(p) {
@@ -252,7 +277,7 @@ function card(spot, st, fav, open, extra = null) {
   const brief = ok ? `<span class="st-brief">${q ? `<span class="st-q q-${q[0]}" title="Estimate from the next 24 h snow and snow level">${q[1]}</span>` : ""}<span>24h ${half(st.sum.h24.range?.mid) || "0"}″ · 5 day ${whole(st.sum.d5.range?.mid) ?? "–"}″</span></span>` : "";
   const rank = extra ? `<span class="brk">${extra.rank}</span>` : "";
   const head = `<summary class="st-head${extra ? " st-head-r" : ""}">${rank}<div class="st-hmain"><h3 class="st-name">${esc(extra?.name || spot.name)}</h3><p class="st-sub">${esc(extra?.sub || spot.sub)}</p>${extra ? extra.tags : brief}</div>${extra ? extra.big : ""}<span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span></summary>`;
-  const more = `<p class="st-open"><a class="st-link-btn" href="${spotHash(spot.id)}" data-spot-page="${esc(spot.id)}">Open details</a></p>`;
+  const more = `<p class="st-open"><a class="st-link-btn" href="${spotHash(spot.id)}" data-spot-page="${esc(spot.id)}">Open details</a>${st?.at ? `<span class="st-upd">${esc(updatedText(st))}</span>` : ""}</p>`;
   const wrap = (body) => `<details class="card st-card" data-id="${esc(spot.id)}"${open ? " open" : ""}>${head}${more}${body}</details>`;
   if (!st || st.state === "loading") return wrap('<p class="muted">Loading…</p>');
   if (st.state === "error") return wrap(`<p class="muted">${esc(errText(st.why))}</p>`);
@@ -345,9 +370,11 @@ function chart({ title, unit, days, vals, band, kind = "line", ref, refLabel, mi
   return `<div class="sp-chart"><p class="sp-ct">${title} <small>${unit}</small></p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">
     <text x="2" y="${padT + 8}" class="sp-tx">${fmt(hi)}</text><text x="2" y="${H - padB}" class="sp-tx">${fmt(lo)}</text>${ticks}${body}${refLine}</svg></div>`;
 }
-function spotPage(spot, st, wind, fav) {
+function spotPage(spot, st, fav, refresh) {
   const star = `<button type="button" class="st-x${fav ? " on" : ""}" data-${fav ? "unfav" : "fav"}="${esc(spot.id)}" aria-pressed="${fav}" aria-label="${fav ? "Remove" : "Save"} ${esc(spot.name)} ${fav ? "from" : "to"} favorites">${fav ? "★" : "☆"}</button>`;
-  const head = `<div class="sp-head"><div><h2 class="st-h">${esc(spot.name)}</h2><p class="st-sub">${esc(spot.sub || "")}</p></div>${star}</div>`;
+  const upd = `<p class="sp-upd"><span>${esc(updatedText(st))}</span><button type="button" class="st-link-btn" data-spot-refresh="${esc(spot.id)}"${refresh?.busy ? " disabled" : ""}>${refresh?.busy ? "Refreshing…" : "Refresh"}</button></p>${refresh?.msg ? `<p class="sp-msg" role="status">${esc(refresh.msg)}</p>` : ""}`;
+  const head = `<div class="sp-head"><div><h2 class="st-h">${esc(spot.name)}</h2><p class="st-sub">${esc(spot.sub || "")}</p></div>${star}</div>${upd}`;
+  const wind = st?.aux;
   if (!st || st.state === "loading") return `${head}<p class="muted">Loading…</p>`;
   if (st.state === "error") return `${head}<p class="muted">${esc(errText(st.why))}</p>`;
   const d = st.raw, h = d.hourly, off = (d.utc_offset_seconds || 0) * 1000, now = Date.now();
@@ -361,8 +388,8 @@ function spotPage(spot, st, wind, fav) {
     .map(([k, t]) => ({ i: k, label: k === 0 ? "Now" : new Date(`${t.slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" }) }));
   const mid = (a) => a.map((r) => r?.mid ?? null), lo = (a) => a.map((r) => r?.lo ?? null), hi = (a) => a.map((r) => r?.hi ?? null);
   let windBlock = '<div class="sp-chart"><p class="sp-ct">Wind</p><p class="muted">Loading…</p></div>';
-  if (wind === false) windBlock = '<div class="sp-chart"><p class="sp-ct">Wind</p><p class="muted">Wind forecast unavailable right now.</p></div>';
-  else if (wind?.hourly) {
+  if (!wind?.hourly) windBlock = '<div class="sp-chart"><p class="sp-ct">Wind</p><p class="muted">Wind forecast unavailable right now.</p></div>';
+  else {
     const wh = wind.hourly, j0 = Math.max(0, wh.time.indexOf(h.time[i0]));
     const take = (a) => idx.map((_, k) => a?.[j0 + k] ?? null);
     windBlock = chart({ title: "Wind", unit: "mph · line is speed, light area reaches the gusts", days, vals: take(wh.wind_speed_10m), band: [take(wh.wind_speed_10m), take(wh.wind_gusts_10m)], min: 0 });
@@ -479,12 +506,11 @@ export function mountTotals(root, places) {
   }
   // Daytime visibility, cloud and wind for the ranking candidates (one batched call per place change).
   const wx = new Map();
-  let wxSeq = 0;
   function loadWx() {
-    const spots = [...pool, ...bcSpots, ...known.filter((k) => inRange(best.pos, k, range))].filter((sp) => miles(best.pos, sp) * ROAD_FACTOR <= rangeMi(range) && !wx.has(sp.id));
-    if (!spots.length) return;
-    const my = ++wxSeq;
-    json(wxUrl(spots)).then((d) => { const l = Array.isArray(d) ? d : [d]; spots.forEach((sp, i) => wx.set(sp.id, wxDays(l[i]))); if (my === wxSeq) draw(); }).catch(() => {});
+    // The ranking's daytime weather comes with each spot's file (wx is filled in seed()); this only makes sure the
+    // candidates in range are loading.
+    if (!best.pos) return;
+    load([...pool, ...bcSpots, ...known.filter((k) => inRange(best.pos, k, range))].filter((sp) => miles(best.pos, sp) * ROAD_FACTOR <= rangeMi(range)));
   }
   function locate(auto) {
     const geo = globalThis.navigator?.geolocation;
@@ -527,26 +553,28 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
   // spot page's hourly charts.
   const tracked = (s) => !/^(geo|osm|pt):/.test(s.id);
   function load(spots) {
-    const todo = spots.filter((s) => !state.has(s.id));
-    if (!todo.length) return;
-    const groups = [todo.filter(tracked), ...todo.filter((s) => !tracked(s)).map((s) => [s])].filter((g) => g.length);
-    for (const g of groups) loadGroup(g);
+    for (const s of spots) if (!state.has(s.id)) loadOne(s);
   }
-  function seed(s, raw, i, nowP) {
+  function seed(s, d) {
     const later = (key, p) => p.catch(() => null).then((v) => { const cur = state.get(s.id); if (cur?.state === "ok") { cur[key] = v; draw(); } });
     let sum;
-    try { sum = summarize(raw); } catch (e) { state.set(s.id, { state: "error", why: String(e) }); return; }
-    state.set(s.id, { state: "ok", sum, raw, depth: undefined, now: undefined, nws: undefined, avy: undefined });
-    later("depth", depth(s));
-    later("now", nowP.then((l) => nowFacts(l[i]?.current)));
-    later("nws", nwsText(s, json));
-    later("avy", avalanche(s, json));
+    try { sum = summarize(d.fc); } catch (e) { state.set(s.id, { state: "error", why: String(e) }); return; }
+    const prev = state.get(s.id);
+    state.set(s.id, { state: "ok", sum, raw: d.fc, aux: d.aux, at: d.at, src: d.src, now: d.aux?.current ? nowFacts(d.aux.current) : null,
+      depth: prev?.depth, nws: prev?.nws, avy: prev?.avy });
+    wx.set(s.id, wxDays(d.aux));
+    if (prev?.state !== "ok") { later("depth", depth(s)); later("nws", nwsText(s, json)); later("avy", avalanche(s, json)); }
   }
-  function loadGroup(todo) {
-    for (const s of todo) state.set(s.id, { state: "loading" });
-    const nowP = batchWithSaved("now", todo, () => json(currentUrl(todo)).then((d) => (Array.isArray(d) ? d : [d]))).catch(() => []);
-    forecast(todo).then((list) => todo.forEach((s, i) => (list[i] ? seed(s, list[i], i, nowP) : state.set(s.id, { state: "error", why: "empty" }))))
-      .catch((e) => todo.forEach((s) => state.set(s.id, { state: "error", why: String(e?.message || e) })))
+  function loadOne(s) {
+    state.set(s.id, { state: "loading" });
+    return spotData(s).then((d) => seed(s, d)).catch((e) => state.set(s.id, { state: "error", why: String(e?.message || e) })).finally(draw);
+  }
+  // Spot page Refresh: Open-Meteo for this one spot, then kept in localStorage. A failure keeps what is shown.
+  const refreshing = new Map();   // id -> { busy, msg }
+  function refreshSpot(s) {
+    refreshing.set(s.id, { busy: true }); draw();
+    spotData(s, { force: true }).then((d) => { seed(s, d); refreshing.set(s.id, { busy: false, msg: "" }); })
+      .catch((e) => refreshing.set(s.id, { busy: false, msg: /429/.test(String(e?.message)) ? "Open-Meteo's free daily limit is used up on this network. Showing the last update; try again later." : "Couldn't refresh right now. Showing the last update." }))
       .finally(draw);
   }
   function rankNow() {
@@ -556,11 +584,12 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     const add = (s, kind, sum, level) => sum && cands.push({ id: s.id, name: s.name, kind, sum, elev: s.elev_ft, wx: wx.get(s.id), level,
       driveMi: miles(from, s) * ROAD_FACTOR });
     for (const s of [...pool, ...near, ...favs, ...viewing, ...known.filter((k) => inRange(best.pos, k, range))]) { const st = state.get(s.id); if (st?.state === "ok" && !cands.some((c) => c.id === s.id)) add(s, "resort", st.sum); }
-    if (best.bc && best.layer) bcSpots.forEach((s, i) => {
+    best.bc = bcSpots.map((s) => (state.get(s.id)?.state === "ok" ? state.get(s.id).sum : null));
+    if (best.layer) bcSpots.forEach((s, i) => {
       const f = (best.layer.features || []).find((x) => String(x.id) === String(s.avy?.zone));
       add(s, "backcountry", best.bc[i], f?.properties?.danger_level);
     });
-    best.list = best.bc ? rankBy(chip, cands, day, half, rangeMi(range)) : null;
+    best.list = bcSpots.every((s) => ["ok", "error"].includes(state.get(s.id)?.state)) ? rankBy(chip, cands, day, half, rangeMi(range)) : null;
   }
   function draw() {
     load([...viewing, ...favs, ...near, ...pool, ...(sec === "best" ? known.filter((k) => inRange(best.pos, k, range)) : [])]);
@@ -689,6 +718,7 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
       if (page) closePage(true);
       sec = sc.dataset.sec; userSec = true; scrollTo(0, 0); draw(); return;
     }
+    if (e.target.closest("[data-spot-refresh]")) { if (page && !refreshing.get(page.id)?.busy) refreshSpot(page); return; }
     const sp = e.target.closest("[data-spot-page]");
     if (sp) { e.preventDefault(); openPage(sp.dataset.spotPage); return; }
     const hp = e.target.closest("[data-home-pick]");
@@ -722,17 +752,12 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
   const PAGE_KEY = "mw3:snow-page";   // the last opened spot, so its URL still works after a reload
   const findSpot = (id) => [...viewing, ...favs, ...near, ...pool, ...known, ...bcSpots, ...(last ? [last] : [])].find((s) => s.id === id)
     || (LS.get(PAGE_KEY)?.id === id ? LS.get(PAGE_KEY) : null);
-  const pageWx = new Map();   // id -> hourly wind for the spot page (one small call per spot)
   function openPage(id, { push = true } = {}) {
     const spot = findSpot(id);
     if (!spot) return;
     page = spot; LS.set(PAGE_KEY, spot);
     if (push && location.hash !== spotHash(id)) history.pushState({ mwSpot: id }, "", spotHash(id));
     load([spot]);
-    if (!pageWx.has(id)) {
-      pageWx.set(id, null);
-      json(windUrl(spot)).then((d) => { pageWx.set(id, d); draw(); }).catch(() => pageWx.set(id, false));
-    }
     scrollTo(0, 0); draw();
   }
   function closePage(replace) {
@@ -747,13 +772,13 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     const el = $("#st-spot");
     el.hidden = !page;
     if (!page) { el.innerHTML = ""; return; }
-    el.innerHTML = spotPage(page, state.get(page.id), pageWx.get(page.id), favs.some((f) => f.id === page.id));
+    el.innerHTML = spotPage(page, state.get(page.id), favs.some((f) => f.id === page.id), refreshing.get(page.id));
   }
   if (home) useHome();
   // Ask for the location on load only when there are no favorites and the browser already allows it (no surprise prompt);
   // otherwise the "Use my location" button asks. The position stays in memory only.
   if (!home) globalThis.navigator?.permissions?.query({ name: "geolocation" }).then((r) => { if (r.state === "granted") locate(true); else if (r.state === "denied") { geoState = "denied"; draw(); } }).catch(() => {});
-  forecast(bcSpots).then((l) => { best.bc = l.map((d) => summarize(d)); draw(); }).catch(() => { best.bc = []; draw(); });
+  load(bcSpots);
   json("https://api.avalanche.org/v2/public/products/map-layer").then((l) => { best.layer = l; draw(); }).catch(() => { best.layer = { features: [] }; draw(); });
   if (START_SPOT) openPage(START_SPOT, { push: false });
   draw();

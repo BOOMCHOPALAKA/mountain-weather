@@ -33,6 +33,16 @@ export function currentUrl(spots) {
     + `&elevation=${spots.map((s) => Math.round(s.elev_ft / 3.28084)).join(",")}&current=${CUR.join(",")}`
     + "&timezone=auto&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&forecast_days=1";
 }
+// Everything besides the snow models in one request (Scott, 2026-12-19): current conditions, plus the hourly daytime
+// visibility, cloud and wind for the Best ranking and the spot page's wind chart. 13 variables over 4 days: 1.3 weighted
+// calls per location instead of 3 separate requests.
+export function auxUrl(spots) {
+  const fin = (x) => typeof x === "number" && Number.isFinite(x);
+  return `${OM}?latitude=${spots.map((s) => s.lat.toFixed(4)).join(",")}&longitude=${spots.map((s) => s.lon.toFixed(4)).join(",")}`
+    + `&elevation=${spots.map((s) => (fin(s.elev_ft) ? Math.round(s.elev_ft / 3.28084) : "nan")).join(",")}&current=${CUR.join(",")}`
+    + "&hourly=visibility,cloud_cover,wind_speed_10m,wind_gusts_10m"
+    + "&timezone=auto&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&forecast_days=4";
+}
 // WMO weather code + cloud cover -> one word for "right now".
 export function skyWord(c) {
   if (!c) return null;

@@ -1155,3 +1155,8 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .sp-models th, .sp-models td { padding: 3px 4px; text-align: right; border-top: 1px solid var(--line); }
 .sp-models thead th { border-top: 0; color: var(--muted); font-weight: 600; }
 .sp-models tbody th { text-align: left; font-weight: 500; }
+/* "Updated" time from the hourly forecast file, and the spot page's Refresh (2026-12-19) */
+.st-open { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.st-upd, .sp-upd span { color: var(--muted); font-size: 0.85rem; }
+.sp-upd { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 2px 0 10px; }
+.sp-msg { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: var(--card-2, rgba(127,127,127,.12)); font-size: 0.9rem; }

@@ -84,3 +84,5 @@ function synth(url) {
   const list = lats.map(one);
   return list.length === 1 ? list[0] : list;
 }
+// For scripts/wx/build.mjs with OM_SYNTH=1: the same synthetic answer for a URL string.
+export const synthFor = (u) => synth(new URL(u));

@@ -1,0 +1,53 @@
+# Builds and deploys the site to GitHub Pages, with fresh forecast files in wx/ (Scott, 2026-12-19).
+# scripts/wx/build.mjs fetches Open-Meteo for every tracked spot and writes one JSON file per spot, so the ski page
+# reads static files instead of calling Open-Meteo from each visitor's browser. Runs every hour, on each push to main,
+# and when the Summaries job asks for it. The last run's files come back from the Actions cache, so each run fetches
+# only what is stale: places.json resorts and backcountry zones after 55 minutes, OpenSkiMap areas after 6 hours.
+# Budget, by the repo's weight formula: 30 places x 2.5 = 75 weighted calls an hour, 268 areas x 2.5 = 670 every
+# 6 hours, about 4,500 a day against Open-Meteo's free 10,000. build.mjs stops at 1,500 in one run.
+# Requires Settings > Pages > Source: "GitHub Actions" (this replaces the branch build).
+name: Pages
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Restore the last forecast files
+        uses: actions/cache/restore@v4
+        with:
+          path: wx
+          key: wx-${{ github.run_id }}
+          restore-keys: wx-
+      - name: Fetch stale forecasts
+        run: node scripts/wx/build.mjs wx
+      - name: Keep the forecast files for the next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: wx
+          key: wx-${{ github.run_id }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4
