@@ -1126,4 +1126,5 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .bseg button.on { background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / .15); font-weight: 700; }
 .bwhy { font-style: italic; font-size: 13px; line-height: 1.4; color: var(--muted, var(--ink)); margin: 8px 0 2px; }
 .brange { margin: 4px 0 8px; }
-.brange .bseg button { white-space: nowrap; padding: 6px 9px; }
+.brange .bseg { display: flex; width: 100%; box-sizing: border-box; }
+.brange .bseg button { flex: 1 1 auto; white-space: nowrap; padding: 6px 4px; }
