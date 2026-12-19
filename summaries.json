@@ -1,29 +1,29 @@
 {
  "spots": {
   "res_baker": {
-   "text": "Saturday provides the best window as steady snowfall leaves dry, wind affected snow across the mountain. For Saturday, wind slabs are likely on steep drifts, so favor sheltered low angle terrain.",
+   "text": "Saturday offers the best window as snow tapers into a drying out trend with cold, wind drifted snow. Wind slabs are likely on Saturday, so steer clear of steep wind loaded terrain.",
    "cam": false
   },
   "res_stevens": {
-   "text": "Saturday offers the deepest turns as building storm cycles drop dry, wind affected snow. For Saturday, large wind slabs are likely along ridges, making sheltered low angle slopes the safest choice.",
+   "text": "Saturday and Sunday offer the deepest skiing as cold, wind affected snow keeps building. Large wind slabs are likely near ridges on Saturday, so stick to sheltered lower angle terrain.",
    "cam": false
   },
   "res_summit_snoq": {
-   "text": "Saturday and Sunday present the best skiing as a building storm cycle brings dense snow. For Saturday, storm slabs are likely in open areas, so avoid steep terrain.",
-   "cam": false
+   "text": "Saturday and Sunday bring the best turns as dense snow keeps building, with cams showing foggy night travel. Dangerous storm slabs are likely Saturday, so avoid steep terrain.",
+   "cam": true
   },
   "res_crystal": {
-   "text": "Sunday brings the best powder as building storms deliver dry, wind affected snow. For Saturday, dangerous storm slabs are likely, so stick to simple terrain and avoid steep pitches.",
+   "text": "Sunday will be the best day as the storm cycle keeps building with wind affected dry snow. Dangerous storm slabs are likely Saturday on steep slopes, making simple terrain the safest choice.",
    "cam": false
   },
   "res_white_pass": {
-   "text": "Saturday and Sunday offer the best skiing as building snowfall delivers dense, wind affected snow, with cams showing a snow covered pass. For Saturday, storm slabs are likely, so avoid steep slopes.",
+   "text": "Saturday and Sunday offer the best conditions as wind affected dry snow keeps building, with summit cams showing snow covered ground. Stick to simple lower angle terrain Saturday to manage likely storm slabs.",
    "cam": true
   },
   "res_mission": {
-   "text": "Sunday offers the best skiing as building storms bring dry, wind affected snow, with cams showing snow covered trees in thick fog. For Saturday, storm slabs are likely near the crest, so keep to gentler terrain.",
+   "text": "Sunday is the best day as snowfall builds with cold, wind affected dry snow. Webcams show snow caked trees, and storm slabs are likely Saturday on steep open slopes.",
    "cam": true
   }
  },
- "at": "2026-12-19T02:13:30.412Z"
+ "at": "2026-12-19T05:20:49.207Z"
 }
