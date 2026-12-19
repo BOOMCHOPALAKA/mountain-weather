@@ -15,17 +15,17 @@ for (const cs of ["light", "dark"]) {
   const p = await c.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
   await p.goto(BASE + "#ski", { waitUntil: "load" }); await p.waitForSelector("[data-sec=best]", { state: "attached", timeout: 40000 }); await p.waitForTimeout(3000);
   console.log(cs, "nav:", await p.evaluate(() => document.querySelector("#st-nav").innerText.replace(/\n/g, " | ")), "mainShown:", await p.evaluate(() => getComputedStyle(document.querySelector("#main")).display !== "none"));
-  for (const r of ["50", "any", "180"]) { await p.click(`#st-cards [data-range="${r}"]`); await p.waitForTimeout(r === "any" ? 8000 : 800);
+  for (const r of ["50", "any", "150"]) { await p.click(`#st-cards [data-range="${r}"]`); await p.waitForTimeout(r === "any" ? 8000 : 800);
     console.log(cs, "NEARBY", r, await p.evaluate(() => [document.documentElement.scrollWidth, [...document.querySelectorAll("#st-cards details")].map((d) => d.querySelector("summary")?.innerText.split("\n")[0]).join(", "), document.querySelector("#st-cards .muted")?.textContent || ""])); }
   await p.click('#st-cards [data-range="100"]'); await p.waitForTimeout(500);
   await p.screenshot({ path: `${SHOTS}/v8-nearby-${cs}.png` });
   await p.click("[data-sec=best]"); await p.waitForSelector(".brow", { timeout: 40000 }); await p.waitForTimeout(2000);
   console.log(cs, "best shows shared:", await p.evaluate(() => document.querySelector("[data-range].on")?.textContent));
-  for (const r of ["50", "100", "180", "any"]) {
+  for (const r of ["50", "100", "150", "200", "any"]) {
     await p.click(`#st-bestw [data-range="${r}"]`); await p.waitForTimeout(r === "any" ? 12000 : 800);
     console.log(cs, r, await p.evaluate(() => document.documentElement.scrollWidth), cs === "light" ? JSON.stringify(await rows(p)) : `${(await rows(p)).length} rows`);
   }
-  await p.click('#st-bestw [data-range="180"]'); await p.waitForTimeout(500);
+  await p.click('#st-bestw [data-range="150"]'); await p.waitForTimeout(500);
   await p.screenshot({ path: `${SHOTS}/v8-range-${cs}.png` });
   if (cs === "light") {
     await p.click('#st-bestw [data-range="100"]'); await p.reload({ waitUntil: "load" }); await p.waitForSelector("[data-sec=best]", { state: "attached", timeout: 40000 }); await p.waitForTimeout(2000);
@@ -33,6 +33,12 @@ for (const cs of ["light", "dark"]) {
     console.log("range after reload:", await p.evaluate(() => [...document.querySelectorAll("[data-range]")].find((e) => e.classList.contains("on"))?.textContent));
   }
   console.log(cs, "errors", errs.length, errs.slice(0, 2)); await c.close();
+}
+{ // a saved 180 (old default) migrates to 150
+  const c = await ctx({ viewport: { width: 390, height: 844 }, ...geo }); await c.addInitScript(() => localStorage.setItem("mw3:snow-range", JSON.stringify("180")));
+  const p = await c.newPage(); await p.goto(BASE + "#ski", { waitUntil: "load" }); await p.waitForTimeout(6000);
+  console.log("migrate 180 ->", await p.evaluate(() => [document.querySelector("#st-cards [data-range].on")?.textContent, localStorage.getItem("mw3:snow-range"), [...document.querySelectorAll("#st-cards [data-range]")].map((e) => e.textContent).join(" / ")]));
+  await c.close();
 }
 for (const h of ["#all", "#ski/all"]) {
   const c = await ctx({ viewport: { width: 390, height: 844 }, ...geo }); const p = await c.newPage();

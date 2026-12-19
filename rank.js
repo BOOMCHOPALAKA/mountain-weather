@@ -1,10 +1,10 @@
 // page/rank.js
-// "Best places to ski" (Scott, 2026-12-17): resorts and NWAC backcountry zones within about a 180-mile drive, scored on
+// "Best places to ski" (Scott, 2026-12-17): resorts and NWAC backcountry zones within about a 150-mile drive (was 180 until 2026-12-19), scored on
 // new snow (24 h and 5 day) and, for backcountry only, avalanche danger. Pure scoring is exported for tests.
 // Drive distance is estimated as straight-line miles x 1.25 (no routing service); labeled "about" on the page.
 // Privacy: the viewer's position is read on a tap only, kept in memory, never stored or sent (same rule as app.js).
 export const SEATTLE = { lat: 47.6062, lon: -122.3321, label: "Seattle" };
-export const MAX_DRIVE_MI = 180;
+export const MAX_DRIVE_MI = 150;   // default of the shared Nearby/Best distance filter
 export const ROAD_FACTOR = 1.25;
 export const DANGER_PENALTY = { 1: 0, 2: 2, 3: 6, 4: 15 };   // inches of "snow score" taken off; 5 Extreme is left out
 const NAMES = { 1: "Low", 2: "Moderate", 3: "Considerable", 4: "High", 5: "Extreme" };

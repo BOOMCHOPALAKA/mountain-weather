@@ -306,9 +306,10 @@ function camBlock(spot) {
 
 const CHIP_KEY = "mw3:snow-chip";
 const DAY_KEY = "mw3:snow-day";
-const RANGE_KEY = "mw3:snow-range";   // Best's proximity filter in driving miles: "50", "100", "180" (default) or "any"
-const RANGES = ["50", "100", String(MAX_DRIVE_MI), "any"];
+const RANGE_KEY = "mw3:snow-range";   // Shared Nearby/Best distance filter in driving miles: 50, 100, 150 (default), 200 or "any"
+const RANGES = ["50", "100", "150", "200", "any"];
 const rangeMi = (r) => (r === "any" ? Infinity : +r);
+const inRange = (pos, s, r) => !!pos && miles(pos, s) * ROAD_FACTOR <= rangeMi(r);
 // One distance filter shared by Nearby and Best: changing it on either changes both.
 const rangeSeg = (range) => `<div class="bwhen brange" role="group" aria-label="Distance"><div class="seg bseg" role="tablist">${RANGES.map((r) => `<button type="button" role="tab" aria-selected="${r === range}" class="${r === range ? "on" : ""}" data-range="${r}">${r === "any" ? "Anywhere" : `${r} mi`}</button>`).join("")}</div></div>`;
 // The dropped All tab: an old #all or #ski/all link opens Best instead (read before app.js rewrites the hash).
@@ -391,7 +392,7 @@ export function mountTotals(root, places) {
   const wx = new Map();
   let wxSeq = 0;
   function loadWx() {
-    const spots = [...pool, ...bcSpots, ...(range === "any" ? known : [])].filter((sp) => miles(best.pos, sp) * ROAD_FACTOR <= rangeMi(range) && !wx.has(sp.id));
+    const spots = [...pool, ...bcSpots, ...known.filter((k) => inRange(best.pos, k, range))].filter((sp) => miles(best.pos, sp) * ROAD_FACTOR <= rangeMi(range) && !wx.has(sp.id));
     if (!spots.length) return;
     const my = ++wxSeq;
     json(wxUrl(spots)).then((d) => { const l = Array.isArray(d) ? d : [d]; spots.forEach((sp, i) => wx.set(sp.id, wxDays(l[i]))); if (my === wxSeq) draw(); }).catch(() => {});
@@ -411,7 +412,9 @@ export function mountTotals(root, places) {
   let day = savedDay?.on === today() ? savedDay.day : targetDay();
   let half = savedDay?.on === today() && savedDay.half ? savedDay.half : defaultHalf(day);
   let backTo = null;
-  let range = RANGES.includes(LS.get(RANGE_KEY)) ? LS.get(RANGE_KEY) : String(MAX_DRIVE_MI);
+  // A saved 180 (the old default, before steps of 50) becomes 150; anything unknown falls back to the default.
+  let range = LS.get(RANGE_KEY) === "180" ? "150" : RANGES.includes(LS.get(RANGE_KEY)) ? LS.get(RANGE_KEY) : String(MAX_DRIVE_MI);
+  if (LS.get(RANGE_KEY) === "180") LS.set(RANGE_KEY, range);
   // Section nav (Scott, 2026-12-18): one section at a time instead of a long scroll. The All tab and the older Ski
   // landing (TLDR, Where to go, All places list) were dropped on 2026-12-19; Best's "Anywhere" covers far resorts.
   let sec = FROM_ALL ? "best" : favs.length ? "favs" : null, userSec = FROM_ALL;
@@ -452,7 +455,7 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     const cands = [];
     const add = (s, kind, sum, level) => sum && cands.push({ id: s.id, name: s.name, kind, sum, elev: s.elev_ft, wx: wx.get(s.id), level,
       driveMi: miles(from, s) * ROAD_FACTOR });
-    for (const s of [...pool, ...near, ...favs, ...viewing, ...(range === "any" ? known : [])]) { const st = state.get(s.id); if (st?.state === "ok" && !cands.some((c) => c.id === s.id)) add(s, "resort", st.sum); }
+    for (const s of [...pool, ...near, ...favs, ...viewing, ...known.filter((k) => inRange(best.pos, k, range))]) { const st = state.get(s.id); if (st?.state === "ok" && !cands.some((c) => c.id === s.id)) add(s, "resort", st.sum); }
     if (best.bc && best.layer) bcSpots.forEach((s, i) => {
       const f = (best.layer.features || []).find((x) => String(x.id) === String(s.avy?.zone));
       add(s, "backcountry", best.bc[i], f?.properties?.danger_level);
@@ -460,7 +463,7 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     best.list = best.bc ? rankBy(chip, cands, day, half, rangeMi(range)) : null;
   }
   function draw() {
-    load([...viewing, ...favs, ...near, ...pool, ...(range === "any" && sec === "best" ? known : [])]);
+    load([...viewing, ...favs, ...near, ...pool, ...(sec === "best" ? known.filter((k) => inRange(best.pos, k, range)) : [])]);
     rankNow();
     const placeSet = !!best.pos;
     if (!sec && placeSet) sec = "near";
