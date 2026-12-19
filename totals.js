@@ -2,7 +2,7 @@
 // Ski snow totals (design: "Mountain Weather Page - Ski Snow Totals - Design", approved 2026-12-17).
 // One card per spot: 24 h, 5-day and 10-day snow with a low-to-high bar across four models, the snow level,
 // SNOTEL depth, and a last-3-days strip. Search covers US ski areas (ski-areas.json, from OpenSkiMap) and US
-// towns (Open-Meteo geocoding). Picked spots are saved in this browser as favorites.
+// towns (Open-Meteo geocoding). A picked spot opens under "Viewing"; the star saves it as a favorite (Lisa, 2026-12-18).
 // Snow level is an estimate: Open-Meteo has no snow level variable, so it is the freezing level minus 1,000 ft.
 const MODELS = [["ecmwf_ifs", "ECMWF"], ["gfs_seamless", "GFS"], ["icon_seamless", "ICON"], ["gem_seamless", "GEM"]];
 import { rank, reason, SEATTLE, ROAD_FACTOR, MAX_DRIVE_MI } from "./rank.js";
@@ -11,6 +11,7 @@ const OM = "https://api.open-meteo.com/v1/forecast";
 const GEO = "https://geocoding-api.open-meteo.com/v1/search";
 const AWDB = "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1";
 const FAV_KEY = "mw3:snow-favs";
+const SHUT_KEY = "mw3:snow-shut";
 const TTL = 30 * 60000;
 const SNOW_LEVEL_DROP_FT = 1000;
 const DEFAULTS = ["res_baker", "res_stevens", "res_summit_snoq", "res_crystal", "res_white_pass", "res_mission"];
@@ -209,12 +210,29 @@ function dailyBars(s) {
       <span class="st-dn">${i === s.days.length ? "Tod" : wd(c.day)}</span>
     </div>`).join("")}</div>`;
 }
+// Snow quality tag (Lisa, 2026-12-18). An estimate from the next 24 h mean snow and the lowest snow level
+// against the spot's mid elevation: rain if the snow level sits above mid, heavy wet snow within 1,500 ft.
+export function quality(s, elev) {
+  const n = s.h24.range?.mid, sl = s.snowLevel, past = s.days.reduce((a, d) => a + (d.snow || 0), 0);
+  const near = fin(sl) && fin(elev);
+  if (fin(n) && n >= 1) {
+    if (near && sl >= elev) return ["rain", "Rain at mid mountain"];
+    if (near && sl >= elev - 1500) return ["wet", "Heavy wet snow"];
+    return n >= 6 ? ["pow", "Powder day"] : ["fresh", "Fresh snow"];
+  }
+  return past >= 6 ? ["recent", "Settling recent snow"] : ["old", "No new snow"];
+}
 const SAVED = new Map();
-function card(spot, st, fav) {
-  const star = fav ? `<button type="button" class="st-x" data-unfav="${esc(spot.id)}" aria-label="Remove ${esc(spot.name)}">×</button>` : "";
-  const head = `<div class="st-head"><div><h3 class="st-name">${esc(spot.name)}</h3><p class="st-sub">${esc(spot.sub)}</p></div>${star}</div>`;
-  if (!st || st.state === "loading") return `<article class="card st-card">${head}<p class="muted">Loading…</p></article>`;
-  if (st.state === "error") return `<article class="card st-card">${head}<p class="muted">Forecast unavailable.</p></article>`;
+// fav: true = saved (filled star removes), false = not saved (outline star saves), null = a default resort (no star).
+function card(spot, st, fav, open) {
+  const star = fav === null ? "" : `<button type="button" class="st-x${fav ? " on" : ""}" data-${fav ? "unfav" : "fav"}="${esc(spot.id)}" aria-pressed="${fav}" aria-label="${fav ? "Remove" : "Save"} ${esc(spot.name)} ${fav ? "from" : "to"} favorites">${fav ? "★" : "☆"}</button>`;
+  const ok = st?.state === "ok";
+  const q = ok ? quality(st.sum, spot.elev_ft) : null;
+  const brief = ok ? `<span class="st-brief">${q ? `<span class="st-q q-${q[0]}" title="Estimate from the next 24 h snow and snow level">${q[1]}</span>` : ""}<span>24h ${half(st.sum.h24.range?.mid) || "0"}″ · 5 day ${whole(st.sum.d5.range?.mid) ?? "–"}″</span></span>` : "";
+  const head = `<summary class="st-head"><div><h3 class="st-name">${esc(spot.name)}</h3><p class="st-sub">${esc(spot.sub)}</p>${brief}</div><span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span></summary>`;
+  const wrap = (body) => `<details class="card st-card" id="spot-${esc(spot.id)}" data-id="${esc(spot.id)}"${open ? " open" : ""}>${head}${body}</details>`;
+  if (!st || st.state === "loading") return wrap('<p class="muted">Loading…</p>');
+  if (st.state === "error") return wrap('<p class="muted">Forecast unavailable.</p>');
   const s = st.sum, max = Math.max(12, s.d10.range?.hi || 0, s.d5.range?.hi || 0);
   const row = (k, w) => `<div class="st-row"><span class="st-k">${k}</span>${bar(w, max)}</div>`;
   const d = st.depth;
@@ -224,7 +242,7 @@ function card(spot, st, fav) {
   const past = s.days.map((x) => `<div class="st-day"><b>${wd(x.day)}</b><span class="st-sn">${half(x.snow) || "0"}″</span>
     <span>SL ${fin(x.frzLo) ? ft(x.frzLo - SNOW_LEVEL_DROP_FT) : "–"}</span><span>FL ${ft(x.frzLo)}–${ft(x.frzHi)}</span>
     <span>${fin(x.hi) ? Math.round(x.hi) : "–"}° / ${fin(x.lo) ? Math.round(x.lo) : "–"}°</span></div>`).join("");
-  return `<article class="card st-card">${head}
+  return wrap(`
     ${summaryBlock(spot, st, SAVED.get(spot.id))}
     ${nowBlock(st)}
     ${dailyBars(s)}
@@ -232,8 +250,7 @@ function card(spot, st, fav) {
     <p class="st-meta"><span>Snow level ~${ft(s.snowLevel)} ft</span><span>Depth ${dep} <small>${depSrc}</small></span></p>
     ${avyBlock(st)}
     <div class="st-past" aria-label="Last 3 days"><p class="st-past-h">Last 3 days</p><div class="st-days">${past}</div></div>
-    ${camBlock(spot)}
-  </article>`;
+    ${camBlock(spot)}`);
 }
 
 /* ---------- controller ---------- */
@@ -280,7 +297,7 @@ function bestBlock(b) {
   const head = `<div class="st-best-h"><h2 class="st-h">Best places to ski</h2>${btn}</div><p class="st-sub">Within about ${MAX_DRIVE_MI} driving miles of ${where}. Ranked on new snow; backcountry also on avalanche danger.</p>${b.msg ? `<p class="st-sub" role="status">${esc(b.msg)}</p>` : ""}`;
   if (!b.list) return `${head}<p class="muted">Ranking loading…</p>`;
   if (!b.list.length) return `${head}<p class="muted">Nothing within range has forecast data yet.</p>`;
-  return `${head}<ol class="st-best">${b.list.map((c) => `<li><b>${esc(c.name)}</b> <span class="st-kind">${c.kind === "backcountry" ? "Backcountry" : "Resort"}</span><span class="st-why">${esc(reason(c))}</span></li>`).join("")}</ol>`;
+  return `${head}<ol class="st-best">${b.list.map((c) => `<li><button type="button" class="st-go" data-go="${esc(c.id)}"><b>${esc(c.name)}</b> <span class="st-kind">${c.kind === "backcountry" ? "Backcountry" : "Resort"}</span><span class="st-why">${esc(reason(c))}</span></button></li>`).join("")}</ol>`;
 }
 
 export function mountTotals(root, places) {
@@ -290,12 +307,15 @@ export function mountTotals(root, places) {
   const state = new Map();   // id -> { state, sum, depth }
   const defaults = DEFAULTS.map((id) => places.find((p) => p.id === id)).filter(Boolean).map(fromPlace);
   let favs = LS.get(FAV_KEY) || [];
+  let viewing = [];   // spots opened from search or the ranking this visit; not saved
+  const shut = new Set(LS.get(SHUT_KEY) || []);   // collapsed card ids, kept in this browser
   let q = "", results = [], seq = 0;
 
-  root.innerHTML = `<section class="card st-bestcard" id="st-bestw" aria-label="Best places to ski"></section><div class="st-top"><h2 class="st-h">Snow totals</h2>
-    <div class="st-search"><input type="search" id="st-q" placeholder="Search US resorts or towns" autocomplete="off" aria-label="Search US resorts or towns">
+  root.innerHTML = `<div class="st-top"><h2 class="st-h">Find a ski area or town</h2>
+    <div class="st-search"><input type="search" id="st-q" placeholder="Search US ski areas or towns" autocomplete="off" aria-label="Search US ski areas or towns">
     <ul id="st-res" class="st-res" role="listbox" hidden></ul></div></div>
-    <div id="st-favs"></div><div id="st-cards"></div>
+    <section class="card st-bestcard" id="st-bestw" aria-label="Best places to ski"></section>
+    <div id="st-view"></div><div id="st-favs"></div><div id="st-cards"></div>
     <p class="st-foot">Snow from ECMWF, GFS, ICON and GEM (Open-Meteo) at each spot's mid elevation. Daily bars: muted is the last 3 days; solid is the model mean and the light part reaches the highest model. Total bars show the low to high model; the tick is the mean. Snow level is estimated as the freezing level minus 1,000 ft (SL). FL is the freezing level range. Ski areas from OpenSkiMap. Avalanche danger from avalanche.org (NWAC in Washington). Summaries for the six Washington resorts are written every 30 minutes from 5 AM to 9 PM, including just after NWAC's 6 PM forecast, by a job that also reads the cam stills; other spots get a forecast-only summary.</p>`;
   const $ = (s) => root.querySelector(s);
 
@@ -329,11 +349,15 @@ export function mountTotals(root, places) {
     best.list = best.bc ? rank(cands) : null;
   }
   function draw() {
-    load([...favs, ...defaults]);
+    load([...viewing, ...favs, ...defaults]);
     rankNow();
     $("#st-bestw").innerHTML = bestBlock(best);
-    $("#st-favs").innerHTML = favs.length ? `<p class="st-group">Favorites</p>${favs.map((s) => card(s, state.get(s.id), true)).join("")}` : "";
-    $("#st-cards").innerHTML = `<p class="st-group">Washington resorts</p>${defaults.map((s) => card(s, state.get(s.id), false)).join("")}`;
+    const isFav = (s) => favs.some((f) => f.id === s.id);
+    const view = viewing.filter((s) => !isFav(s) && !defaults.some((d) => d.id === s.id));
+    const c = (s, fav) => card(s, state.get(s.id), fav, !shut.has(s.id));
+    $("#st-view").innerHTML = view.length ? `<p class="st-group">Viewing</p>${view.map((s) => c(s, false)).join("")}` : "";
+    $("#st-favs").innerHTML = favs.length ? `<p class="st-group">Favorites</p>${favs.map((s) => c(s, true)).join("")}` : "";
+    $("#st-cards").innerHTML = `<p class="st-group">Washington resorts</p>${defaults.map((s) => c(s, null)).join("")}`;
   }
   function drawResults() {
     const ul = $("#st-res");
@@ -363,8 +387,23 @@ export function mountTotals(root, places) {
     const pick = e.target.closest("[data-pick]");
     if (pick) {
       const { kind, ...spot } = results[+pick.dataset.pick];
-      if (!favs.some((f) => f.id === spot.id)) { favs = [spot, ...favs]; LS.set(FAV_KEY, favs); }
-      q = ""; results = []; $("#st-q").value = ""; drawResults(); draw();
+      q = ""; results = []; $("#st-q").value = ""; drawResults();
+      openSpot(spot);
+      return;
+    }
+    const go = e.target.closest("[data-go]");
+    if (go) {
+      const id = go.dataset.go;
+      const spot = [...viewing, ...favs, ...defaults].find((s) => s.id === id) || bcSpots.find((s) => s.id === id);
+      if (spot) openSpot(spot);
+      return;
+    }
+    const fv = e.target.closest("[data-fav]");
+    if (fv) {
+      e.preventDefault();
+      const spot = viewing.find((s) => s.id === fv.dataset.fav);
+      if (spot && !favs.some((f) => f.id === spot.id)) { favs = [spot, ...favs]; LS.set(FAV_KEY, favs); }
+      draw();
       return;
     }
     if (e.target.closest("[data-geo]")) {
@@ -376,8 +415,29 @@ export function mountTotals(root, places) {
       return;
     }
     const un = e.target.closest("[data-unfav]");
-    if (un) { favs = favs.filter((f) => f.id !== un.dataset.unfav); LS.set(FAV_KEY, favs); draw(); }
+    if (un) {
+      e.preventDefault();
+      const gone = favs.find((f) => f.id === un.dataset.unfav);
+      favs = favs.filter((f) => f.id !== un.dataset.unfav); LS.set(FAV_KEY, favs);
+      if (gone && !viewing.some((s) => s.id === gone.id)) viewing = [gone, ...viewing];
+      draw();
+    }
   });
+  // Opens a spot's card: adds it under Viewing when it has no card yet, expands it and scrolls to it.
+  function openSpot(spot) {
+    const has = [...favs, ...defaults].some((s) => s.id === spot.id);
+    if (!has) viewing = [spot, ...viewing.filter((s) => s.id !== spot.id)];
+    if (shut.delete(spot.id)) LS.set(SHUT_KEY, [...shut]);
+    draw();
+    root.querySelector(`[data-id="${CSS.escape(spot.id)}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  root.addEventListener("toggle", (e) => {
+    const d = e.target;
+    if (!d.matches?.("details.st-card")) return;
+    const id = d.dataset.id, was = shut.has(id);
+    if (d.open) shut.delete(id); else shut.add(id);
+    if (was !== shut.has(id)) LS.set(SHUT_KEY, [...shut]);
+  }, true);
   forecast(bcSpots).then((l) => { best.bc = l.map((d) => summarize(d)); draw(); }).catch(() => { best.bc = []; draw(); });
   json("https://api.avalanche.org/v2/public/products/map-layer").then((l) => { best.layer = l; draw(); }).catch(() => { best.layer = { features: [] }; draw(); });
   draw();

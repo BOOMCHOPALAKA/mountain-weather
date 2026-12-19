@@ -1039,3 +1039,26 @@ dialog.pv::backdrop { background: var(--bg); }
   .st-col.t1 { --bar-text: #E3C766; }
   .st-col.t2 { --bar-text: #FFD34D; }
 }
+
+/* Lisa feedback 2026-12-18: tappable ranking, collapsible cards, star, snow quality tag */
+.st-card > summary.st-head { list-style: none; cursor: pointer; }
+.st-card > summary.st-head::-webkit-details-marker { display: none; }
+.st-card:not([open]) { gap: 0; }
+.st-tools { display: flex; align-items: center; gap: 6px; flex: none; }
+.st-chev { width: 10px; height: 10px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin: 0 6px 4px; transition: transform .15s; }
+.st-card[open] .st-chev { transform: rotate(-135deg); margin-bottom: -4px; }
+.st-x.on { color: #C9A227; border-color: #C9A227; }
+.st-brief { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.st-q { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: var(--surface-2); color: var(--ink); }
+.st-q.q-pow { background: #F2B705; color: #1d1600; }
+.st-q.q-fresh { background: #d7e8f5; color: #123a57; }
+.st-q.q-wet { background: #e6dccb; color: #4a3a1c; }
+.st-q.q-rain { background: #f3d6d2; color: #6b1d12; }
+.st-go { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 4px 0; cursor: pointer; }
+.st-go b { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.st-go:hover b { text-decoration-thickness: 2px; }
+#st-view { display: grid; gap: var(--s3); }
+#st-view .st-group { margin-bottom: 0; }
+.st-card { scroll-margin-top: 72px; }
+details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; box-sizing: border-box; }
+.st-card > summary.st-head > div { min-width: 0; }
