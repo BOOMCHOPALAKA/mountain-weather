@@ -5,7 +5,8 @@
 // towns (Open-Meteo geocoding). A picked spot opens under "Viewing"; the star saves it as a favorite (Lisa, 2026-12-18).
 // Snow level is an estimate: Open-Meteo has no snow level variable, so it is the freezing level minus 1,000 ft.
 const MODELS = [["ecmwf_ifs", "ECMWF"], ["gfs_seamless", "GFS"], ["icon_seamless", "ICON"], ["gem_seamless", "GEM"]];
-import { rank, reason, SEATTLE, ROAD_FACTOR, MAX_DRIVE_MI } from "./rank.js";
+import { ROAD_FACTOR, MAX_DRIVE_MI } from "./rank.js";
+import { CHIPS, SPRITE, icon, targetDay, dayLabel, wxUrl, wxDays, rankBy, rowHtml } from "./best.js";
 import { CAMS, DANGER, currentUrl, nowFacts, nwsText, avalanche, plainSummary } from "./extras.js";
 const OM = "https://api.open-meteo.com/v1/forecast";
 const GEO = "https://geocoding-api.open-meteo.com/v1/search";
@@ -303,13 +304,18 @@ function camBlock(spot) {
   return `<p class="st-cams"><span class="st-sec">Cams</span>${links.join("")}</p>${thumbs}`;
 }
 
-function bestBlock(b) {
-  const where = b.pos ? esc(b.where || "your location") : SEATTLE.label;   // ranking falls back to Seattle until a location is shared
-  const btn = `<button type="button" class="st-geo" data-geo="1">${b.pos ? "Using your location" : "Use my location"}</button>`;
-  const head = `<div class="st-best-h"><h2 class="st-h">Best places to ski</h2>${btn}</div><p class="st-sub">Within about ${MAX_DRIVE_MI} driving miles of ${where}. Ranked on new snow; backcountry also on avalanche danger.</p>${b.msg ? `<p class="st-sub" role="status">${esc(b.msg)}</p>` : ""}`;
+const CHIP_KEY = "mw3:snow-chip";
+const CHIP_WHY = { snow: "new snow that day", weather: "visibility, then sun, then calm wind (9 AM to 3 PM)", cond: "estimated snow quality", overall: "snow, weather and conditions together" };
+// Best places (Scott, 2026-12-18): only once a place is set (no Seattle default); chips re-rank the same candidates.
+function bestBlock(b, chip) {
+  if (!b.pos) return "";
+  const day = targetDay(), when = dayLabel(day).toLowerCase();
+  const chips = `<div class="bchips" role="tablist" aria-label="Rank by">${CHIPS.map(([k, label, ic]) => `<button type="button" role="tab" class="bchip${k === chip ? " on" : ""}" aria-selected="${k === chip}" data-chip="${k}">${icon(ic)}${label}</button>`).join("")}</div>`;
+  const head = `<h2 class="st-h">Best places ${when}</h2>${chips}<p class="st-sub">Within about ${MAX_DRIVE_MI} driving miles of ${esc(b.where || "your location")}. Ranked on ${CHIP_WHY[chip]}; backcountry also on avalanche danger.</p>`;
   if (!b.list) return `${head}<p class="muted">Ranking loading…</p>`;
   if (!b.list.length) return `${head}<p class="muted">Nothing within range has forecast data yet.</p>`;
-  return `${head}<ol class="st-best">${b.list.map((c) => `<li><button type="button" class="st-go" data-go="${esc(c.id)}"><b>${esc(c.name)}</b> <span class="st-kind">${c.kind === "backcountry" ? "Backcountry" : "Resort"}</span><span class="st-why">${esc(reason(c))}</span></button></li>`).join("")}</ol>`;
+  return `${head}<ol class="bl">${b.list.map((c, i) => rowHtml(c, day, i)).join("")}</ol>
+    <p class="blegend">Dashed tags are forecasts for the day shown; "est." marks a model estimate of snow quality. No observed reports are wired in yet.</p>`;
 }
 
 export function mountTotals(root, places) {
@@ -358,10 +364,21 @@ export function mountTotals(root, places) {
     return out;
   }
   async function placeAround() {
-    const from = best.pos || SEATTLE;
-    pool = await nearest(from, 10);
-    near = best.pos ? pool.slice(0, NEAR_N) : [];
+    if (!best.pos) { pool = []; near = []; draw(); return; }   // never rank around a default city
+    pool = await nearest(best.pos, 10);
+    near = pool.slice(0, NEAR_N);
+    if (!userSec) sec = "best";
+    loadWx();
     draw();
+  }
+  // Daytime visibility, cloud and wind for the ranking candidates (one batched call per place change).
+  const wx = new Map();
+  let wxSeq = 0;
+  function loadWx() {
+    const spots = [...pool, ...bcSpots].filter((sp) => miles(best.pos, sp) * ROAD_FACTOR <= MAX_DRIVE_MI && !wx.has(sp.id));
+    if (!spots.length) return;
+    const my = ++wxSeq;
+    json(wxUrl(spots)).then((d) => { const l = Array.isArray(d) ? d : [d]; spots.forEach((sp, i) => wx.set(sp.id, wxDays(l[i]))); if (my === wxSeq) draw(); }).catch(() => {});
   }
   function locate(auto) {
     const geo = globalThis.navigator?.geolocation;
@@ -371,6 +388,10 @@ export function mountTotals(root, places) {
       () => { geoState = "denied"; best.msg = auto ? "" : "Couldn't get your location."; draw(); }, { timeout: 10000, maximumAge: 600000 });
   }
   let favs = LS.get(FAV_KEY) || [];
+  let chip = LS.get(CHIP_KEY) || "snow";
+  // Section nav (Scott, 2026-12-18): one section at a time instead of a long scroll. "All places" shows the older
+  // landing (TLDR, Where to go, All places list) below, which is hidden otherwise in Ski.
+  let sec = favs.length ? "favs" : null, userSec = false;
   let viewing = [];   // spots opened from search or the ranking this visit; not saved
   const shut = new Set(LS.get(SHUT_KEY) || []);   // collapsed card ids, kept in this browser
   let q = "", results = [], seq = 0;
@@ -378,8 +399,10 @@ export function mountTotals(root, places) {
   root.innerHTML = `<div class="st-top"><h2 class="st-h">Find a ski area or town</h2>
     <div class="st-search"><input type="search" id="st-q" placeholder="Search US ski areas or towns" autocomplete="off" aria-label="Search US ski areas or towns">
     <ul id="st-res" class="st-res" role="listbox" hidden></ul></div></div>
+${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski sections"></nav>
+    <div id="st-view"></div>
     <section class="card st-bestcard" id="st-bestw" aria-label="Best places to ski"></section>
-    <div id="st-view"></div><div id="st-favs"></div><div id="st-cards"></div>
+    <div id="st-favs"></div><div id="st-cards"></div>
     <p class="st-foot">Snow from ECMWF, GFS, ICON and GEM (Open-Meteo) at each spot's mid elevation. Daily bars: muted is the last 3 days; solid is the model mean and the light part reaches the highest model. Total bars show the low to high model; the tick is the mean. Snow level is estimated as the freezing level minus 1,000 ft (SL). FL is the freezing level range. Ski areas from OpenSkiMap. Avalanche danger from avalanche.org (NWAC in Washington). Summaries for the Washington resorts are written every 30 minutes from 5 AM to 9 PM, including just after NWAC's 6 PM forecast, by a job that also reads the cam stills; other spots get a forecast-only summary.</p>`;
   const $ = (s) => root.querySelector(s);
 
@@ -401,38 +424,50 @@ export function mountTotals(root, places) {
       .finally(draw);
   }
   function rankNow() {
-    const from = best.pos || SEATTLE;
+    if (!best.pos) { best.list = null; return; }
+    const from = best.pos;
     const cands = [];
-    const add = (s, kind, sum, level) => sum && cands.push({ id: s.id, name: s.name, kind, h24: sum.h24.range?.mid, d5: sum.d5.range?.mid, level,
+    const add = (s, kind, sum, level) => sum && cands.push({ id: s.id, name: s.name, kind, sum, elev: s.elev_ft, wx: wx.get(s.id), level,
       driveMi: miles(from, s) * ROAD_FACTOR });
     for (const s of [...pool, ...near, ...favs, ...viewing]) { const st = state.get(s.id); if (st?.state === "ok" && !cands.some((c) => c.id === s.id)) add(s, "resort", st.sum); }
     if (best.bc && best.layer) bcSpots.forEach((s, i) => {
       const f = (best.layer.features || []).find((x) => String(x.id) === String(s.avy?.zone));
       add(s, "backcountry", best.bc[i], f?.properties?.danger_level);
     });
-    best.list = best.bc ? rank(cands) : null;
+    best.list = best.bc ? rankBy(chip, cands, targetDay()) : null;
   }
   function draw() {
     load([...viewing, ...favs, ...near, ...pool]);
     rankNow();
-    $("#st-bestw").innerHTML = bestBlock(best);
+    const placeSet = !!best.pos;
+    if (!sec && placeSet) sec = "best";
+    const tabs = [["best", "Best places", placeSet], ["near", "Near you", placeSet], ["favs", `Favorites${favs.length ? ` (${favs.length})` : ""}`, true], ["all", "All places", true]].filter((t) => t[2]);
+    $("#st-nav").innerHTML = placeSet || favs.length ? `<div class="seg st-seg" role="tablist">${tabs.map(([k, label]) => `<button type="button" role="tab" aria-selected="${k === sec}" class="${k === sec ? "on" : ""}" data-sec="${k}">${label}</button>`).join("")}</div>` : "";
+    root.classList.toggle("sec-all", sec === "all");
+    root.classList.toggle("sec-none", !sec);
+    $("#st-bestw").hidden = sec !== "best" || !placeSet;
+    $("#st-favs").hidden = sec !== "favs";
+    $("#st-cards").hidden = sec !== "near";
+    $("#st-bestw").innerHTML = bestBlock(best, chip);
     const isFav = (s) => favs.some((f) => f.id === s.id);
-    const view = viewing.filter((s) => !isFav(s) && !near.some((d) => d.id === s.id));
+    // Viewing shows picked spots unless the open section already shows that card.
+    const view = viewing.filter((s) => !(sec === "favs" && isFav(s)) && !(sec === "near" && near.some((d) => d.id === s.id)));
     const c = (s, fav) => card(s, state.get(s.id), fav, !shut.has(s.id));
     $("#st-view").innerHTML = view.length ? `<p class="st-group">Viewing</p>${view.map((s) => c(s, false)).join("")}` : "";
-    $("#st-favs").innerHTML = favs.length ? `<p class="st-group">Favorites</p>${favs.map((s) => c(s, true)).join("")}` : "";
+    $("#st-favs").innerHTML = favs.length ? `${favs.map((s) => c(s, true)).join("")}` : '<p class="muted">No favorites yet. Tap the star on a spot to keep it here.</p>';
     const hq = root.querySelector("#st-home-q"), hv = hq?.value || "", hf = hq && document.activeElement === hq;
     const nearOnly = editHome ? [] : near.filter((s) => !isFav(s));
-    const nearHead = `<div class="st-near-h"><p class="st-group">Near ${esc(best.where || "you")}</p>${geoState === "ok" ? "" : '<button type="button" class="st-link-btn" data-home-edit="1">Change</button>'}</div>`;
+    const nearHead = `<div class="st-near-h"><p class="st-place">Near <b>${esc(best.where || "you")}</b></p>${geoState === "ok" ? "" : '<button type="button" class="st-link-btn" data-home-edit="1">Change</button>'}</div>`;
     // With favorites, those are the default; "Near you" adds itself only after the viewer shares a location.
-    $("#st-cards").innerHTML = nearOnly.length ? `${nearHead}${nearOnly.map((s) => c(s, false)).join("")}`
-      : (favs.length || view.length) && !editHome ? ""
-      : `<div class="card st-start"><h3 class="st-name">Ski areas near you</h3>
+    $("#st-cards").innerHTML = nearOnly.length ? `${nearOnly.map((s) => c(s, false)).join("")}` : "";
+    // The place card sits at the top: a primary call to action until a place is set, then a one-line "Near X · Change".
+    $("#st-cta").innerHTML = placeSet && !editHome ? nearHead
+      : `<div class="card st-start"><h2 class="st-h">Where are you skiing from?</h2>
         <p class="st-sub">${geoState === "denied" ? "Location is off or unavailable. Search for a ski area or town above, then star it to keep it here." : geoState === "asking" ? "Getting your location…" : "Share your location to see the closest ski areas, or search above. Star a spot to keep it here."}</p>
         ${geoState === "asking" ? "" : `<button type="button" class="st-geo" data-geo="1">Use my location</button>`}
         ${homeForm()}</div>
-        ${last ? `<p class="st-group">Last viewed</p>${c(last, false)}` : ""}`;
-    if (!nearOnly.length && !favs.length && last) load([last]);
+        ${last && !placeSet ? `<p class="st-group">Last viewed</p>${c(last, false)}` : ""}`;
+    if (!placeSet && last) load([last]);
     const hq2 = root.querySelector("#st-home-q");   // keep what the viewer is typing across re-renders
     if (hq2 && hv) { hq2.value = hv; if (hf) hq2.focus(); }
   }
@@ -495,6 +530,10 @@ export function mountTotals(root, places) {
       return;
     }
     if (e.target.closest("[data-geo]")) { locate(false); return; }
+    const ch = e.target.closest("[data-chip]");
+    if (ch) { chip = ch.dataset.chip; LS.set(CHIP_KEY, chip); draw(); return; }
+    const sc = e.target.closest("[data-sec]");
+    if (sc) { sec = sc.dataset.sec; userSec = true; draw(); return; }
     const hp = e.target.closest("[data-home-pick]");
     if (hp) { setHome(homeChoices[+hp.dataset.homePick]); return; }
     if (e.target.closest("[data-home-edit]")) { editHome = true; homeMsg = ""; draw(); root.querySelector("#st-home-q")?.focus(); return; }
@@ -509,8 +548,7 @@ export function mountTotals(root, places) {
   });
   // Opens a spot's card: adds it under Viewing when it has no card yet, expands it and scrolls to it.
   function openSpot(spot) {
-    const has = [...favs, ...near].some((s) => s.id === spot.id);
-    if (!has) viewing = [spot, ...viewing.filter((s) => s.id !== spot.id)];
+    viewing = [spot, ...viewing.filter((s) => s.id !== spot.id)];
     if (shut.delete(spot.id)) LS.set(SHUT_KEY, [...shut]);
     draw();
     root.querySelector(`[data-id="${CSS.escape(spot.id)}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -522,10 +560,10 @@ export function mountTotals(root, places) {
     if (d.open) shut.delete(id); else shut.add(id);
     if (was !== shut.has(id)) LS.set(SHUT_KEY, [...shut]);
   }, true);
-  if (home && !favs.length) useHome(); else placeAround();
+  if (home) useHome();
   // Ask for the location on load only when there are no favorites and the browser already allows it (no surprise prompt);
   // otherwise the "Use my location" button asks. The position stays in memory only.
-  if (!favs.length) globalThis.navigator?.permissions?.query({ name: "geolocation" }).then((r) => { if (r.state === "granted") locate(true); else if (r.state === "denied") { geoState = "denied"; draw(); } }).catch(() => {});
+  if (!home) globalThis.navigator?.permissions?.query({ name: "geolocation" }).then((r) => { if (r.state === "granted") locate(true); else if (r.state === "denied") { geoState = "denied"; draw(); } }).catch(() => {});
   forecast(bcSpots).then((l) => { best.bc = l.map((d) => summarize(d)); draw(); }).catch(() => { best.bc = []; draw(); });
   json("https://api.avalanche.org/v2/public/products/map-layer").then((l) => { best.layer = l; draw(); }).catch(() => { best.layer = { features: [] }; draw(); });
   draw();

@@ -1,0 +1,116 @@
+// page/best.js
+// Best places with filter chips (Scott, 2026-12-18; "Mountain Weather Page - Lisa Feedback 2026-12-18", Redesign and
+// Visual language). Chips: Snow (default), Weather, Conditions, Overall. Every tag names the day it covers ("Today",
+// "Tomorrow"); forecast and estimate tags are dashed. No observation feed is wired yet, so nothing shows "reported".
+// The ranked day is Today until 2 PM local, then Tomorrow.
+import { MAX_DRIVE_MI, DANGER_PENALTY } from "./rank.js";
+
+const OM = "https://api.open-meteo.com/v1/forecast";
+const fin = (x) => typeof x === "number" && Number.isFinite(x);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+export const CHIPS = [["snow", "Snow", "snow"], ["weather", "Weather", "sun"], ["cond", "Conditions", "ice"], ["overall", "Overall", "star"]];
+const DANGER = { 1: "Low", 2: "Moderate", 3: "Considerable", 4: "High", 5: "Extreme" };
+
+// Icons (shared sprite, injected once). Color is never the only signal: every icon sits next to a word or number.
+export const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.6 1.5A3.3 3.3 0 0 0 7 18z" fill="currentColor"/></symbol>
+<symbol id="i-partly" viewBox="0 0 24 24"><circle cx="8.5" cy="8.5" r="3.5" fill="#E69F00"/><path d="M9 19h9a3.5 3.5 0 0 0 .4-7 4.8 4.8 0 0 0-9.2 1.3A2.9 2.9 0 0 0 9 19z" fill="#8A97A0"/></symbol>
+<symbol id="i-fog" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9h16M3 13h13M6 17h14"/></g></symbol>
+<symbol id="i-snow" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></g></symbol>
+<symbol id="i-wind" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3"/></g></symbol>
+<symbol id="i-ice" viewBox="0 0 24 24"><path d="M12 2 20 7v10l-8 5-8-5V7z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10l4 2 4-2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="currentColor"/></symbol>
+<symbol id="i-flat" viewBox="0 0 24 24"><path d="M3 15h18M5 11h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="currentColor"/></symbol>
+</svg>`;
+export const icon = (id) => `<svg class="bi" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+
+// Which forecast day to rank: index into summarize().next (0 = today). Today until 2 PM local, then tomorrow.
+export const targetDay = (now = new Date()) => (now.getHours() < 14 ? 0 : 1);
+export const dayLabel = (i) => (i === 0 ? "Today" : i === 1 ? "Tomorrow" : "");
+
+// Daytime (9 AM to 3 PM local) visibility, cloud and wind per spot and day, from one batched Open-Meteo call.
+export function wxUrl(spots) {
+  return `${OM}?latitude=${spots.map((s) => s.lat.toFixed(4)).join(",")}&longitude=${spots.map((s) => s.lon.toFixed(4)).join(",")}`
+    + `&elevation=${spots.map((s) => Math.round((s.elev_ft || 0) / 3.28084)).join(",")}`
+    + "&hourly=visibility,cloud_cover,wind_speed_10m&wind_speed_unit=mph&timezone=auto&forecast_days=3";
+}
+export function wxDays(d) {
+  const h = d?.hourly;
+  if (!h?.time) return null;
+  const out = new Map();
+  h.time.forEach((t, i) => {
+    const hr = +t.slice(11, 13);
+    if (hr < 9 || hr > 15) return;
+    const k = t.slice(0, 10);
+    if (!out.has(k)) out.set(k, { vis: [], cloud: [], wind: [] });
+    const o = out.get(k);
+    if (fin(h.visibility?.[i])) o.vis.push(h.visibility[i] / 1609.34);
+    if (fin(h.cloud_cover?.[i])) o.cloud.push(h.cloud_cover[i]);
+    if (fin(h.wind_speed_10m?.[i])) o.wind.push(h.wind_speed_10m[i]);
+  });
+  const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  return [...out].map(([day, o]) => ({ day, vis: avg(o.vis), cloud: avg(o.cloud), wind: o.wind.length ? Math.max(...o.wind) : null }));
+}
+
+// Weather score 0 to 100: visibility weighs most (50), then sun (30), then calm wind (20). Not just "sunny".
+export function weatherScore(w) {
+  if (!w || !fin(w.vis)) return null;
+  const vis = Math.min(w.vis, 10) / 10, sun = fin(w.cloud) ? 1 - w.cloud / 100 : 0.5, calm = fin(w.wind) ? 1 - Math.min(w.wind, 40) / 40 : 0.5;
+  return Math.round(100 * (0.5 * vis + 0.3 * sun + 0.2 * calm));
+}
+export function weatherTag(w) {
+  if (!w || !fin(w.vis)) return null;
+  if (w.vis < 1) return ["fog", "Low vis", "fog"];
+  if (fin(w.wind) && w.wind >= 25) return ["wind", `Windy ${Math.round(w.wind)} mph`, "wind"];
+  if (fin(w.cloud) && w.cloud >= 70) return ["cloud", "Cloudy", "cloud"];
+  if (fin(w.cloud) && w.cloud < 30) return ["sun", "Good weather", "sun"];
+  return ["partly", "Partly cloudy", "partly"];
+}
+
+// Conditions estimate for the ranked day (extends totals.js quality()): new snow on that day against the snow level
+// at mid elevation, else a freeze-thaw read from the last 3 days' highs. A model estimate, never observed.
+const COND = { pow: ["Powder", "snow", 100], fresh: ["New snow", "snow", 75], packed: ["Packed", "flat", 55], wet: ["Cascade concrete", "drop", 35], icy: ["Icy", "ice", 25], rain: ["Rain", "drop", 10] };
+export function conditions(s, elev, day) {
+  const amt = s.next[day]?.range?.mid, sl = s.snowLevel, near = fin(sl) && fin(elev);
+  let k;
+  if (fin(amt) && amt >= 1) k = near && sl >= elev ? "rain" : near && sl >= elev - 1500 ? "wet" : amt >= 6 ? "pow" : "fresh";
+  else {
+    const thaw = s.days.some((d) => fin(d.hi) && d.hi > 34);
+    const cold = fin(s.frzNow) && fin(elev) && s.frzNow < elev;
+    k = thaw && cold ? "icy" : "packed";
+  }
+  const [label, ic, score] = COND[k];
+  return { key: k, label, icon: ic, score };
+}
+
+// Rank candidates for one chip. c: { id, name, kind, sum, elev, wx (wxDays list), level, driveMi }.
+export function rankBy(chip, cands, day) {
+  const scored = cands.filter((c) => c.driveMi <= MAX_DRIVE_MI && c.sum).map((c) => {
+    const amt = c.sum.next[day]?.range?.mid ?? null;
+    const w = c.wx?.find((x) => x.day === c.sum.next[day]?.day) || null;
+    const ws = weatherScore(w), cond = conditions(c.sum, c.elev, day);
+    const pen = c.kind === "backcountry" ? (fin(c.level) && c.level > 0 ? DANGER_PENALTY[c.level] ?? 99 : 4) : 0;
+    if (c.kind === "backcountry" && c.level === 5) return null;
+    const snowS = fin(amt) ? amt + 0.25 * (c.sum.d5.range?.mid || 0) - pen : null;
+    const overall = fin(amt) && fin(ws) ? Math.round((Math.min(amt, 12) / 12 * 100 + ws + cond.score) / 3 - pen * 4) : null;
+    const score = { snow: snowS, weather: fin(ws) ? ws - pen * 4 : null, cond: cond.score - pen * 4, overall }[chip];
+    return fin(score) ? { ...c, amt, w, ws, cond, score } : null;
+  }).filter(Boolean);
+  return scored.sort((a, b) => b.score - a.score).slice(0, 5);
+}
+
+const tierOf = (x) => (!fin(x) ? 0 : Math.round(x * 2) / 2 >= 12 ? 2 : Math.round(x * 2) / 2 >= 6 ? 1 : 0);
+const amtText = (x) => (!fin(x) ? "–" : x < 0.25 ? "0" : String(Math.round(x * 2) / 2));
+export function rowHtml(c, day, i) {
+  const when = dayLabel(day);
+  const tag = (cls, ic, text, est) => `<span class="bt ${cls}">${icon(ic)}<span class="bt-when">${when}</span>${esc(text)}${est ? ' <span class="bt-src">est.</span>' : ""}</span>`;
+  const wt = weatherTag(c.w);
+  const tags = [tag(`q-${c.cond.key}`, c.cond.icon, c.cond.label, true), wt ? tag(`sky-${wt[0]}`, wt[2], wt[1], false) : ""];
+  const avy = c.kind === "backcountry" && fin(c.level) && c.level > 0 ? `<span class="bavy d${c.level}"><b>${c.level}</b>${DANGER[c.level]}</span>` : "";
+  const sub = `${c.kind === "backcountry" ? "Backcountry" : "Resort"} · about ${Math.round(c.driveMi)} mi`;
+  return `<li><button type="button" class="brow" data-go="${esc(c.id)}"><span class="brk">${i + 1}</span>
+    <span class="bmain"><b class="bname">${esc(c.name)}</b><span class="bsub">${sub}</span><span class="btags">${tags.join("")}${avy}</span></span>
+    <span class="bbig t${tierOf(c.amt)}">${amtText(c.amt)}″<small>${when}</small></span></button></li>`;
+}
