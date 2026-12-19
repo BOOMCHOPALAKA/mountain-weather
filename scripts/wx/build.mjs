@@ -4,14 +4,14 @@
 // OpenSkiMap areas after 6 hours. A failed request keeps the older file, so a 429 never blanks the page.
 //   node scripts/wx/build.mjs [outDir]       live (GitHub Actions)
 //   OM_SYNTH=1 node scripts/wx/build.mjs      synthetic data from tests/om-fixtures.mjs, for local tests (no API calls)
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, appendFileSync, mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { wxKey, areaOk, fromPlace, fromArea, omWeight } from "../../wxstatic.js";
 import { forecastUrl, miles } from "../../totals.js";
 import { auxUrl } from "../../extras.js";
 
 const OUT = process.argv[2] || "wx";
-const CHUNK = 50;                    // locations per request
+const CHUNK = 25;                    // locations per request (50 on 2026-12-19, when one batch of 48 failed)
 const MAX_WEIGHT = Number(process.env.WX_MAX_WEIGHT || 1500);   // weighted calls per run, a hard stop
 const TTL = { place: 55 * 60000, area: 6 * 3600000 };
 const synth = process.env.OM_SYNTH ? (await import("../../tests/om-fixtures.mjs")).synthFor : null;
@@ -31,13 +31,27 @@ const stale = spots.filter((s) => { const o = old(s); return !o || now - Date.pa
 // Places first, so a weight cap or a 429 leaves the named spots fresh.
 stale.sort((a, b) => (a.group === b.group ? 0 : a.group === "place" ? -1 : 1));
 
-async function get(url) {
+// One request with retries (2026-12-19: one batch failed with Node's bare "fetch failed", a network error with no
+// HTTP status, and the script logged no cause). Retries network errors, timeouts, 5xx and 429 with backoff, logs the
+// underlying cause each time, and gives up after 4 tries.
+const BACKOFF = [3000, 10000, 30000, 65000].map((ms) => ms * Number(process.env.WX_BACKOFF_SCALE ?? 1));   // the last one clears Open-Meteo's per-minute window
+const why = (e) => [e?.message, e?.cause?.code, e?.cause?.message].filter(Boolean).join(" · ");
+const errors = [];
+async function get(url, label) {
   if (synth) return synth(url);
-  for (let t = 0; t < 2; t++) {
-    const r = await fetch(url);
-    if (r.ok) return r.json();
-    if (r.status !== 429 || t) throw new Error(`HTTP ${r.status}`);
-    await new Promise((res) => setTimeout(res, 65000));   // a per-minute 429: wait once
+  for (let t = 0; ; t++) {
+    let err;
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(60000) });
+      if (r.ok) return r.json();
+      const body = (await r.text().catch(() => "")).slice(0, 120);
+      err = new Error(`HTTP ${r.status} ${body}`);
+      if (r.status === 429 && /daily/i.test(body)) throw err;   // the daily limit: retrying only burns time
+      if (r.status < 500 && r.status !== 429) throw err;
+    } catch (e) { if (/daily/i.test(e.message)) throw e; err = err || e; }
+    console.log(`${label}: try ${t + 1} failed (${why(err)})`);
+    if (t >= BACKOFF.length - 1) throw err;
+    await new Promise((res) => setTimeout(res, BACKOFF[t]));
   }
 }
 let weight = 0, wrote = 0, failed = 0;
@@ -49,12 +63,23 @@ for (let i = 0; i < stale.length; i += CHUNK) {
   if (weight + w > MAX_WEIGHT) { console.log(`weight cap ${MAX_WEIGHT} reached; ${stale.length - i} spots keep their older file`); break; }
   try {
     const got = {};
-    for (const [k, u] of urls) { const d = await get(u); got[k] = Array.isArray(d) ? d : [d]; weight += omWeight(u); }
+    for (const [k, u] of urls) { const d = await get(u, `chunk ${i / CHUNK + 1} ${k}`); got[k] = Array.isArray(d) ? d : [d]; weight += omWeight(u); }
     part.forEach((s, j) => {
       writeFileSync(join(OUT, `${wxKey(s)}.json`), JSON.stringify({ at: new Date().toISOString(), id: s.id, fc: got.fc[j], aux: got.aux[j] }));
       wrote++;
     });
-  } catch (e) { failed += part.length; console.log(`chunk ${i / CHUNK + 1} failed (${e.message}); older files kept`); if (/429/.test(e.message)) break; }
+  } catch (e) {
+    failed += part.length; errors.push(`chunk ${i / CHUNK + 1} (${part.length} spots): ${why(e)}`);
+    console.log(`chunk ${i / CHUNK + 1} failed (${why(e)}); older files kept`);
+    if (/daily/i.test(e.message)) break;
+  }
 }
-writeFileSync(join(OUT, "index.json"), JSON.stringify({ at: new Date().toISOString(), spots: spots.length, refreshed: wrote, failed, weight: Math.round(weight * 10) / 10 }));
-console.log(`wx: ${spots.length} spots, ${stale.length} stale, ${wrote} written, ${failed} failed, weighted calls ${weight.toFixed(1)}`);
+// Missing: no file, or a file older than twice its refresh time. The page fetches those spots live, one at a time.
+const missing = spots.filter((s) => { const o = old(s); return !o || Date.now() - Date.parse(o.at) > 2 * TTL[s.group]; });
+writeFileSync(join(OUT, "index.json"), JSON.stringify({ at: new Date().toISOString(), spots: spots.length, refreshed: wrote, failed, weight: Math.round(weight * 10) / 10, missing: missing.map((s) => s.id) }));
+console.log(`wx: ${spots.length} spots, ${stale.length} stale, ${wrote} written, ${failed} failed, ${missing.length} missing, weighted calls ${weight.toFixed(1)}`);
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
+  "## Forecast files", "", `${spots.length} spots · ${stale.length} stale · ${wrote} written · ${failed} failed · ${missing.length} missing · ${weight.toFixed(1)} weighted Open-Meteo calls`, "",
+  ...(errors.length ? ["### Failed batches", ...errors.map((e) => `- ${e}`), ""] : []),
+  ...(missing.length ? ["### Missing spots (the page fetches these live, one spot at a time)", ...missing.map((s) => `- ${s.name} (${s.id})`), ""] : []),
+].join("\n") + "\n");

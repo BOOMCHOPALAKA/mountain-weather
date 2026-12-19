@@ -13,7 +13,7 @@ let fails = 0, passes = 0;
 const ok = (c, m) => { console.log(`${c ? "PASS" : "FAIL"} ${m}`); c ? passes++ : fails++; };
 const locs = (u) => (new URL(u).searchParams.get("latitude") || "").split(",").length;
 for (const cs of ["light", "dark"]) {
-  const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: cs,
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: cs, serviceWorkers: "block",
     geolocation: { latitude: 47.6062, longitude: -122.3321 }, permissions: ["geolocation"] });
   await useOpenMeteo(c);
   let fail429 = false;
@@ -50,6 +50,21 @@ for (const cs of ["light", "dark"]) {
   const msg = await p.locator(".sp-msg").textContent().catch(() => "");
   ok(/daily limit/.test(msg || "") && (await p.locator(".sp-chart").count()) >= 4, `${cs} a 429 on Refresh shows the limit message and keeps the page ("${msg}"; was "${before}")`);
   if (cs === "light") await p.screenshot({ path: `${SHOTS}/v10-refresh-429-${cs}.png` });
+  // A tracked spot whose hourly file is missing (the job's batch failed): the card fetches that one spot live; with the
+  // limit reached it says so. Never a blank card.
+  for (const limit of [false, true]) {
+    await p.goto(BASE + "#ski", { waitUntil: "load" }); await p.waitForSelector("#st-cards details.st-card", { timeout: 40000 }); await p.waitForTimeout(1500);
+    const id = await p.locator("#st-cards details.st-card").first().getAttribute("data-id");
+    await p.evaluate(() => { localStorage.clear(); });
+    await c.route(/\/wx\/[^/]+\.json/, (r) => (/index\.json/.test(r.request().url()) ? r.fallback() : r.fulfill({ status: 404, body: "" })));
+    fail429 = limit; calls = [];
+    await p.goto(BASE + "?fresh=" + Date.now() + "#ski/spot/" + encodeURIComponent(id), { waitUntil: "load" }); await p.waitForTimeout(3000);
+    const fcl = calls.filter((u) => /\/\/api\.open-meteo/.test(u));
+    const txt = (await p.locator("#st-spot").innerText().catch(() => "")).replace(/\n/g, " ");
+    if (!limit) ok(fcl.length >= 2 && fcl.every((u) => locs(u) === 1) && (await p.locator(".sp-chart").count()) >= 4 && /fetched in this browser/.test(txt), `${cs} a spot with no file loads live, one location per call (${fcl.map(locs)})`);
+    else ok(/limit reached/i.test(txt), `${cs} a spot with no file and the limit reached shows the limit notice ("${txt.slice(0, 120)}")`);
+    await c.unroute(/\/wx\/[^/]+\.json/); fail429 = false;
+  }
   ok(errs.length === 0, `${cs} no page errors (${errs.join(" | ")})`);
   await c.close();
 }

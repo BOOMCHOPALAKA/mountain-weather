@@ -200,7 +200,8 @@ async function spotData(s, { force = false } = {}) {
   try { localStorage.setItem(LIVE_PREFIX + wxKey(s), JSON.stringify(rec)); } catch { /* quota or blocked */ }
   return { ...rec, src: "live" };
 }
-const updatedText = (st) => (st?.at ? `Updated ${new Date(st.at).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })}${st.src === "live" ? " · fetched in this browser" : ""}` : "");
+// "Updated <time>"; a file older than 3 hours says so (the hourly job missed it: see the Pages run's summary).
+const updatedText = (st) => (st?.at ? `Updated ${new Date(st.at).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })}${st.src === "live" ? " · fetched in this browser" : Date.now() - Date.parse(st.at) > 3 * 3600000 ? " · older than usual" : ""}` : "");
 
 // Spots: { id, name, sub, lat, lon, elev_ft, snotel? }
 function fromPlace(p) {
