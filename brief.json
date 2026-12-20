@@ -1,16 +1,16 @@
 {
-  "at": "2026-12-19T12:37:59-08:00",
-  "ski": "A system brings snow to the Cascades Sunday and Monday with the snow level to valley floor, and Tuesday turns drier. Snow coming: White Pass gets 35 in at 5,500 ft and the Mount St. Helens backcountry 57 in at 6,936 ft by Wednesday, NWAC High today. Best ski day: Bumping Lake and American Ridge on Monday, good weather window from 1 PM through 10 PM, NWAC Considerable today.",
-  "hike": "A system brings snow to the Washington Cascades Sunday and Monday with the snow level to valley floor, and Tuesday turns drier. Best hike day: Mountain Loop Highway on Monday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "at": "2026-12-20T06:37:52-08:00",
+  "ski": "Snow falls in the Washington Cascades Sunday and Monday, Tuesday turns dry, and more snow returns Wednesday. Snow coming: Crystal Mountain gets 53 in at 5,696 ft and the Mount St. Helens backcountry 102 in at 6,936 ft by Thursday, NWAC High today. Best ski day: Goat Rocks on Tuesday, good weather window all day, through 10 PM, NWAC High today.",
+  "hike": "Snow falls in the Cascades Sunday and Monday, and Tuesday dries out before more snow arrives Wednesday. Best hike day: Mount Ellinor and Lake Cushman on Tuesday, good weather window all day, through 10 PM, NWAC Moderate today.",
   "picks": {
-    "at": "2026-12-19T12:37:46-08:00",
+    "at": "2026-12-20T06:37:38-08:00",
     "ski": {
-      "id": "bumping",
-      "ymd": "2026-12-21"
+      "id": "goatrocks",
+      "ymd": "2026-12-22"
     },
     "hike": {
-      "id": "mtloop",
-      "ymd": "2026-12-21"
+      "id": "ellinor",
+      "ymd": "2026-12-22"
     }
   }
 }
