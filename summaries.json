@@ -1,29 +1,29 @@
 {
  "spots": {
   "res_baker": {
-   "text": "Thursday offers the best skiing as conditions dry out following recent storms, bringing dry snow. For Sunday, wind slabs remain a concern, so avoid steep wind loaded slopes.",
+   "text": "Thursday offers the best skiing as conditions dry out before building late in the week. Dry snow prevails, but on Sunday wind slabs remain a concern across higher wind loaded slopes.",
    "cam": false
   },
   "res_stevens": {
-   "text": "Sunday provides the best skiing as steady snowfall brings dry, wind affected snow. For Sunday, storm slabs are likely, so stick to lower angle and sheltered slopes.",
+   "text": "Sunday brings the best window with steady snowfall delivering cold, dry snow. Storm slabs are likely on Sunday, so stick to lower angle and wind sheltered terrain.",
    "cam": false
   },
   "res_summit_snoq": {
-   "text": "Sunday offers the best window as heavy dry snow builds across the mountain. On Sunday, storm slabs are likely, so stick to low angle sheltered slopes.",
+   "text": "Sunday is the best day to ski as building snowfall delivers cold, dry snow. Storm slabs are likely on Sunday, so favor smaller, sheltered slopes away from steep terrain.",
    "cam": false
   },
   "res_crystal": {
-   "text": "Sunday is the best day with heavy, wind affected dry snow building over recent days. For Sunday, storm slabs are very likely, so avoid all steep open slopes.",
+   "text": "Sunday offers the best window as snowfall builds with cold, wind affected dry snow. Storm slabs are very likely on Sunday, so avoid all steep, open terrain.",
    "cam": false
   },
   "res_white_pass": {
-   "text": "Sunday is the best day with wind affected dry snow building over recent days. For Sunday, storm slabs are very likely, so avoid steep open terrain.",
+   "text": "Sunday provides the best day as snowfall builds with cold, wind affected dry snow. Storm slabs are very likely on Sunday, making it necessary to avoid steep open terrain.",
    "cam": false
   },
   "res_mission": {
-   "text": "Sunday is the best day as building dry snow turns wind affected, with cams showing snow covered runs and trees. For Sunday, storm slabs are likely, so stick to low angle terrain.",
-   "cam": true
+   "text": "Sunday is the best day to ski as snowfall builds with cold, dry snow. Storm slabs are likely on Sunday, so choose low angle terrain well away from steep slopes above.",
+   "cam": false
   }
  },
- "at": "2026-12-20T05:07:50.950Z"
+ "at": "2026-12-20T10:54:56.882Z"
 }
