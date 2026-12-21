@@ -1,29 +1,29 @@
 {
  "spots": {
   "res_baker": {
-   "text": "Thursday brings the best powder as snowfall builds late in the week. Cold air keeps snow dry, but Sunday wind slabs remain possible on steep upper terrain.",
+   "text": "Thursday brings the best fresh snow window as winter storms rebuild dry powder over a steady base. For Sunday, wind slabs remain dangerous on upper elevations, so give steep slopes a wide berth.",
    "cam": false
   },
   "res_stevens": {
-   "text": "Sunday offers the best powder with dry wind blown snow building the base. The pass camera shows heavy falling snow, and Sunday storm slabs are likely away from sheltered low angle slopes.",
+   "text": "Summit cameras show steady falling snow and snow covered roads, with Thursday offering the best storm refill as conditions rebuild. Cold winds will drift dry powder, and with Sunday storm slabs likely, stick to lower angle sheltered slopes.",
    "cam": true
   },
   "res_summit_snoq": {
-   "text": "Sunday offers the best skiing as storm totals keep building. The pass camera shows falling snow and snow on trees, while dense wind drifted snow makes Sunday storm slabs likely on steep slopes.",
+   "text": "Pass cameras show snow covered roads and frosted trees, with Thursday bringing the next best storm window as snowfall builds. Cold temperatures will keep the snow dry, but likely Sunday storm slabs mean sticking to smaller sheltered terrain.",
    "cam": true
   },
   "res_crystal": {
-   "text": "Sunday offers the best powder day as deep snow keeps building. Snow is dry but wind affected, and Sunday storm slabs are very likely on open slopes.",
+   "text": "Thursday offers the best fresh snow window as another storm rebuilds dry powder across the mountain. Strong ridge winds will heavily drift new snow, and with Sunday storm slabs very likely, avoid all steep open terrain.",
    "cam": false
   },
   "res_white_pass": {
-   "text": "Sunday provides the best skiing as snow continues building over recent totals. Snow is dry and wind affected, while Sunday storm slabs are very likely on steep terrain.",
+   "text": "Thursday brings the best fresh reset as heavy snowfall rebuilds dry, wind drifted powder after a brief midweek lull. For Sunday, storm slabs are very likely from strong winds, so steer clear of steep terrain.",
    "cam": false
   },
   "res_mission": {
-   "text": "Sunday offers the best powder window as snowfall keeps building. Webcams show snow on trees under cloudy skies, and dry wind drifted snow makes Sunday storm slabs likely away from gentle terrain.",
+   "text": "Webcams show blowing snow and frosted trees under night lights, with Thursday offering the best fresh refill as storminess rebuilds. Expect dry, wind affected snow, and keep to low angle slopes as Sunday storm slabs remain likely.",
    "cam": true
   }
  },
- "at": "2026-12-20T21:42:18.408Z"
+ "at": "2026-12-21T00:48:15.685Z"
 }
