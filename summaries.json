@@ -1,29 +1,29 @@
 {
  "spots": {
   "res_baker": {
-   "text": "Thursday brings the best fresh snow window as winter storms rebuild dry powder over a steady base. For Sunday, wind slabs remain dangerous on upper elevations, so give steep slopes a wide berth.",
+   "text": "Thursday brings the best fresh snow, with light dry powder arriving after an early week drying trend. For Monday, avoid steep wind loaded rollovers where human triggered slabs remain possible.",
    "cam": false
   },
   "res_stevens": {
-   "text": "Summit cameras show steady falling snow and snow covered roads, with Thursday offering the best storm refill as conditions rebuild. Cold winds will drift dry powder, and with Sunday storm slabs likely, stick to lower angle sheltered slopes.",
-   "cam": true
+   "text": "Thursday offers the best skiing as dry wind drifted powder builds on recent storm totals. For Monday, dangerous storm slabs are likely, so stick to sheltered lower angle terrain.",
+   "cam": false
   },
   "res_summit_snoq": {
-   "text": "Pass cameras show snow covered roads and frosted trees, with Thursday bringing the next best storm window as snowfall builds. Cold temperatures will keep the snow dry, but likely Sunday storm slabs mean sticking to smaller sheltered terrain.",
-   "cam": true
+   "text": "Thursday provides the best turns as a building storm cycle pauses midweek. Snow remains dense and heavy, and on Monday dangerous storm slabs are likely on steep open slopes.",
+   "cam": false
   },
   "res_crystal": {
-   "text": "Thursday offers the best fresh snow window as another storm rebuilds dry powder across the mountain. Strong ridge winds will heavily drift new snow, and with Sunday storm slabs very likely, avoid all steep open terrain.",
+   "text": "Monday and Thursday offer the best powder days as heavy snow continues building deep coverage. Expect wind textured dry snow, with very likely storm slabs making steep terrain hazardous on Monday.",
    "cam": false
   },
   "res_white_pass": {
-   "text": "Thursday brings the best fresh reset as heavy snowfall rebuilds dry, wind drifted powder after a brief midweek lull. For Sunday, storm slabs are very likely from strong winds, so steer clear of steep terrain.",
+   "text": "Monday offers great fresh snow as coverage keeps building, ahead of another storm Thursday. The snow is dry but wind drifted, and very dangerous storm slabs are likely on steep slopes for Monday.",
    "cam": false
   },
   "res_mission": {
-   "text": "Webcams show blowing snow and frosted trees under night lights, with Thursday offering the best fresh refill as storminess rebuilds. Expect dry, wind affected snow, and keep to low angle slopes as Sunday storm slabs remain likely.",
+   "text": "Cams show falling snow and heavily snow covered trees, with Monday morning offering the best turns. Expect dry wind buffed snow building on recent totals, with wind slabs likely on steep open terrain for Monday.",
    "cam": true
   }
  },
- "at": "2026-12-21T00:48:15.685Z"
+ "at": "2026-12-21T05:47:38.403Z"
 }
