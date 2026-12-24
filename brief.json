@@ -1,16 +1,16 @@
 {
-  "at": "2026-12-21T12:37:44-08:00",
-  "ski": "Snow eases Monday, Tuesday is dry in the mountains, and snow returns to the Cascades Wednesday and Thursday. Snow coming: Mt Baker gets 23 in at 4,294 ft, NWAC Moderate today, and the Mount Ellinor and Lake Cushman backcountry 35 in at 5,236 ft, NWAC has no rating posted, by Friday. Best ski day: Teanaway on Wednesday, good weather window all day, through 10 PM, NWAC Considerable today.",
-  "hike": "Snow eases Monday, Tuesday is dry in the mountains, and snow returns to the Cascades Wednesday and Thursday. Best hike day: Teanaway on Wednesday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "at": "2026-12-24T06:37:36-08:00",
+  "ski": "Snow continues in the Cascades through Sunday, with the snow level to valley floor. Snow coming: Mt Baker gets 27 in at 4,294 ft, NWAC High today, and the Mount St. Helens backcountry 58 in at 6,936 ft by Monday, NWAC High today. Best ski day: Bumping Lake and American Ridge on Friday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "hike": "Snow continues in the mountains through Sunday, with the snow level to valley floor. Best hike day: Blewett Pass on Friday, good weather window all day, through 10 PM, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-21T12:37:28-08:00",
+    "at": "2026-12-24T06:37:25-08:00",
     "ski": {
-      "id": "teanaway",
-      "ymd": "2026-12-23"
+      "id": "bumping",
+      "ymd": "2026-12-25"
     },
     "hike": {
-      "id": "teanaway",
-      "ymd": "2026-12-23"
+      "id": "blewett",
+      "ymd": "2026-12-25"
     }
   }
 }
