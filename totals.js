@@ -6,7 +6,8 @@
 // Snow level is an estimate: Open-Meteo has no snow level variable, so it is the freezing level minus 1,000 ft.
 const MODELS = [["ecmwf_ifs", "ECMWF"], ["gfs_seamless", "GFS"], ["icon_seamless", "ICON"], ["gem_seamless", "GEM"]];
 import { ROAD_FACTOR, MAX_DRIVE_MI } from "./rank.js";
-import { defaultHalf, CHIPS, SPRITE, icon, targetDay, dayLabel, wxDays, rankBy, rowParts } from "./best.js";
+import { defaultHalf, CHIPS, SPRITE, icon, targetDay, dayLabel, wxDays, rankBy, rowParts, weatherScore, weatherTag } from "./best.js";
+import { placeBands, reach, bandUrl, PRESSURE_VARS } from "./bands.js";
 import { wxKey } from "./wxstatic.js";
 import { CAMS, DANGER, auxUrl, nowFacts, nwsText, avalanche, plainSummary } from "./extras.js";
 const OM = "https://api.open-meteo.com/v1/forecast";
@@ -110,7 +111,7 @@ export function summarize(d, nowMs = Date.now()) {
   });
   return {
     next,
-    h24: win(24), d5: win(120), d10: win(240),
+    h24: win(24), d3: win(72), d5: win(120), d10: win(240),
     snowLevel: frz24.length ? Math.max(0, Math.min(...frz24) - SNOW_LEVEL_DROP_FT) : null,
     frzNow: meanAt(frz, i0), days,
   };
@@ -193,15 +194,79 @@ async function spotData(s, { force = false } = {}) {
     if (file?.fc) return newest;
     if (newest && Date.now() - Date.parse(newest.at) < LIVE_TTL) return newest;
   }
-  const fu = forecastUrl([s]), au = auxUrl([s]);
+  const fu = forecastUrl([s]), au = auxUrl([s], BANDS.has(s.id) ? PRESSURE_VARS : []);
   if (force) { cache.delete(fu); cache.delete(au); }
   const [fc, aux] = await Promise.all([json(fu), json(au).catch(() => null)]);
   const rec = { at: new Date().toISOString(), fc: Array.isArray(fc) ? fc[0] : fc, aux: Array.isArray(aux) ? aux[0] : aux };
   try { localStorage.setItem(LIVE_PREFIX + wxKey(s), JSON.stringify(rec)); } catch { /* quota or blocked */ }
   return { ...rec, src: "live" };
 }
-// "Updated <time>"; a file older than 3 hours says so (the hourly job missed it: see the Pages run's summary).
-const updatedText = (st) => (st?.at ? `Updated ${new Date(st.at).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })}${st.src === "live" ? " · fetched in this browser" : Date.now() - Date.parse(st.at) > 3 * 3600000 ? " · older than usual" : ""}` : "");
+// "Updated 2 h ago" on every card and the spot page (Scott, 2026-12-25); a file older than 3 hours says so (the
+// hourly job missed it: see the Pages run's summary). The exact time is in the title. A timer keeps it current.
+export function ago(at, now = Date.now()) {
+  const m = Math.max(0, Math.round((now - Date.parse(at)) / 60000));
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60);
+  return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} days ago`;
+}
+const updatedText = (st) => (st?.at ? `Updated ${ago(st.at)}${st.src === "live" ? " · fetched in this browser" : Date.now() - Date.parse(st.at) > 3 * 3600000 ? " · older than usual" : ""}` : "");
+const updSpan = (st, cls = "st-upd") => (st?.at ? `<span class="${cls}" data-at="${esc(st.at)}" data-src="${esc(st.src || "")}" title="${esc(new Date(st.at).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }))}">${esc(updatedText(st))}</span>` : "");
+
+// Elevation bands for the 30 places (bands.js), by place id. Filled by mountTotals() from places.json.
+const BANDS = new Map();
+const BAND_PREFIX = "mw3:bands:";
+// Band forecasts: wx/b_<id>.json from the Pages job, or this browser's last Refresh, whichever is newer. With neither,
+// nothing is fetched on load (the job covers the 30 places); the spot page's Refresh makes one Open-Meteo request for
+// this place's 3 bands.
+async function bandData(s, { force = false } = {}) {
+  const cfg = BANDS.get(s.id);
+  if (!cfg) return null;
+  if (!force) {
+    const file = await json(`wx/b_${encodeURIComponent(s.id)}.json?t=${Math.floor(Date.now() / 600000)}`).catch(() => null);
+    let saved = null; try { saved = JSON.parse(localStorage.getItem(BAND_PREFIX + s.id)); } catch { /* none */ }
+    const got = [file?.fc?.length === cfg.length && { ...file, src: "static" }, saved?.fc && saved].filter(Boolean).sort((x, y) => Date.parse(y.at) - Date.parse(x.at))[0];
+    return got || { none: true };
+  }
+  const u = bandUrl(s, cfg);
+  if (force) cache.delete(u);
+  const d = await json(u);
+  const rec = { at: new Date().toISOString(), id: s.id, bands: cfg, fc: Array.isArray(d) ? d : [d], src: "live" };
+  try { localStorage.setItem(BAND_PREFIX + s.id, JSON.stringify(rec)); } catch { /* quota or blocked */ }
+  return rec;
+}
+// Per band: next 24 h and 3 day snow (model mean), temperature now and the 24 h low to high, and free-air temperature
+// and wind at the band's pressure level from the aux request.
+export function bandRows(file, aux, nowMs = Date.now()) {
+  if (!file?.fc?.length) return null;
+  return file.bands.map((b, k) => {
+    const d = file.fc[k], h = d?.hourly;
+    if (!h?.time) return { ...b, ok: false };
+    const off = (d.utc_offset_seconds || 0) * 1000;
+    let i0 = h.time.findIndex((t) => Date.parse(`${t}:00Z`) - off > nowMs - 3600000);
+    if (i0 < 0) i0 = 0;
+    const snow = MODELS.map(([m]) => h[`snowfall_${m}`] || []), temp = MODELS.map(([m]) => h[`temperature_2m_${m}`] || []);
+    const sum = (n) => spread(snow.map((l) => windowSum(l, i0, Math.min(n, l.length - i0))))?.mid ?? null;
+    const t24 = []; for (let i = i0; i < Math.min(i0 + 24, h.time.length); i++) { const m = meanAt(temp, i); if (fin(m)) t24.push(m); }
+    const ah = aux?.hourly, j = ah?.time ? Math.max(0, ah.time.indexOf(h.time[i0])) : -1;
+    const fa = (v) => (j >= 0 && fin(ah[v]?.[j]) ? ah[v][j] : null);
+    const w24 = j >= 0 ? (ah[`wind_speed_${b.hpa}hPa`] || []).slice(j, j + 24).filter(fin) : [];
+    return { ...b, ok: true, s24: sum(24), s72: sum(72), tNow: meanAt(temp, i0), tLo: t24.length ? Math.min(...t24) : null, tHi: t24.length ? Math.max(...t24) : null,
+      faT: fa(`temperature_${b.hpa}hPa`), faW: fa(`wind_speed_${b.hpa}hPa`), faWmax: w24.length ? Math.max(...w24) : null };
+  });
+}
+// The best AM or PM weather window in the next 3 days, by best.js weatherScore(): "Sat AM · Good weather".
+export function bestWindow(days) {
+  let top = null;
+  for (const d of (days || []).slice(0, 3)) for (const hf of ["am", "pm"]) {
+    const sc = weatherScore(d[hf]);
+    if (fin(sc) && (!top || sc > top.sc)) top = { sc, day: d.day, hf, w: d[hf] };
+  }
+  if (!top) return null;
+  const today = new Date().toLocaleDateString("en-CA"), tmrw = new Date(Date.now() + 86400000).toLocaleDateString("en-CA");
+  const dn = top.day === today ? "Today" : top.day === tmrw ? "Tomorrow" : new Date(`${top.day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" });
+  return { when: `${dn} ${top.hf.toUpperCase()}`, what: weatherTag(top.w)?.[1] || "" };
+}
 
 // Spots: { id, name, sub, lat, lon, elev_ft, snotel? }
 function fromPlace(p) {
@@ -271,17 +336,38 @@ const SAVED = new Map();
 // The one spot card every list uses: Nearby, Best, Favorites and search (Scott, 2026-12-19). The summary row is the
 // same everywhere; extra (Best only) adds the rank, the time-labeled tags and the big amount to that row.
 // tests/ski-home.mjs checks that each list renders only these cards.
-function card(spot, st, fav, open, extra = null) {
+function card(spot, st, fav, open, extra = null, refresh = null) {
   const star = fav === null ? "" : `<button type="button" class="st-x${fav ? " on" : ""}" data-${fav ? "unfav" : "fav"}="${esc(spot.id)}" aria-pressed="${fav}" aria-label="${fav ? "Remove" : "Save"} ${esc(spot.name)} ${fav ? "from" : "to"} favorites">${fav ? "★" : "☆"}</button>`;
   const ok = st?.state === "ok";
   const q = ok ? quality(st.sum, spot.elev_ft) : null;
-  const brief = ok ? `<span class="st-brief">${q ? `<span class="st-q q-${q[0]}" title="Estimate from the next 24 h snow and snow level">${q[1]}</span>` : ""}<span>24h ${half(st.sum.h24.range?.mid) || "0"}″ · 5 day ${whole(st.sum.d5.range?.mid) ?? "–"}″</span></span>` : "";
+  const brief = ok ? `<span class="st-brief">${q ? `<span class="st-q q-${q[0]}" title="Estimate from the next 24 h snow and snow level">${q[1]}</span>` : ""}<span>24h ${half(st.sum.h24.range?.mid) || "0"}″ · 3 day ${whole(st.sum.d3.range?.mid) ?? "–"}″</span></span>` : "";
   const rank = extra ? `<span class="brk">${extra.rank}</span>` : "";
-  const head = `<summary class="st-head${extra ? " st-head-r" : ""}">${rank}<div class="st-hmain"><h3 class="st-name">${esc(extra?.name || spot.name)}</h3><p class="st-sub">${esc(extra?.sub || spot.sub)}</p>${extra ? extra.tags : brief}</div>${extra ? extra.big : ""}<span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span></summary>`;
-  const more = `<p class="st-open"><a class="st-link-btn" href="${spotHash(spot.id)}" data-spot-page="${esc(spot.id)}">Open details</a>${st?.at ? `<span class="st-upd">${esc(updatedText(st))}</span>` : ""}</p>`;
-  const wrap = (body) => `<details class="card st-card" data-id="${esc(spot.id)}"${open ? " open" : ""}>${head}${more}${body}</details>`;
-  if (!st || st.state === "loading") return wrap('<p class="muted">Loading…</p>');
+  const age = st?.at ? `<p class="st-age">${updSpan(st, "st-upd")}</p>` : "";
+  const head = `<summary class="st-head${extra ? " st-head-r" : ""}">${rank}<div class="st-hmain"><h3 class="st-name">${esc(extra?.name || spot.name)}</h3><p class="st-sub">${esc(extra?.sub || spot.sub)}</p>${extra ? extra.tags : brief}${age}</div>${extra ? extra.big : ""}<span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span></summary>`;
+  const rbtn = `<button type="button" class="st-link-btn st-refresh" data-spot-refresh="${esc(spot.id)}"${refresh?.busy ? " disabled" : ""}>${refresh?.busy ? "Refreshing…" : "Refresh"}</button>`;
+  const more = `<div class="st-open"><a class="st-more-btn" href="${spotHash(spot.id)}" data-spot-page="${esc(spot.id)}">More detail</a>${rbtn}</div>${refresh?.msg ? `<p class="sp-msg" role="status">${esc(refresh.msg)}</p>` : ""}`;
+  const wrap = (body, foot = more) => `<details class="card st-card" data-id="${esc(spot.id)}"${open ? " open" : ""}>${head}${body}${foot}</details>`;
+  if (!st || st.state === "loading") return wrap('<p class="muted">Loading…</p>', "");
   if (st.state === "error") return wrap(`<p class="muted">${esc(errText(st.why))}</p>`);
+  return wrap(cardFacts(spot, st));
+}
+// The simpler card (Scott, 2026-12-25): five facts only. Everything else is on the spot page ("More detail").
+function cardFacts(spot, st) {
+  const s = st.sum, n = st.now, bw = bestWindow(st.wxd);
+  const cell = (k, v, sub = "") => `<div class="st-fact"><span class="st-fk">${k}</span><b class="st-fv">${v}</b>${sub ? `<span class="st-fs">${sub}</span>` : ""}</div>`;
+  const rng = (w) => (w.range && whole(w.range.lo) !== whole(w.range.hi) ? `${whole(w.range.lo)}–${whole(w.range.hi)}″ across models` : "");
+  const wind = n === undefined ? "…" : n && fin(n.wind) ? `${n.dir ? `${esc(n.dir)} ` : ""}${n.wind}${fin(n.gust) ? `<small> G${n.gust}</small>` : ""} mph` : "–";
+  return `<div class="st-facts">
+    ${cell("New snow 24h", `${half(s.h24.range?.mid) || "0"}″`, rng(s.h24))}
+    ${cell("Snow next 3 days", `${whole(s.d3.range?.mid) ?? "–"}″`, rng(s.d3))}
+    ${cell("Temp now", n === undefined ? "…" : n && fin(n.temp) ? `${n.temp}°F` : "–", "mid mountain")}
+    ${cell("Wind now", wind)}
+    ${cell("Best window", bw ? esc(bw.when) : "–", bw ? esc(bw.what) : "next 3 days")}
+  </div>`;
+}
+// The deep blocks that used to sit on the card, now on the spot page: daily bars, model totals, snow level and depth,
+// and the last 3 days with snow and freezing levels.
+function deepBlocks(spot, st) {
   const s = st.sum, max = Math.max(12, s.d10.range?.hi || 0, s.d5.range?.hi || 0);
   const row = (k, w) => `<div class="st-row"><span class="st-k">${k}</span>${bar(w, max)}</div>`;
   const d = st.depth;
@@ -291,16 +377,41 @@ function card(spot, st, fav, open, extra = null) {
   const past = s.days.map((x) => `<div class="st-day"><b>${wd(x.day)}</b><span class="st-sn">${half(x.snow) || "0"}″</span>
     <span>SL ${fin(x.frzLo) ? ft(x.frzLo - SNOW_LEVEL_DROP_FT) : "–"}</span><span>FL ${ft(x.frzLo)}–${ft(x.frzHi)}</span>
     <span>${fin(x.hi) ? Math.round(x.hi) : "–"}° / ${fin(x.lo) ? Math.round(x.lo) : "–"}°</span></div>`).join("");
-  return wrap(`
-    ${summaryBlock(spot, st, SAVED.get(spot.id))}
-    ${nowBlock(st)}
-    ${dailyBars(s)}
+  return {
+    snow: `<div class="sp-snow">${dailyBars(s)}
     <p class="st-bars-cap">Snow totals (in) · range across 4 models, tick = average</p>
-    <div class="st-rows">${row("Next 24h", s.h24)}${row("5 day", s.d5)}${row("10 day", s.d10)}</div>
-    <p class="st-meta"><span>Snow level ~${ft(s.snowLevel)} ft</span><span>Depth ${dep} <small>${depSrc}</small></span></p>
-    ${avyBlock(st)}
-    <div class="st-past" aria-label="Last 3 days"><p class="st-past-h">Last 3 days</p><div class="st-days">${past}</div></div>
-    ${camBlock(spot)}`);
+    <div class="st-rows">${row("Next 24h", s.h24)}${row("3 day", s.d3)}${row("5 day", s.d5)}${row("10 day", s.d10)}</div>
+    <p class="st-meta"><span>Snow level ~${ft(s.snowLevel)} ft</span><span>Freezing level now ~${ft(s.frzNow)} ft</span><span>Depth ${dep} <small>${depSrc}</small></span></p></div>`,
+    past: `<div class="st-past" aria-label="Last 3 days"><p class="st-past-h">Last 3 days</p><div class="st-days">${past}</div></div>`,
+  };
+}
+// Elevation bands (Scott, 2026-12-25): NWAC's Lower, Middle and Upper bands for the zone (or Base, Mid and Top outside
+// NWAC), each with its forecast and, in NWAC zones, that band's danger rating.
+function bandsBlock(spot, st) {
+  const cfg = BANDS.get(spot.id);
+  if (!cfg) return "";
+  const rows = st.bands === undefined ? undefined : st.bands?.none ? null : bandRows(st.bands, st.aux);
+  const nwac = cfg[0].source === "nwac";
+  const head = `<p class="st-sec">By elevation <small>${nwac ? `NWAC's bands for ${esc(st.avy?.zone || "this zone")}` : "this area's base, mid and top"}</small></p>`;
+  if (rows === undefined) return `<div class="sp-bands">${head}<p class="muted">Loading…</p></div>`;
+  if (st.bands?.none) return `<div class="sp-bands">${head}<p class="muted">Elevation bands arrive with the next hourly update. Tap Refresh to fetch them now.</p></div>`;
+  if (!rows) return `<div class="sp-bands">${head}<p class="muted">Elevation bands unavailable right now.</p></div>`;
+  const dg = st.avy?.bands ? { upper: st.avy.bands.above, middle: st.avy.bands.near, lower: st.avy.bands.below } : {};
+  const deg = (x) => (fin(x) ? `${Math.round(x)}°` : "–");
+  const cards = [...rows].reverse().map((b) => {
+    const lvl = dg[b.key];
+    const range = b.lo != null ? `${ft(b.lo)}–${ft(b.hi)} ft` : `${ft(b.ft)} ft`;
+    const note = b.reach === "above" ? "Above this area's top" : b.reach === "below" ? "Below this area's base" : "";
+    const danger = nwac ? `<span class="sp-bd d${fin(lvl) && lvl > 0 ? lvl : 0}">${fin(lvl) && lvl > 0 ? `${lvl} ${DANGER[lvl]}` : "No rating"}</span>` : "";
+    const body = b.ok ? `<div class="sp-bvals">
+        <span><small>Snow 24h</small><b>${half(b.s24) || "0"}″</b></span><span><small>3 day</small><b>${whole(b.s72) ?? "–"}″</b></span>
+        <span><small>Temp now</small><b>${deg(b.tNow)}</b><small>${deg(b.tLo)} to ${deg(b.tHi)}</small></span>
+        <span><small>Free-air wind</small><b>${fin(b.faW) ? Math.round(b.faW) : "–"} mph</b><small>max ${fin(b.faWmax) ? Math.round(b.faWmax) : "–"} next 24h</small></span></div>`
+      : '<p class="muted">No forecast for this band right now.</p>';
+    return `<div class="sp-band-c${b.reach !== "in" ? " out" : ""}" data-band="${b.key}"><div class="sp-bh"><b>${b.name}</b><span>${range}</span>${danger}</div>${note ? `<p class="sp-bnote">${note}</p>` : ""}${body}</div>`;
+  }).join("");
+  return `<div class="sp-bands">${head}${cards}
+    <p class="st-src">Each band's forecast is taken at its middle elevation${nwac ? "" : " (the area's base, mid and top)"}: ECMWF, GFS, ICON and GEM through Open-Meteo. Snowfall barely changes between bands, because Open-Meteo doesn't adjust it for elevation; temperature does. Snow level ~${ft(st.sum.snowLevel)} ft applies to every band. Free-air wind is the model wind at the nearest pressure level (${[...new Set(rows.map((b) => `${b.hpa} hPa`))].join(", ")}), away from the terrain.${nwac ? " Danger ratings from NWAC." : ""} ${updSpan({ at: st.bands.at, src: st.bands.src }, "st-upd")}</p></div>`;
 }
 
 /* ---------- controller ---------- */
@@ -373,8 +484,10 @@ function chart({ title, unit, days, vals, band, kind = "line", ref, refLabel, mi
 }
 function spotPage(spot, st, fav, refresh) {
   const star = `<button type="button" class="st-x${fav ? " on" : ""}" data-${fav ? "unfav" : "fav"}="${esc(spot.id)}" aria-pressed="${fav}" aria-label="${fav ? "Remove" : "Save"} ${esc(spot.name)} ${fav ? "from" : "to"} favorites">${fav ? "★" : "☆"}</button>`;
-  const upd = `<p class="sp-upd"><span>${esc(updatedText(st))}</span><button type="button" class="st-link-btn" data-spot-refresh="${esc(spot.id)}"${refresh?.busy ? " disabled" : ""}>${refresh?.busy ? "Refreshing…" : "Refresh"}</button></p>${refresh?.msg ? `<p class="sp-msg" role="status">${esc(refresh.msg)}</p>` : ""}`;
-  const head = `<div class="sp-head"><div><h2 class="st-h">${esc(spot.name)}</h2><p class="st-sub">${esc(spot.sub || "")}</p></div>${star}</div>${upd}`;
+  const upd = `<p class="sp-upd">${updSpan(st, "sp-age")}<button type="button" class="st-link-btn" data-spot-refresh="${esc(spot.id)}"${refresh?.busy ? " disabled" : ""}>${refresh?.busy ? "Refreshing…" : "Refresh"}</button></p>${refresh?.msg ? `<p class="sp-msg" role="status">${esc(refresh.msg)}</p>` : ""}`;
+  // Back to the list (Scott, 2026-12-25): history.back() when the page was opened in the app, else the ski list.
+  const back = '<button type="button" class="sp-back" data-spot-back="1" aria-label="Back to the list"><span aria-hidden="true">‹</span> Back</button>';
+  const head = `${back}<div class="sp-head"><div><h2 class="st-h">${esc(spot.name)}</h2><p class="st-sub">${esc(spot.sub || "")}</p></div>${star}</div>${upd}`;
   const wind = st?.aux;
   if (!st || st.state === "loading") return `${head}<p class="muted">Loading…</p>`;
   if (st.state === "error") return `${head}<p class="muted">${esc(errText(st.why))}</p>`;
@@ -398,17 +511,19 @@ function spotPage(spot, st, fav, refresh) {
   const s = st.sum;
   const models = `<div class="sp-models"><p class="st-sec">Snow by model, next 10 days <small>in</small></p><table><thead><tr><th></th>${MODELS.map(([, n]) => `<th>${n}</th>`).join("")}</tr></thead><tbody>
     ${s.next.map((x) => `<tr><th>${new Date(`${x.day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" })}</th>${(x.per || []).map((v) => `<td>${fin(v) ? half(v) || "0" : "–"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
-  const past = s.days.map((x) => `<div class="st-day"><b>${new Date(`${x.day}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" })}</b><span class="st-sn">${half(x.snow) || "0"}″</span><span>${fin(x.hi) ? Math.round(x.hi) : "–"}° / ${fin(x.lo) ? Math.round(x.lo) : "–"}°</span></div>`).join("");
+  const deep = deepBlocks(spot, st);
   return `${head}
     ${summaryBlock(spot, st, SAVED.get(spot.id))}
     ${nowBlock(st)}
+    ${bandsBlock(spot, st)}
+    ${deep.snow}
     <div class="sp-charts"><p class="st-sec">Next 72 hours <small>model average; light shading is the lowest to highest model</small></p>
       ${chart({ title: "Snow per hour", unit: "in", days, vals: mid(snow), band: [lo(snow), hi(snow)], kind: "bar", min: 0 })}
       ${chart({ title: "Temperature", unit: "°F", days, vals: mid(temp), band: [lo(temp), hi(temp)], ref: 32, refLabel: "32°" })}
       ${chart({ title: "Freezing level", unit: "ft · dashed line is this spot", days, vals: mid(frz), band: [lo(frz), hi(frz)], ref: spot.elev_ft, refLabel: fin(spot.elev_ft) ? `${ft(spot.elev_ft)} ft` : "" })}
       ${windBlock}</div>
     ${models}
-    <div class="st-past" aria-label="Last 3 days"><p class="st-past-h">Last 3 days</p><div class="st-days">${past}</div></div>
+    ${deep.past}
     ${avyBlock(st)}
     ${camBlock(spot)}
     <p class="st-src">Snow, temperature and freezing level: ECMWF, GFS, ICON and GEM through Open-Meteo at ${fin(spot.elev_ft) ? `${ft(spot.elev_ft)} ft` : "the terrain height"}. Wind: Open-Meteo's best model.</p>`;
@@ -447,6 +562,7 @@ function bestBlock(b, chip, day, half, range, renderCard) {
 
 export function mountTotals(root, places) {
   const bcSpots = places.filter((p) => p.mode === "backcountry").map(fromPlace);
+  for (const p of places) if (p.mode === "resort" || p.mode === "backcountry") { const b = placeBands(p); if (b) BANDS.set(p.id, b.map((x) => ({ ...x, reach: reach(p, x) }))); }
   const best = { pos: null, msg: "", bc: null, layer: null, list: null };
   json(`summaries.json?t=${Math.floor(Date.now() / 600000)}`).then((d) => { for (const [k, v] of Object.entries(d?.spots || {})) SAVED.set(k, { ...v, at: d.at }); draw(); }).catch(() => {});
   const state = new Map();   // id -> { state, sum, depth }
@@ -538,10 +654,11 @@ export function mountTotals(root, places) {
   const shut = new Set(LS.get(SHUT_KEY) || []);   // collapsed card ids, kept in this browser
   let q = "", results = [], seq = 0;
 
-  root.innerHTML = `<div class="st-top"><h2 class="st-h">Find a ski area or town</h2>
-    <div class="st-search"><input type="search" id="st-q" placeholder="Search US ski areas or towns" autocomplete="off" aria-label="Search US ski areas or towns">
-    <ul id="st-res" class="st-res" role="listbox" hidden></ul></div></div>
-${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski sections"></nav>
+  // One bar pinned under the header on every tab and the spot page (Scott, 2026-12-25): Find, then the section nav.
+  // It renders first in #totals, so nothing a tab hides above it can move it (Best used to jump up 129 px).
+  root.innerHTML = `<div class="st-pin" id="st-pin"><div class="st-search"><label for="st-q" class="st-find">Find</label><input type="search" id="st-q" placeholder="Find a ski area or town" autocomplete="off">
+    <ul id="st-res" class="st-res" role="listbox" hidden></ul></div><nav class="st-nav" id="st-nav" aria-label="Ski sections"></nav></div>
+${SPRITE}<div id="st-cta"></div>
     <div id="st-view"></div>
     <section class="card st-bestcard" id="st-bestw" aria-label="Best places to ski"></section>
     <div id="st-favs"></div><div id="st-cards"></div>
@@ -562,9 +679,17 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     try { sum = summarize(d.fc); } catch (e) { state.set(s.id, { state: "error", why: String(e) }); return; }
     const prev = state.get(s.id);
     state.set(s.id, { state: "ok", sum, raw: d.fc, aux: d.aux, at: d.at, src: d.src, now: d.aux?.current ? nowFacts(d.aux.current) : null,
-      depth: prev?.depth, nws: prev?.nws, avy: prev?.avy });
-    wx.set(s.id, wxDays(d.aux));
+      wxd: wxDays(d.aux), depth: prev?.depth, nws: prev?.nws, avy: prev?.avy, bands: prev?.bands });
+    wx.set(s.id, state.get(s.id).wxd);
     if (prev?.state !== "ok") { later("depth", depth(s)); later("nws", nwsText(s, json)); later("avy", avalanche(s, json)); }
+  }
+  // Band forecasts load only when the spot page opens (they show nowhere else).
+  function loadBands(s, force = false) {
+    const cur = state.get(s.id);
+    if (!BANDS.has(s.id) || cur?.state !== "ok" || (!force && cur.bands !== undefined) || cur.bandsLoading) return Promise.resolve();
+    cur.bandsLoading = true;
+    const keep = cur.bands;   // a failed Refresh keeps the bands already shown
+    return bandData(s, { force }).catch(() => (force && keep && !keep.none ? keep : null)).then((b) => { const c = state.get(s.id); if (c) { c.bands = b; c.bandsLoading = false; } draw(); });
   }
   function loadOne(s) {
     state.set(s.id, { state: "loading" });
@@ -574,7 +699,8 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
   const refreshing = new Map();   // id -> { busy, msg }
   function refreshSpot(s) {
     refreshing.set(s.id, { busy: true }); draw();
-    spotData(s, { force: true }).then((d) => { seed(s, d); refreshing.set(s.id, { busy: false, msg: "" }); })
+    const withBands = page?.id === s.id && BANDS.has(s.id);
+    spotData(s, { force: true }).then((d) => { seed(s, d); refreshing.set(s.id, { busy: false, msg: "" }); if (withBands) return loadBands(s, true); })
       .catch((e) => refreshing.set(s.id, { busy: false, msg: /429/.test(String(e?.message)) ? "Open-Meteo's free daily limit is used up on this network. Showing the last update; try again later." : "Couldn't refresh right now. Showing the last update." }))
       .finally(draw);
   }
@@ -609,14 +735,14 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     const bestCard = (c, extra) => {
       const sp = spotOf(c);
       if (sp) load([sp]);
-      return card(sp || c, sp ? state.get(sp.id) : null, favs.some((f) => f.id === c.id), nearOpen.has(c.id), extra);
+      return card(sp || c, sp ? state.get(sp.id) : null, favs.some((f) => f.id === c.id), nearOpen.has(c.id), extra, refreshing.get(c.id));
     };
     $("#st-bestw").innerHTML = bestBlock(best, chip, day, half, range, bestCard);
     drawPage();
     const isFav = (s) => favs.some((f) => f.id === s.id);
     // Viewing shows picked spots unless the open section already shows that card.
     const view = viewing.filter((s) => !(sec === "favs" && isFav(s)) && !(sec === "near" && near.some((d) => d.id === s.id)));
-    const c = (s, fav) => card(s, state.get(s.id), fav, !shut.has(s.id));
+    const c = (s, fav) => card(s, state.get(s.id), fav, !shut.has(s.id), null, refreshing.get(s.id));
     $("#st-view").innerHTML = view.length ? `<p class="st-group">Viewing</p>${view.map((s) => c(s, false)).join("")}` : "";
     $("#st-favs").innerHTML = favs.length ? `${favs.map((s) => c(s, true)).join("")}` : '<p class="muted">No favorites yet. Tap the star on a spot to keep it here.</p>';
     const hq = root.querySelector("#st-home-q"), hv = hq?.value || "", hf = hq && document.activeElement === hq;
@@ -629,7 +755,7 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     // Nearby: the closest NEAR_N, collapsed to their headers until tapped, with "Show more" for the rest.
     const nearShown = nearAll ? nearOnly : nearOnly.slice(0, NEAR_N), nearRest = nearOnly.length - nearShown.length;
     if (sec === "near") load(nearShown);
-    $("#st-cards").innerHTML = (placeSet ? rangeSeg(range) : "") + (placeSet && !nearOnly.length ? `<p class="muted">Nothing tracked within ${range} driving miles. Try a wider distance.</p>` : "") + nearShown.map((s) => card(s, state.get(s.id), false, nearOpen.has(s.id))).join("")
+    $("#st-cards").innerHTML = (placeSet ? rangeSeg(range) : "") + (placeSet && !nearOnly.length ? `<p class="muted">Nothing tracked within ${range} driving miles. Try a wider distance.</p>` : "") + nearShown.map((s) => card(s, state.get(s.id), false, nearOpen.has(s.id), null, refreshing.get(s.id))).join("")
       + (nearRest > 0 ? `<button type="button" class="st-link-btn st-more" data-near-more="1">Show ${nearRest} more</button>` : "");
     // The place card sits at the top: a primary call to action until a place is set, then a one-line "Near X · Change".
     $("#st-cta").innerHTML = placeSet && !editHome ? nearHead
@@ -686,6 +812,9 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
       const { kind, ...spot } = results[+pick.dataset.pick];
       last = spot; LS.set(LAST_KEY, spot);
       q = ""; results = []; $("#st-q").value = ""; drawResults();
+      // Find is on every tab now: a pick from Best or a spot page shows its card under Viewing on Nearby.
+      if (page) closePage(false);
+      if (sec === "best") { sec = "near"; userSec = true; }
       openSpot(spot);
       return;
     }
@@ -719,7 +848,14 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
       if (page) closePage(true);
       sec = sc.dataset.sec; userSec = true; scrollTo(0, 0); draw(); return;
     }
-    if (e.target.closest("[data-spot-refresh]")) { if (page && !refreshing.get(page.id)?.busy) refreshSpot(page); return; }
+    const rf = e.target.closest("[data-spot-refresh]");
+    if (rf) {
+      e.preventDefault();
+      const spot = page?.id === rf.dataset.spotRefresh ? page : findSpot(rf.dataset.spotRefresh);
+      if (spot && !refreshing.get(spot.id)?.busy) refreshSpot(spot);
+      return;
+    }
+    if (e.target.closest("[data-spot-back]")) { goBack(); return; }
     const sp = e.target.closest("[data-spot-page]");
     if (sp) { e.preventDefault(); openPage(sp.dataset.spotPage); return; }
     const hp = e.target.closest("[data-home-pick]");
@@ -753,9 +889,16 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
   const PAGE_KEY = "mw3:snow-page";   // the last opened spot, so its URL still works after a reload
   const findSpot = (id) => [...viewing, ...favs, ...near, ...pool, ...known, ...bcSpots, ...(last ? [last] : [])].find((s) => s.id === id)
     || (LS.get(PAGE_KEY)?.id === id ? LS.get(PAGE_KEY) : null);
+  // The list's scroll position when a spot page opens, so Back returns to the same place (the open cards stay open).
+  let listY = 0, anchor = null;
   function openPage(id, { push = true } = {}) {
     const spot = findSpot(id);
     if (!spot) return;
+    if (!page) {
+      listY = scrollY;
+      const el = [...root.querySelectorAll(`details.st-card[data-id="${CSS.escape(id)}"]`)].find((x) => x.offsetParent);
+      anchor = el ? { id, top: el.getBoundingClientRect().top } : null;
+    }
     page = spot; LS.set(PAGE_KEY, spot);
     if (push && location.hash !== spotHash(id)) history.pushState({ mwSpot: id }, "", spotHash(id));
     load([spot]);
@@ -765,16 +908,34 @@ ${SPRITE}<div id="st-cta"></div><nav class="st-nav" id="st-nav" aria-label="Ski 
     page = null;
     if (/^#ski\/spot\//.test(location.hash)) history[replace ? "replaceState" : "pushState"](null, "", "#ski");
   }
+  // The header changes height with scroll (compact), so the card the viewer opened is put back where it was on screen.
+  const backToList = () => {
+    page = null; draw(); scrollTo(0, listY);
+    const fix = () => { const el = anchor && [...root.querySelectorAll(`details.st-card[data-id="${CSS.escape(anchor.id)}"]`)].find((x) => x.offsetParent); if (el) scrollBy(0, el.getBoundingClientRect().top - anchor.top); };
+    requestAnimationFrame(() => { fix(); setTimeout(fix, 250); });
+  };
   addEventListener("popstate", () => {
     const m = /^#ski\/spot\/(.+)$/.exec(location.hash);
-    if (m) openPage(decodeURIComponent(m[1]), { push: false }); else if (page) { page = null; draw(); }
+    if (m) openPage(decodeURIComponent(m[1]), { push: false }); else if (page) backToList();
   });
+  // Back button: the browser's own Back when this page was opened in the app (so iOS swipe-back and the button agree);
+  // on a cold load of #ski/spot/<id> there is nothing behind it, so go to the ski list.
+  function goBack() {
+    if (history.state?.mwSpot) { history.back(); return; }
+    history.replaceState(null, "", "#ski"); listY = 0; anchor = null; backToList();
+  }
   function drawPage() {
     const el = $("#st-spot");
     el.hidden = !page;
     if (!page) { el.innerHTML = ""; return; }
     el.innerHTML = spotPage(page, state.get(page.id), favs.some((f) => f.id === page.id), refreshing.get(page.id));
+    loadBands(page);
   }
+  // Keep every "Updated X ago" current without a redraw.
+  setInterval(() => { for (const el of root.querySelectorAll("[data-at]")) el.textContent = updatedText({ at: el.dataset.at, src: el.dataset.src }); }, 60000);
+  // The bar sticks right under the site header, whose height changes (compact on scroll, the offline banner).
+  const top = document.querySelector("header.top");
+  if (top && globalThis.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--top-h", `${top.offsetHeight}px`)).observe(top);
   if (home) useHome();
   // Ask for the location on load only when there are no favorites and the browser already allows it (no surprise prompt);
   // otherwise the "Use my location" button asks. The position stays in memory only.

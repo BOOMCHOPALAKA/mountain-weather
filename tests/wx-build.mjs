@@ -23,10 +23,11 @@ const run = (plan, out) => execFileSync("node", ["--import", stub, "scripts/wx/b
   env: { ...process.env, FAIL_PLAN: plan, WX_BACKOFF_SCALE: "0.001", GITHUB_STEP_SUMMARY: join(out + ".md") } });
 let out = join(dir, "a"); let log = run("3:1", out);
 ok(/try 1 failed \(fetch failed · UND_ERR_SOCKET · other side closed\)/.test(log) && /0 failed, 0 missing/.test(log), `one socket error is retried with its cause logged and nothing is missing (${log.trim().split("\n").pop()})`);
-out = join(dir, "b"); log = run("3:4", out);
+// Requests 1-4 are the 30 places (chunks of 25 and 5; places and areas never share a chunk); 5 is the first areas chunk.
+out = join(dir, "b"); log = run("5:4", out);
 const idx = JSON.parse(readFileSync(join(out, "index.json"), "utf8")), sum = readFileSync(out + ".md", "utf8");
 ok(idx.missing.length === 25 && idx.failed === 25, `a batch that fails 4 times is reported missing (${idx.missing.length} missing, ${idx.failed} failed)`);
-ok(/### Failed batches\n- chunk 2 \(25 spots\): fetch failed · UND_ERR_SOCKET/.test(sum) && /### Missing spots/.test(sum) && sum.split("\n").filter((l) => l.startsWith("- ") && l.includes("(")).length >= 26, "the job summary lists the failed batch with its cause and every missing spot");
+ok(/### Failed batches\n- chunk 3 \(25 spots\): fetch failed · UND_ERR_SOCKET/.test(sum) && /### Missing spots/.test(sum) && sum.split("\n").filter((l) => l.startsWith("- ") && l.includes("(")).length >= 26, "the job summary lists the failed batch with its cause and every missing spot");
 rmSync(dir, { recursive: true, force: true });
 console.log(`${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

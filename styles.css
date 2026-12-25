@@ -1116,7 +1116,7 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 #totals.sec-none .st-foot { display: none; }
 .st-more{display:block;margin:8px auto 4px}
 /* Best places as its own page: only the page header, chips, switches and list */
-#totals.page-best > :is(.st-top, #st-cta, #st-view, #st-favs, #st-cards, .st-foot) { display: none !important; }
+#totals.page-best > :is(#st-cta, #st-view, #st-favs, #st-cards, .st-foot) { display: none !important; }
 #totals.page-best #st-bestw { margin-top: 0; }
 .bpage-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .bpage-h .st-h { margin: 0; }
@@ -1129,10 +1129,15 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .brange .bseg { display: flex; width: 100%; box-sizing: border-box; }
 .brange .bseg button { flex: 1 1 auto; white-space: nowrap; padding: 6px 4px; }
 
-/* Ski nav: fixed like browser tabs on every view (Scott, 2026-12-19) */
-#st-nav { position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 6px 0; }
+/* Ski bar: Find and the section nav, pinned under the site header on every tab and the spot page (Scott, 2026-12-25).
+   It is the first thing in #totals, so a tab that hides blocks below it can't move it. --top-h is the header's height. */
+.st-pin { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--top-h, 0px)); z-index: 20; background: var(--bg); display: grid; gap: 6px; padding: 6px 0; }
+.st-pin .st-search { display: flex; align-items: center; gap: 8px; }
+.st-find { font-weight: 700; font-size: 14px; flex: none; }
+.st-pin .st-search input { padding: 8px 10px; }
+.st-pin .st-res { top: 100%; left: 0; right: 0; max-height: min(60vh, 420px); }
 #st-nav:empty { display: none; }
-#totals.page-spot > :not(#st-nav):not(#st-spot):not(svg) { display: none !important; }
+#totals.page-spot > :not(#st-pin):not(#st-spot):not(svg) { display: none !important; }
 /* The shared spot card row with Best's extras: rank | name, place, tags | amount | star */
 .st-head.st-head-r { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; }
 .st-hmain { min-width: 0; }
@@ -1160,3 +1165,32 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .st-upd, .sp-upd span { color: var(--muted); font-size: 0.85rem; }
 .sp-upd { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 2px 0 10px; }
 .sp-msg { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: var(--card-2, rgba(127,127,127,.12)); font-size: 0.9rem; }
+
+/* Simpler card (Scott, 2026-12-25): five facts, then More detail and Refresh */
+.st-age { margin: 3px 0 0; line-height: 1.2; }
+.st-age .st-upd { font-size: 11px; }
+.st-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 6px 0 10px; }
+.st-fact { display: grid; gap: 1px; min-width: 0; }
+.st-fact:last-child { grid-column: 1 / -1; }
+.st-fk { font-size: 12px; color: var(--muted); }
+.st-fv { font-size: 18px; font-family: var(--display); }
+.st-fv small { font-size: 12px; font-weight: 500; }
+.st-fs { font-size: 11px; color: var(--muted); }
+.st-open { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 4px; }
+.st-more-btn { display: inline-block; font-weight: 700; font-size: 14px; padding: 8px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); text-decoration: none; }
+/* Spot page: Back, and the elevation bands */
+.sp-back { justify-self: start; font: inherit; font-size: 15px; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 6px 2px; cursor: pointer; }
+.sp-back span { font-size: 22px; line-height: 0; vertical-align: -2px; }
+.sp-bands { display: grid; gap: 8px; }
+.sp-band-c { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface); }
+.sp-band-c.out { opacity: .6; }
+.sp-bh { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.sp-bh > span:not(.sp-bd) { font-size: 12px; color: var(--muted); }
+.sp-bd { margin-left: auto; font-size: 12px; font-weight: 700; border-radius: 10px; padding: 1px 8px; color: #17222A; background: var(--surface-2); }
+.sp-bd.d1 { background: var(--d1); } .sp-bd.d2 { background: var(--d2); } .sp-bd.d3 { background: var(--d3); } .sp-bd.d4 { background: var(--d4); color: #fff; } .sp-bd.d5 { background: var(--d5); color: #fff; }
+.sp-bnote { margin: 2px 0 0; font-size: 12px; color: var(--muted); font-style: italic; }
+.sp-bvals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.sp-bvals span { display: grid; gap: 1px; min-width: 0; }
+.sp-bvals small { font-size: 10.5px; color: var(--muted); }
+.sp-bvals b { font-size: 15px; }
+.st-src .st-upd { font-size: inherit; }

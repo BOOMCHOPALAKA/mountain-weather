@@ -52,6 +52,12 @@ const VAL = {
   weather_code: (s, h) => [0, 2, 3, 45, 71, 73][Math.floor(rnd(s + h) * 6)],
   is_day: (s, h) => (h % 24 >= 7 && h % 24 <= 16 ? 1 : 0),
 };
+// Pressure levels (elevation bands, 2026-12-25): colder and windier with height (lower hPa).
+for (const hpa of [900, 850, 800, 700]) {
+  const up = (900 - hpa) / 100;
+  VAL[`temperature_${hpa}hPa`] = (s, h) => +(30 - up * 9 + rnd(s + h * 5 + hpa) * 6).toFixed(1);
+  VAL[`wind_speed_${hpa}hPa`] = (s, h) => +(8 + up * 12 + rnd(s * 7 + h + hpa) * 15).toFixed(1);
+}
 const val = (name, s, h) => (VAL[name] || ((a, b) => +(rnd(a + b + name.length) * 10).toFixed(1)))(s, h);
 
 function synth(url) {

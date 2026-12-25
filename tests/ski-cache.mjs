@@ -38,7 +38,7 @@ for (const cs of ["light", "dark"]) {
   ok(calls.length === 0, `${cs} the spot page reuses the loaded data (${calls.length} calls)`);
   const head = await p.locator(".sp-upd").innerText();
   ok(/Updated .*fetched in this browser/.test(head) && /Refresh/.test(head), `${cs} spot page shows Updated and Refresh ("${head.replace(/\n/g, " ")}")`);
-  await p.locator("[data-spot-refresh]").click(); await p.waitForTimeout(1500);
+  await p.locator("#st-spot [data-spot-refresh]").click(); await p.waitForTimeout(1500);
   const rf = calls.filter((u) => /\/\/api\.open-meteo/.test(u));
   ok(rf.length === 2 && rf.every((u) => locs(u) === 1), `${cs} Refresh calls Open-Meteo for this one spot (${rf.map(locs)})`);
   await p.screenshot({ path: `${SHOTS}/v10-spot-${cs}.png` });
@@ -46,8 +46,8 @@ for (const cs of ["light", "dark"]) {
   await p.goto(BASE + "#ski/spot/" + encodeURIComponent("res_crystal"), { waitUntil: "load" }); await p.waitForTimeout(2500);
   fail429 = true; calls = [];
   const before = await p.locator(".sp-upd span").textContent().catch(() => "");
-  await p.locator("[data-spot-refresh]").click(); await p.waitForTimeout(1500);
-  const msg = await p.locator(".sp-msg").textContent().catch(() => "");
+  await p.locator("#st-spot [data-spot-refresh]").click(); await p.waitForTimeout(1500);
+  const msg = await p.locator("#st-spot .sp-msg").textContent().catch(() => "");
   ok(/daily limit/.test(msg || "") && (await p.locator(".sp-chart").count()) >= 4, `${cs} a 429 on Refresh shows the limit message and keeps the page ("${msg}"; was "${before}")`);
   if (cs === "light") await p.screenshot({ path: `${SHOTS}/v10-refresh-429-${cs}.png` });
   // A tracked spot whose hourly file is missing (the job's batch failed): the card fetches that one spot live; with the
