@@ -343,7 +343,11 @@ function card(spot, st, fav, open, extra = null, refresh = null) {
   const brief = ok ? `<span class="st-brief">${q ? `<span class="st-q q-${q[0]}" title="Estimate from the next 24 h snow and snow level">${q[1]}</span>` : ""}<span>24h ${half(st.sum.h24.range?.mid) || "0"}″ · 3 day ${whole(st.sum.d3.range?.mid) ?? "–"}″</span></span>` : "";
   const rank = extra ? `<span class="brk">${extra.rank}</span>` : "";
   const age = st?.at ? `<p class="st-age">${updSpan(st, "st-upd")}</p>` : "";
-  const head = `<summary class="st-head${extra ? " st-head-r" : ""}">${rank}<div class="st-hmain"><h3 class="st-name">${esc(extra?.name || spot.name)}</h3><p class="st-sub">${esc(extra?.sub || spot.sub)}</p>${extra ? extra.tags : brief}${age}</div>${extra ? extra.big : ""}<span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span></summary>`;
+  // Best rows (Scott, 2026-12-25): rank, name, snow, star and chevron on the top row; the tags and the Updated line get
+  // their own full-width row under it, so neither the name nor a tag is squeezed into a narrow column at 390 px.
+  const head = extra
+    ? `<summary class="st-head st-head-r">${rank}<div class="st-hmain"><h3 class="st-name">${esc(extra.name || spot.name)}</h3><p class="st-sub">${esc(extra.sub || spot.sub)}</p></div>${extra.big}<span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span><div class="st-hrow2">${extra.tags}${age}</div></summary>`
+    : `<summary class="st-head"><div class="st-hmain"><h3 class="st-name">${esc(spot.name)}</h3><p class="st-sub">${esc(spot.sub)}</p>${brief}${age}</div><span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span></summary>`;
   const rbtn = `<button type="button" class="st-link-btn st-refresh" data-spot-refresh="${esc(spot.id)}"${refresh?.busy ? " disabled" : ""}>${refresh?.busy ? "Refreshing…" : "Refresh"}</button>`;
   const more = `<div class="st-open"><a class="st-more-btn" href="${spotHash(spot.id)}" data-spot-page="${esc(spot.id)}">More detail</a>${rbtn}</div>${refresh?.msg ? `<p class="sp-msg" role="status">${esc(refresh.msg)}</p>` : ""}`;
   const wrap = (body, foot = more) => `<details class="card st-card" data-id="${esc(spot.id)}"${open ? " open" : ""}>${head}${body}${foot}</details>`;

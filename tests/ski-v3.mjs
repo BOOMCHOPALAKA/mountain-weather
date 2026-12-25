@@ -49,6 +49,14 @@ for (const cs of ["light", "dark"]) {
   L = await lists(p); ok(L["#st-bestw .bl"].n === 5 && L["#st-bestw .bl"].bad === 0 && L.brow === 0, `${cs} Best uses the shared card (${JSON.stringify(L)})`);
   ok(await p.locator("[data-sec-back]").count() === 0, `${cs} no Back button on Best`);
   await p.mouse.wheel(0, 1500); await p.waitForTimeout(400); n = await pinned(p); ok(n.ok, `${cs} Find and nav stay pinned on Best (${JSON.stringify(n)})`); await p.mouse.wheel(0, -5000); await p.waitForTimeout(300);
+  // Best row layout at 390 px (Scott, 2026-12-25): the name column gets at least 60% of the card's content width, and no
+  // tag wraps inside itself. Fails on ed5fc8f: name column 148 of 290 px, tags on 2 or 3 lines.
+  const rowFit = await p.evaluate(() => [...document.querySelectorAll("#st-bestw details.st-card")].map((d) => {
+    const cs = getComputedStyle(d), content = d.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+    const lines = (el) => { const r = document.createRange(); r.selectNodeContents(el); const tops = []; for (const x of r.getClientRects()) if (x.width > 0 && !tops.some((t) => Math.abs(t - x.top) < 6)) tops.push(x.top); return tops.length; };
+    return { name: d.querySelector(".st-name").textContent, pct: Math.round((100 * d.querySelector(".st-name").getBoundingClientRect().width) / content), tagLines: [...d.querySelectorAll(".bt")].map(lines) };
+  }));
+  ok(rowFit.length === 5 && rowFit.every((r) => r.pct >= 60 && r.tagLines.every((n) => n === 1)), `${cs} Best rows: name column >= 60% of the card and no tag wraps (${JSON.stringify(rowFit.slice(0, 2))})`);
   const ages = await p.evaluate(() => [...document.querySelectorAll("#st-bestw details.st-card")].map((d) => d.querySelector("summary .st-upd")?.textContent || ""));
   ok(ages.length === 5 && ages.every((t) => /^Updated (just now|\d+ (min|h|days) ago)/.test(t)), `${cs} every Best card header shows Updated X ago (${JSON.stringify(ages.slice(0, 2))})`);
   const first = p.locator("#st-bestw details.st-card").first();

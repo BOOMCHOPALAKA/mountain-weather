@@ -1139,7 +1139,15 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 #st-nav:empty { display: none; }
 #totals.page-spot > :not(#st-pin):not(#st-spot):not(svg) { display: none !important; }
 /* The shared spot card row with Best's extras: rank | name, place, tags | amount | star */
-.st-head.st-head-r { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; }
+.st-head.st-head-r { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 4px; }
+/* Best row, second line: tags and Updated across the full card width; a tag never wraps inside itself (2026-12-25) */
+.st-head-r .st-hrow2 { grid-column: 1 / -1; min-width: 0; }
+.st-head-r .st-hrow2 .btags { margin-top: 2px; }
+.st-head-r .bt { white-space: nowrap; }
+.st-head-r .brk { min-width: 10px; }
+.st-head-r .st-tools { gap: 2px; }
+.st-head-r .st-x { width: 32px; height: 32px; font-size: 19px; }
+.st-head-r .st-chev { margin: 0 4px 4px; }
 .st-hmain { min-width: 0; }
 .st-hmain .btags { margin-top: 4px; }
 #st-bestw .bl { gap: 8px; }
@@ -1194,3 +1202,4 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .sp-bvals small { font-size: 10.5px; color: var(--muted); }
 .sp-bvals b { font-size: 15px; }
 .st-src .st-upd { font-size: inherit; }
+.st-head-r .st-name { font-size: 18px; line-height: 1.2; }
