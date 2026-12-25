@@ -1,16 +1,16 @@
 {
-  "at": "2026-12-24T12:38:00-08:00",
-  "ski": "Snow continues in the Cascades through Saturday and eases Sunday. Snow coming: Mt Baker gets 21 in at 4,294 ft, NWAC High today, and the Mount St. Helens backcountry 44 in at 6,936 ft by Monday, NWAC High today. Best ski day: Hurricane Ridge on Friday, good weather window until about 2 PM, then gusts, NWAC has no rating posted.",
-  "hike": "Snow continues in the mountains through Saturday and eases Sunday. Best hike day: Blewett Pass on Friday, good weather window until about 9 AM, then snow and wind, NWAC Considerable today.",
+  "at": "2026-12-25T06:37:38-08:00",
+  "ski": "Snow falls in the Washington Cascades and the Oregon Cascades through Saturday, and Sunday turns quieter. Snow coming: Mt Baker gets 20 in at 4,294 ft, NWAC Considerable today, and the Mount St. Helens backcountry 45 in at 6,936 ft by Tuesday, NWAC Considerable today. Best ski day: Teanaway on Sunday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "hike": "Snow falls across the Washington Cascades and the Oregon Cascades through Saturday, and Sunday turns quieter. Best hike day: Teanaway on Sunday, good weather window all day, through 10 PM, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-24T12:37:31-08:00",
+    "at": "2026-12-25T06:37:23-08:00",
     "ski": {
-      "id": "hurricane",
-      "ymd": "2026-12-25"
+      "id": "teanaway",
+      "ymd": "2026-12-27"
     },
     "hike": {
-      "id": "blewett",
-      "ymd": "2026-12-25"
+      "id": "teanaway",
+      "ymd": "2026-12-27"
     }
   }
 }
