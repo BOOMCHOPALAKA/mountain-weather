@@ -21,12 +21,12 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  deploy:
+  # Build and deploy run as two jobs, as in GitHub's Pages starter. In one job, deploy-pages sometimes looked the
+  # artifact up 0.3s after upload and found none ("Found 0 artifact(s)"), which failed the 12/24 21:55 and 12/25
+  # 17:36 UTC runs. A separate deploy job starts only after the upload job has finished.
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,5 +49,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4
