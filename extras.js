@@ -1,14 +1,13 @@
 // page/extras.js
 // Per-card extras for the Ski snow totals (Scott, 2026-12-17): current conditions, NWS today/tonight text, avalanche
-// danger by elevation band, cam links, and the plain-language summary. Pure helpers are exported so the summaries job
-// (scripts/summaries/gather.mjs) builds its facts with the same code the page uses.
+// danger by elevation band, cam links, and the plain-language summary. Pure helpers are exported for scripts/ and tests.
 const OM = "https://api.open-meteo.com/v1/forecast";
 const AVY = "https://api.avalanche.org/v2/public";
 const NWS = "https://api.weather.gov";
 export const DANGER = { 1: "Low", 2: "Moderate", 3: "Considerable", 4: "High", 5: "Extreme" };
 const fin = (x) => typeof x === "number" && Number.isFinite(x);
 
-// Cams per default resort. still = a public JPEG the summaries job reads (WSDOT, fetch-checked 2026-12-17);
+// Cams per default resort. still = a public JPEG (WSDOT, fetch-checked 2026-12-17);
 // page = the resort's own cam page (links only, most are script-driven players).
 export const CAMS = {
   res_baker: { page: "https://www.mtbaker.us/snow-report/", stills: [] },

@@ -1,7 +1,8 @@
 # Builds and deploys the site to GitHub Pages, with fresh forecast files in wx/ (Scott, 2026-12-19).
 # scripts/wx/build.mjs fetches Open-Meteo for every tracked spot and writes one JSON file per spot, so the ski page
-# reads static files instead of calling Open-Meteo from each visitor's browser. Runs every hour, on each push to main,
-# and when the Summaries job asks for it. The last run's files come back from the Actions cache, so each run fetches
+# reads static files instead of calling Open-Meteo from each visitor's browser, then scripts/summaries/write.mjs writes
+# summaries.json from those files. Runs every hour, on each push to main, and when the Summaries job asks for it.
+# The last run's files come back from the Actions cache, so each run fetches
 # only what is stale: places.json resorts and backcountry zones after 55 minutes, OpenSkiMap areas after 6 hours.
 # Budget, by the repo's weight formula: 30 places x 2.5 = 75 weighted calls an hour, 268 areas x 2.5 = 670 every
 # 6 hours, about 4,500 a day against Open-Meteo's free 10,000. Elevation bands (2026-12-25) add pressure levels to the
@@ -42,6 +43,12 @@ jobs:
           restore-keys: wx-
       - name: Fetch stale forecasts
         run: node scripts/wx/build.mjs wx
+      # The takeaway on each spot page (Scott, 2026-12-25: "do no ai"): plain sentences from the forecast files, written
+      # fresh on every deploy for every spot, no model and no API key. It replaces the Gemini summaries job.
+      - name: Write summaries
+        run: |
+          node scripts/summaries/write.mjs wx summaries.json
+          node scripts/summaries/check.mjs wx summaries.json
       - name: Keep the forecast files for the next run
         if: always()
         uses: actions/cache/save@v4

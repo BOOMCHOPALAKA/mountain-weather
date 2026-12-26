@@ -1,20 +1,11 @@
-# Writes summaries.json every 30 minutes from 5:15 AM to 9:15 PM Pacific (the cron below is in UTC and set for PST,
-# so during daylight time the runs land an hour later, 6 AM to 10 PM). Same steps as the launchd job on Scott's Mac:
-# scripts/summaries/run.sh gathers facts and cam stills, has the model write the takeaways, checks them, and pushes summaries.json.
-# Writer: Gemini API free tier (scripts/summaries/gemini.mjs), key in the repo secret GEMINI_API_KEY.
+# Summaries (Scott, 2026-12-25: "do no ai"). summaries.json is now written by the Pages job on every deploy, from the
+# forecast files, with plain rules (scripts/summaries/write.mjs): no model, no API key, no commit to main. The Gemini
+# writer and its GEMINI_API_KEY secret are gone. This workflow stays as the "write summaries now" button: it starts a
+# Pages run, which refreshes stale forecasts and writes summaries.json for every spot.
 name: Summaries
 on:
-  schedule:
-    # If scheduled runs stop appearing (gh run list --event schedule), a commit that edits this file re-registers the
-    # schedule; workflow_dispatch below runs it by hand meanwhile.
-    # At :15 and :45, so a run lands just after NWAC's 6 PM PST post (02:00 UTC; its forecasts are mostly final by
-    # about 6:30) at 6:15 and 6:45 PM.
-    - cron: "15,45 13-23 * * *"
-    - cron: "15,45 0-4 * * *"
-    - cron: "15 5 * * *"
   workflow_dispatch:
 permissions:
-  contents: write
   actions: write
 concurrency:
   group: summaries
@@ -22,30 +13,9 @@ concurrency:
 jobs:
   summaries:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Write and push summaries
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: |
-          test -n "$GEMINI_API_KEY" || { echo "Missing secret GEMINI_API_KEY"; exit 1; }
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          BEFORE="$(git rev-parse HEAD)"
-          bash scripts/summaries/run.sh
-          echo "BEFORE=$BEFORE" >> "$GITHUB_ENV"
-      # A push made with GITHUB_TOKEN starts no other workflow, so the Pages workflow would not run on its own.
-      # Start it by hand (workflow_dispatch); it also refreshes stale forecast files.
-      - name: Rebuild Pages
-        if: success()
+      - name: Start a Pages run
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ "$(git rev-parse HEAD)" = "$BEFORE" ]; then echo "no new commit, no rebuild"; exit 0; fi
-          gh workflow run pages.yml --repo "${{ github.repository }}" --ref main
+        run: gh workflow run pages.yml --repo "${{ github.repository }}" --ref main
