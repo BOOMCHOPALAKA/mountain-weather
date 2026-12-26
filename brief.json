@@ -1,16 +1,16 @@
 {
-  "at": "2026-12-26T06:38:05-08:00",
-  "ski": "Snow falls across the mountains Saturday and Sunday, then tapers off and turns drier by Monday. Snow coming: the Mount St. Helens backcountry gets 53 in at 6,936 ft by Wednesday, NWAC Considerable today. Best ski day: Mission Ridge and Wenatchee on Monday, good weather window all day, through 10 PM, NWAC Considerable today.",
-  "hike": "Snow falls across the mountains Saturday and Sunday, with gusty wind Sunday, then turns drier by Monday. Best hike day: Mission Ridge and Wenatchee on Monday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "at": "2026-12-26T12:37:51-08:00",
+  "ski": "Snow continues in the Washington Cascades through Sunday and eases Monday, with the snow level to valley floor. Snow coming: Mt Baker gets 23 in at 4,294 ft, NWAC Considerable today, and the Mount St. Helens backcountry 39 in at 6,936 ft, NWAC Considerable today, by Wednesday. Best ski day: Mount Rainier on Sunday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "hike": "Snow continues in the Washington Cascades through Sunday and eases Monday, with the snow level to valley floor. Best hike day: Mountain Loop Highway on Sunday, good weather window from 10 AM to about 6 PM, then gusts, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-26T06:37:35-08:00",
+    "at": "2026-12-26T12:37:35-08:00",
     "ski": {
-      "id": "mission",
-      "ymd": "2026-12-28"
+      "id": "rainier",
+      "ymd": "2026-12-27"
     },
     "hike": {
-      "id": "mission",
-      "ymd": "2026-12-28"
+      "id": "mtloop",
+      "ymd": "2026-12-27"
     }
   }
 }
