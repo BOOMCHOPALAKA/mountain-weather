@@ -668,7 +668,7 @@ ${SPRITE}<div id="st-cta"></div>
     <section class="card st-bestcard" id="st-bestw" aria-label="Best places to ski"></section>
     <div id="st-favs"></div><div id="st-cards"></div>
     <section id="st-spot" class="st-spot" aria-label="Spot details" hidden></section>
-    <p class="st-foot">Snow from ECMWF, GFS, ICON and GEM (Open-Meteo) at each spot's mid elevation. Daily bars: muted is the last 3 days; solid is the model mean and the light part reaches the highest model. Total bars show the low to high model; the tick is the mean. Snow level is estimated as the freezing level minus 1,000 ft (SL). FL is the freezing level range. Ski areas from OpenSkiMap. Avalanche danger from avalanche.org (NWAC in Washington). Summaries for the Washington resorts are written every 30 minutes from 5 AM to 9 PM, including just after NWAC's 6 PM forecast, by a job that also reads the cam stills; other spots get a forecast-only summary.</p>`;
+    <p class="st-foot">Snow from ECMWF, GFS, ICON and GEM (Open-Meteo) at each spot's mid elevation. Daily bars: muted is the last 3 days; solid is the model mean and the light part reaches the highest model. Total bars show the low to high model; the tick is the mean. Snow level is estimated as the freezing level minus 1,000 ft (SL). FL is the freezing level range. Ski areas from OpenSkiMap. Avalanche danger from avalanche.org (NWAC in Washington). Each spot page's summary is written from the forecast numbers every hour, with no AI and no cam read.</p>`;
   const $ = (s) => root.querySelector(s);
 
   // Forecasts: the tracked places share one batched call; a searched spot (a town, an OpenSkiMap area, a place point)
