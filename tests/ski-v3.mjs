@@ -5,6 +5,16 @@
 // searched places (Paradise and 2 others) load a forecast, and a 429 shows the limit message without blanking others.
 // Run: PW=/path/to/node_modules/playwright/index.mjs node tests/ski-v3.mjs
 import { useOpenMeteo } from "./om-fixtures.mjs";
+import { existsSync, readdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+// The band checks read wx/b_<id>.json from the served folder. A fresh worktree has no wx/ (it is gitignored), which
+// failed 4 band checks with no explanation (2026-12-27). Build the offline synthetic files first when they are missing.
+// Run this test from the repo root, the folder BASE serves.
+if (!existsSync("wx/index.json") || !readdirSync("wx").some((f) => f.startsWith("b_"))) {
+  if (!existsSync("scripts/wx/build.mjs")) { console.log("FAIL run tests/ski-v3.mjs from the repo root: wx/ is missing and scripts/wx/build.mjs is not here"); process.exit(1); }
+  console.log("wx/ forecast files missing: building offline synthetic files (OM_SYNTH=1 node scripts/wx/build.mjs wx, no API calls)");
+  console.log(execFileSync("node", ["scripts/wx/build.mjs", "wx"], { encoding: "utf8", env: { ...process.env, OM_SYNTH: "1" } }).trim().split("\n").pop());
+}
 const { chromium } = await import(process.env.PW || "playwright");
 const BASE = process.env.BASE || "http://127.0.0.1:8791/", SHOTS = process.env.SHOTS || "/tmp/lisa-shots";
 const b = await chromium.launch({ channel: "chrome" });
