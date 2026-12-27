@@ -641,6 +641,7 @@ export function mountTotals(root, places) {
       () => { geoState = "denied"; best.msg = auto ? "" : "Couldn't get your location."; draw(); }, { timeout: 10000, maximumAge: 600000 });
   }
   let favs = LS.get(FAV_KEY) || [];
+  const isFav = (s) => favs.some((f) => f.id === s.id);   // the one favorite check every card and list uses
   let chip = LS.get(CHIP_KEY) || "snow";
   // Day and AM/PM: the saved pick holds for the rest of the date it was made, then the time rule takes over again.
   const today = () => new Date().toLocaleDateString("en-CA");
@@ -739,27 +740,30 @@ ${SPRITE}<div id="st-cta"></div>
     const bestCard = (c, extra) => {
       const sp = spotOf(c);
       if (sp) load([sp]);
-      return card(sp || c, sp ? state.get(sp.id) : null, favs.some((f) => f.id === c.id), nearOpen.has(c.id), extra, refreshing.get(c.id));
+      return card(sp || c, sp ? state.get(sp.id) : null, isFav(c), nearOpen.has(c.id), extra, refreshing.get(c.id));
     };
     $("#st-bestw").innerHTML = bestBlock(best, chip, day, half, range, bestCard);
     drawPage();
-    const isFav = (s) => favs.some((f) => f.id === s.id);
     // Viewing shows picked spots unless the open section already shows that card.
     const view = viewing.filter((s) => !(sec === "favs" && isFav(s)) && !(sec === "near" && near.some((d) => d.id === s.id)));
-    const c = (s, fav) => card(s, state.get(s.id), fav, !shut.has(s.id), null, refreshing.get(s.id));
-    $("#st-view").innerHTML = view.length ? `<p class="st-group">Viewing</p>${view.map((s) => c(s, false)).join("")}` : "";
-    $("#st-favs").innerHTML = favs.length ? `${favs.map((s) => c(s, true)).join("")}` : '<p class="muted">No favorites yet. Tap the star on a spot to keep it here.</p>';
+    // Every card's star reads isFav() (2026-12-27): Viewing, Last viewed and Nearby used to pass false, so a saved spot
+    // showed an empty star there.
+    const c = (s) => card(s, state.get(s.id), isFav(s), !shut.has(s.id), null, refreshing.get(s.id));
+    $("#st-view").innerHTML = view.length ? `<p class="st-group">Viewing</p>${view.map((s) => c(s)).join("")}` : "";
+    $("#st-favs").innerHTML = favs.length ? `${favs.map((s) => c(s)).join("")}` : '<p class="muted">No favorites yet. Tap the star on a spot to keep it here.</p>';
     const hq = root.querySelector("#st-home-q"), hv = hq?.value || "", hf = hq && document.activeElement === hq;
     // Nearby follows the shared distance filter; Anywhere adds every tracked resort, nearest first.
     const dist = (s) => (best.pos ? miles(best.pos, s) * ROAD_FACTOR : 0);
     const nearAny = range === "any" ? [...near, ...known.filter((k) => !near.some((n) => n.id === k.id))].sort((a, b) => dist(a) - dist(b)) : near.filter((s) => dist(s) <= rangeMi(range));
-    const nearOnly = editHome ? [] : nearAny.filter((s) => !isFav(s));
+    // Nearby keeps favorites (friend's report, 2026-12-27: a starred spot vanished from Nearby). Tabs show one list at a
+    // time since 2026-12-18, so the old rule against showing a spot in both lists no longer applies.
+    const nearOnly = editHome ? [] : nearAny;
     const nearHead = `<div class="st-near-h"><p class="st-place">Nearby, from <b>${esc(best.where || "you")}</b></p>${geoState === "ok" ? "" : '<button type="button" class="st-link-btn" data-home-edit="1">Change</button>'}</div>`;
     // With favorites, those are the default; "Nearby" adds itself only after the viewer shares a location.
     // Nearby: the closest NEAR_N, collapsed to their headers until tapped, with "Show more" for the rest.
     const nearShown = nearAll ? nearOnly : nearOnly.slice(0, NEAR_N), nearRest = nearOnly.length - nearShown.length;
     if (sec === "near") load(nearShown);
-    $("#st-cards").innerHTML = (placeSet ? rangeSeg(range) : "") + (placeSet && !nearOnly.length ? `<p class="muted">Nothing tracked within ${range} driving miles. Try a wider distance.</p>` : "") + nearShown.map((s) => card(s, state.get(s.id), false, nearOpen.has(s.id), null, refreshing.get(s.id))).join("")
+    $("#st-cards").innerHTML = (placeSet ? rangeSeg(range) : "") + (placeSet && !nearOnly.length ? `<p class="muted">Nothing tracked within ${range} driving miles. Try a wider distance.</p>` : "") + nearShown.map((s) => card(s, state.get(s.id), isFav(s), nearOpen.has(s.id), null, refreshing.get(s.id))).join("")
       + (nearRest > 0 ? `<button type="button" class="st-link-btn st-more" data-near-more="1">Show ${nearRest} more</button>` : "");
     // The place card sits at the top: a primary call to action until a place is set, then a one-line "Near X · Change".
     $("#st-cta").innerHTML = placeSet && !editHome ? nearHead
@@ -767,7 +771,7 @@ ${SPRITE}<div id="st-cta"></div>
         <p class="st-sub">${geoState === "denied" ? "Location is off or unavailable. Search for a ski area or town above, then star it to keep it here." : geoState === "asking" ? "Getting your location…" : "Share your location to see the closest ski areas, or search above. Star a spot to keep it here."}</p>
         ${geoState === "asking" ? "" : `<button type="button" class="st-geo" data-geo="1">Use my location</button>`}
         ${homeForm()}</div>
-        ${last && !placeSet ? `<p class="st-group">Last viewed</p>${c(last, false)}` : ""}`;
+        ${last && !placeSet ? `<p class="st-group">Last viewed</p>${c(last)}` : ""}`;
     if (!placeSet && last) load([last]);
     const hq2 = root.querySelector("#st-home-q");   // keep what the viewer is typing across re-renders
     if (hq2 && hv) { hq2.value = hv; if (hf) hq2.focus(); }
@@ -832,8 +836,8 @@ ${SPRITE}<div id="st-cta"></div>
     const fv = e.target.closest("[data-fav]");
     if (fv) {
       e.preventDefault();
-      const spot = [...viewing, ...near, ...pool, ...(last ? [last] : [])].find((s) => s.id === fv.dataset.fav);
-      if (spot && !favs.some((f) => f.id === spot.id)) { favs = [spot, ...favs]; LS.set(FAV_KEY, favs); }
+      const spot = findSpot(fv.dataset.fav);   // every list, so a star on any card finds its spot
+      if (spot && !isFav(spot)) { favs = [spot, ...favs]; LS.set(FAV_KEY, favs); }
       draw();
       return;
     }
@@ -868,9 +872,9 @@ ${SPRITE}<div id="st-cta"></div>
     const un = e.target.closest("[data-unfav]");
     if (un) {
       e.preventDefault();
-      const gone = favs.find((f) => f.id === un.dataset.unfav);
+      // Un-starring just removes the favorite (2026-12-27). It used to move the card into Viewing, which shows above
+      // every tab, so on Favorites the card seemed to stay put with an empty star.
       favs = favs.filter((f) => f.id !== un.dataset.unfav); LS.set(FAV_KEY, favs);
-      if (gone && !viewing.some((s) => s.id === gone.id)) viewing = [gone, ...viewing];
       draw();
     }
   });
@@ -932,7 +936,7 @@ ${SPRITE}<div id="st-cta"></div>
     const el = $("#st-spot");
     el.hidden = !page;
     if (!page) { el.innerHTML = ""; return; }
-    el.innerHTML = spotPage(page, state.get(page.id), favs.some((f) => f.id === page.id), refreshing.get(page.id));
+    el.innerHTML = spotPage(page, state.get(page.id), isFav(page), refreshing.get(page.id));
     loadBands(page);
   }
   // Keep every "Updated X ago" current without a redraw.
