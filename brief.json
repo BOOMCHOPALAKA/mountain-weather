@@ -1,16 +1,16 @@
 {
-  "at": "2026-12-26T12:37:51-08:00",
-  "ski": "Snow continues in the Washington Cascades through Sunday and eases Monday, with the snow level to valley floor. Snow coming: Mt Baker gets 23 in at 4,294 ft, NWAC Considerable today, and the Mount St. Helens backcountry 39 in at 6,936 ft, NWAC Considerable today, by Wednesday. Best ski day: Mount Rainier on Sunday, good weather window all day, through 10 PM, NWAC Considerable today.",
-  "hike": "Snow continues in the Washington Cascades through Sunday and eases Monday, with the snow level to valley floor. Best hike day: Mountain Loop Highway on Sunday, good weather window from 10 AM to about 6 PM, then gusts, NWAC Considerable today.",
+  "at": "2026-12-27T06:37:52-08:00",
+  "ski": "Snow continues in the Washington Cascades through Wednesday with the snow level to valley floor, while the Oregon Cascades stay mostly dry. Snow coming: Mt Baker gets 13 in at 4,294 ft, NWAC Considerable today, and the Mount Ellinor and Lake Cushman backcountry 36 in at 5,236 ft by Thursday, NWAC Considerable today. Best ski day: Goat Rocks on Tuesday, good weather window until about 11 AM, then gusts, NWAC Considerable today.",
+  "hike": "Snow continues in the Washington Cascades through Wednesday with the snow level to valley floor, while the Oregon Cascades stay mostly dry. Best hike day: Mountain Loop Highway on Tuesday, good weather window until about noon, then gusts, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-26T12:37:35-08:00",
+    "at": "2026-12-27T06:37:35-08:00",
     "ski": {
-      "id": "rainier",
-      "ymd": "2026-12-27"
+      "id": "goatrocks",
+      "ymd": "2026-12-29"
     },
     "hike": {
       "id": "mtloop",
-      "ymd": "2026-12-27"
+      "ymd": "2026-12-29"
     }
   }
 }
