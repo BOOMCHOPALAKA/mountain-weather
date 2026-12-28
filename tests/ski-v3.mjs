@@ -71,12 +71,13 @@ for (const cs of ["light", "dark"]) {
   ok(ages.length === 5 && ages.every((t) => /^Updated (just now|\d+ (min|h|days) ago)/.test(t)), `${cs} every Best card header shows Updated X ago (${JSON.stringify(ages.slice(0, 2))})`);
   const first = p.locator("#st-bestw details.st-card").first();
   await first.locator("summary").click(); await p.waitForTimeout(800);
-  const cardInfo = await first.evaluate((d) => ({ open: d.open, facts: [...d.querySelectorAll(".st-fact .st-fk")].map((x) => x.textContent), more: d.querySelector("[data-spot-page]")?.textContent, refresh: !!d.querySelector("[data-spot-refresh]"), bars: d.querySelectorAll(".st-rows, .st-bars, .st-now, .st-avy").length, h: Math.round(d.getBoundingClientRect().height) }));
-  ok(cardInfo.open && JSON.stringify(cardInfo.facts) === JSON.stringify(["New snow 24h", "Snow next 3 days", "Temp now", "Wind now", "Best window"]) && cardInfo.more === "More detail" && cardInfo.refresh && cardInfo.bars === 0 && cardInfo.h < 600,
-    `${cs} an open Best card shows only the 5 facts, More detail and Refresh (${JSON.stringify(cardInfo)})`);
+  const cardInfo = await first.evaluate((d) => ({ open: d.open, facts: [...d.querySelectorAll(".st-fact .st-fk")].map((x) => x.textContent), more: d.querySelector("[data-spot-page]")?.textContent, refresh: !!d.querySelector("[data-spot-refresh]"), bars: d.querySelectorAll(".st-rows, .st-bars, .st-now, .st-avy").length, rates: d.querySelectorAll(".st-rates").length, out: d.querySelectorAll(".st-7d-c").length, h: Math.round(d.getBoundingClientRect().height) }));
+  ok(cardInfo.open && JSON.stringify(cardInfo.facts) === JSON.stringify(["New snow 24h", "Snow next 3 days", "Temp now", "Wind now", "Best window"]) && cardInfo.more === "More detail" && cardInfo.refresh && cardInfo.bars === 0 && cardInfo.rates === 1 && cardInfo.out === 7 && cardInfo.h < 900,
+    `${cs} an open Best card shows the ratings, the 5 facts, the 7-day outlook, More detail and Refresh (${JSON.stringify(cardInfo)})`);
   if (cs === "light") await p.screenshot({ path: `${SHOTS}/v9-best-open-${cs}.png` });
   // Back returns to Best at the same scroll with the same card open.
-  await first.evaluate((d) => scrollTo(0, d.getBoundingClientRect().top + scrollY - 200)); await p.waitForTimeout(300);
+  // The open card can be taller than the screen: scroll so More detail is on screen, or the click scrolls the page itself.
+  await first.evaluate((d) => scrollTo(0, Math.max(d.getBoundingClientRect().top + scrollY - 200, d.querySelector("[data-spot-page]").getBoundingClientRect().bottom + scrollY - 700))); await p.waitForTimeout(300);
   const firstId = await first.getAttribute("data-id");
   const y0 = await first.evaluate((d) => Math.round(d.getBoundingClientRect().top));
   await first.locator("[data-spot-page]").click(); await p.waitForTimeout(2500);

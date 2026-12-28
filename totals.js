@@ -6,10 +6,11 @@
 // Snow level is an estimate: Open-Meteo has no snow level variable, so it is the freezing level minus 1,000 ft.
 const MODELS = [["ecmwf_ifs", "ECMWF"], ["gfs_seamless", "GFS"], ["icon_seamless", "ICON"], ["gem_seamless", "GEM"]];
 import { ROAD_FACTOR, MAX_DRIVE_MI } from "./rank.js";
-import { defaultHalf, CHIPS, SPRITE, icon, targetDay, dayLabel, wxDays, rankBy, rowParts, weatherScore, weatherTag } from "./best.js";
+import { defaultHalf, CHIPS, SPRITE, icon, targetDay, dayLabel, wxDays, rankBy, rowParts, weatherScore, weatherTag, conditions } from "./best.js";
 import { placeBands, reach, bandUrl, PRESSURE_VARS } from "./bands.js";
 import { wxKey } from "./wxstatic.js";
 import { CAMS, DANGER, auxUrl, nowFacts, nwsText, avalanche, plainSummary } from "./extras.js";
+import { DANGER_PENALTY } from "./rank.js";
 const OM = "https://api.open-meteo.com/v1/forecast";
 const GEO = "https://geocoding-api.open-meteo.com/v1/search";
 const AWDB = "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1";
@@ -107,11 +108,15 @@ export function summarize(d, nowMs = Date.now()) {
   for (let i = 0; i < t.length; i++) { const k = dayOf(i); if (today && k >= today) { if (!fwd.has(k)) fwd.set(k, []); fwd.get(k).push(i); } }
   const next = [...fwd].slice(0, 10).map(([k, idx]) => {
     const per = snow.map((s) => windowSum(idx.map((i) => s[i]), 0, idx.length));
-    return { day: k, range: spread(per), per };
+    const tp = idx.map((i) => meanAt(temp, i)).filter(fin);   // model-mean temperature, the whole local day
+    return { day: k, range: spread(per), per, hi: tp.length ? Math.max(...tp) : null, lo: tp.length ? Math.min(...tp) : null };
   });
+  // The last 24 hours before the current hour (the file carries 3 past days), model by model.
+  const back = Math.min(24, i0);
+  const p24 = { range: back ? spread(snow.map((s) => windowSum(s, i0 - back, back))) : null };
   return {
-    next,
-    h24: win(24), d3: win(72), d5: win(120), d10: win(240),
+    next, p24,
+    h24: win(24), d3: win(72), d5: win(120), w7: win(168), d10: win(240),
     snowLevel: frz24.length ? Math.max(0, Math.min(...frz24) - SNOW_LEVEL_DROP_FT) : null,
     frzNow: meanAt(frz, i0), days,
   };
@@ -268,6 +273,97 @@ export function bestWindow(days) {
   return { when: `${dn} ${top.hf.toUpperCase()}`, what: weatherTag(top.w)?.[1] || "" };
 }
 
+// Weekly snow total (plan item (e), Scott 2026-12-27; our own, since OpenSnow's API is for commercial partners only):
+// the 4-model mean of the next 168 hours from now, the lowest to highest model, and the model-mean snow per local day
+// for today and the next 6 days (today is the whole calendar day). No added Open-Meteo calls: summarize() data.
+export function weekSnow(s) {
+  const r = s?.w7?.range;
+  if (!r) return null;
+  const days = (s.next || []).slice(0, 7).map((x, i) => ({ day: x.day, i, snow: x.range?.mid ?? null }));
+  return { total: whole(r.mid), lo: whole(r.lo), hi: whole(r.hi), days };
+}
+// 7-day outlook (plan item (d)): per local day, model-mean snow, high and low, and the clearer half (AM or PM) with
+// its weather tag where the aux forecast covers that day (4 days today; later days show "–").
+export function outlook(s, wxd) {
+  return (s?.next || []).slice(0, 7).map((x, i) => {
+    const w = (wxd || []).find((d) => d.day === x.day);
+    let half = null;
+    if (w) { const a = weatherScore(w.am), p = weatherScore(w.pm); if (fin(a) || fin(p)) half = !fin(p) || (fin(a) && a >= p) ? "am" : "pm"; }
+    const tag = half ? weatherTag(w[half]) : null;
+    return { day: x.day, i, snow: x.range?.mid ?? null, hi: whole(x.hi), lo: whole(x.lo), half, sky: tag ? tag[0] : null, skyText: tag ? tag[1] : null };
+  });
+}
+const dayAbbr = (ymd, i) => (i === 0 ? "Today" : new Date(`${ymd}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" }));
+function weekRow(s) {
+  const w = weekSnow(s);
+  if (!w) return "";
+  const max = Math.max(1, ...w.days.map((d) => d.snow).filter(fin));
+  const label = `Next 7 days ${w.total ?? 0} inches, ${w.lo} to ${w.hi} across models. By day: ${w.days.map((d) => `${dayAbbr(d.day, d.i)} ${half(d.snow) || "0"}`).join(", ")}`;
+  return `<div class="st-week" role="img" aria-label="${esc(label)}"><div class="st-wk-t"><span class="st-wk-k">Next 7 days</span><b class="st-wk-v">${w.total ?? 0}″</b>${w.lo !== w.hi ? `<span class="st-wk-r">${w.lo}–${w.hi}″</span>` : ""}</div>
+    <div class="st-wk-bars" aria-hidden="true">${w.days.map((d) => `<span class="st-wk-c"><span class="st-wk-b" style="height:${fin(d.snow) && d.snow >= 0.05 ? Math.max(3, Math.round((d.snow / max) * 30)) : 1}px"></span><span class="st-wk-d">${d.i === 0 ? "Tod" : dayAbbr(d.day, d.i).slice(0, 2)}</span></span>`).join("")}</div></div>`;
+}
+function outlookBlock(s, wxd) {
+  const o = outlook(s, wxd);
+  if (!o.length) return "";
+  return `<div class="st-7d"><p class="st-sec">Next 7 days</p><div class="st-7d-g">${o.map((d) => `<div class="st-7d-c">
+    <b class="st-7d-d">${esc(dayAbbr(d.day, d.i))}</b>${d.sky ? `<span title="${esc(d.skyText)}">${icon(d.sky)}<span class="sr">${esc(d.skyText)}</span></span>` : '<span class="st-7d-na" title="Sky forecast covers 4 days">–</span>'}
+    <b class="st-7d-s">${half(d.snow) || "0"}″</b><span class="st-7d-t">${d.hi ?? "–"}°</span><span class="st-7d-t lo">${d.lo ?? "–"}°</span><span class="st-7d-h">${d.half ? d.half.toUpperCase() : "–"}</span></div>`).join("")}</div>
+    <p class="st-7d-n">Snow is the 4-model mean for each whole day; highs and lows at mid mountain; AM or PM is the clearer half.</p></div>`;
+}
+
+// Ratings out of 5 (Scott, 2026-12-27: one Overall on the closed card, all three on the open card). The same scores as
+// the Best tab (best.js rankBy()) for the ranked day: snow in inches, weatherScore() and conditions() on 0 to 100.
+// Backcountry spots lose points for avalanche danger, as on Best.
+const BC = new Set();   // backcountry place ids, filled by mountTotals()
+const to5 = (x) => (fin(x) ? Math.max(1, Math.min(5, Math.ceil(x / 20))) : null);
+export function ratings(st, elev, day = 0, opts = {}) {
+  const s = st?.sum;
+  if (!s) return null;
+  const amt = (day === 0 ? s.h24?.range?.mid : s.next[day]?.range?.mid) ?? null;
+  const w = (st.wxd || []).find((x) => x.day === s.next[day]?.day)?.[opts.half || defaultHalf(day)] || null;
+  const ws = weatherScore(w), cond = conditions(s, elev, day), lvl = st.avy?.level;
+  const pen = opts.backcountry ? (fin(lvl) && lvl > 0 ? DANGER_PENALTY[lvl] ?? 99 : 4) : 0;
+  const snowIn = fin(amt) ? amt + 0.25 * (s.d5.range?.mid || 0) - pen : null;
+  const snow = fin(snowIn) ? (snowIn < 0.5 ? 1 : snowIn < 3 ? 2 : snowIn < 6 ? 3 : snowIn < 10 ? 4 : 5) : null;
+  const overall = fin(amt) && fin(ws) ? to5((Math.min(amt, 12) / 12) * 100 / 3 + ws / 3 + cond.score / 3 - pen * 4) : null;
+  return { day, snow, weather: to5(fin(ws) ? ws - pen * 4 : null), cond: to5(cond.score - pen * 4), condLabel: cond.label, overall };
+}
+// Alerts on the closed card (Scott, 2026-12-27), from data already loaded: the forecast and current conditions in the
+// spot's file, and the avalanche rating the card already fetches. At most 3, most important first.
+export function alerts(st) {
+  const s = st?.sum, out = [];
+  if (!s) return out;
+  const p = s.p24?.range?.mid, n = s.h24?.range?.mid, d3 = s.d3?.range?.mid, a = st.avy;
+  if (fin(a?.level) && a.level >= 3 && !a.offSeason) out.push(["avy", `Avalanche danger ${DANGER[a.level]} (${a.level})`]);
+  if (fin(p) && p >= 6) out.push(["pow", `Powder alert: ${whole(p)}″ in the last 24 h`]);
+  else if (fin(n) && n >= 6) out.push(["pow", `Powder alert: ${whole(n)}″ in the next 24 h`]);
+  if (fin(d3) && d3 >= 18) out.push(["storm", `Big storm: ${whole(d3)}″ in 3 days`]);
+  if (fin(n) && n >= 0.5 && quality(s, st.elev)?.[0] === "rain") out.push(["rain", "Rain at mid mountain in the next 24 h"]);
+  if (fin(st.now?.gust) && st.now.gust >= 45) out.push(["wind", `High wind: gusts ${st.now.gust} mph now`]);
+  return out.slice(0, 3);
+}
+// "as of 9:15 AM" from Open-Meteo's current time, which is local to the spot; the weekday is added when it is not today.
+export function asOf(time, today) {
+  if (!time) return "";
+  const [d, hm] = time.split("T"), [h, m] = hm.split(":").map(Number);
+  const t = `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+  return d === today || !today ? `as of ${t}` : `as of ${new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" })} ${t}`;
+}
+function cardStack(spot, st) {
+  const s = st.sum, n = st.now, today = s.next[0]?.day;
+  const sky = n?.sky ? esc(n.sky) : "";
+  const now = n ? `<p class="st-cnow"><b>Now</b>${sky ? `<span>${sky}</span>` : ""}${fin(n.temp) ? `<span>${n.temp}°F</span>` : ""}${fin(n.wind) ? `<span>${n.dir ? `${esc(n.dir)} ` : ""}${n.wind}${fin(n.gust) ? ` G${n.gust}` : ""} mph</span>` : ""}<small class="st-asof">${esc(asOf(n.time, today))}</small></p>`
+    : n === null ? '<p class="st-cnow muted">Current conditions unavailable</p>' : "";
+  const q = quality(s, spot.elev_ft);
+  const past = `<p class="st-past"><span><b>Last 24 h</b> ${half(s.p24?.range?.mid) || "0"}″</span><span class="st-dim">next 24 h ${half(s.h24.range?.mid) || "0"}″</span>${q ? `<span class="st-q q-${q[0]}" title="Estimate from the next 24 h snow and snow level">${q[1]}</span>` : ""}</p>`;
+  const al = alerts({ ...st, elev: spot.elev_ft });
+  const alertRow = al.length ? `<div class="st-alerts">${al.map(([k, t]) => `<span class="st-alert al-${k}" role="note">${esc(t)}</span>`).join("")}</div>` : "";
+  const o = outlook(s, st.wxd)[1];
+  const tm = o ? `<p class="st-tmrw"><b>Tomorrow</b><span>${half(o.snow) || "0"}″</span><span>${o.hi ?? "–"}°/${o.lo ?? "–"}°</span>${o.half ? `<span class="st-dim">${o.half.toUpperCase()} clearer${o.skyText ? `, ${esc(o.skyText.toLowerCase())}` : ""}</span>` : ""}</p>` : "";
+  return `<div class="st-brief st-stack">${now}${past}${alertRow}${tm}${weekRow(s)}</div>`;
+}
+const ratingText = (r, k) => (fin(r?.[k]) ? `${r[k]}/5` : "–");
+
 // Spots: { id, name, sub, lat, lon, elev_ft, snotel? }
 function fromPlace(p) {
   const pt = p.points.find((x) => x.role === "Mid") || p.points[0];
@@ -340,14 +436,17 @@ function card(spot, st, fav, open, extra = null, refresh = null) {
   const star = fav === null ? "" : `<button type="button" class="st-x${fav ? " on" : ""}" data-${fav ? "unfav" : "fav"}="${esc(spot.id)}" aria-pressed="${fav}" aria-label="${fav ? "Remove" : "Save"} ${esc(spot.name)} ${fav ? "from" : "to"} favorites">${fav ? "★" : "☆"}</button>`;
   const ok = st?.state === "ok";
   const q = ok ? quality(st.sum, spot.elev_ft) : null;
-  const brief = ok ? `<span class="st-brief">${q ? `<span class="st-q q-${q[0]}" title="Estimate from the next 24 h snow and snow level">${q[1]}</span>` : ""}<span>24h ${half(st.sum.h24.range?.mid) || "0"}″ · 3 day ${whole(st.sum.d3.range?.mid) ?? "–"}″</span></span>` : "";
+  // Closed card, top to bottom (Scott, 2026-12-27): current conditions, the last 24 h of snow, alerts, tomorrow, the week.
+  const brief = ok ? cardStack(spot, st) : "";
+  const rt = ok ? ratings(st, spot.elev_ft, targetDay(), { backcountry: BC.has(spot.id) }) : null;
+  const ovr = fin(rt?.overall) ? ` · <span class="st-ovr" title="Overall rating for ${dayLabel(rt.day).toLowerCase()}: snow, weather and conditions; model estimate">Overall ${rt.overall}/5</span>` : "";
   const rank = extra ? `<span class="brk">${extra.rank}</span>` : "";
   const age = st?.at ? `<p class="st-age">${updSpan(st, "st-upd")}</p>` : "";
   // Best rows (Scott, 2026-12-25): rank, name, snow, star and chevron on the top row; the tags and the Updated line get
   // their own full-width row under it, so neither the name nor a tag is squeezed into a narrow column at 390 px.
   const head = extra
-    ? `<summary class="st-head st-head-r">${rank}<div class="st-hmain"><h3 class="st-name">${esc(extra.name || spot.name)}</h3><p class="st-sub">${esc(extra.sub || spot.sub)}</p></div>${extra.big}<span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span><div class="st-hrow2">${extra.tags}${age}</div></summary>`
-    : `<summary class="st-head"><div class="st-hmain"><h3 class="st-name">${esc(spot.name)}</h3><p class="st-sub">${esc(spot.sub)}</p>${brief}${age}</div><span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span></summary>`;
+    ? `<summary class="st-head st-head-r">${rank}<div class="st-hmain"><h3 class="st-name">${esc(extra.name || spot.name)}</h3><p class="st-sub">${esc(extra.sub || spot.sub)}${ovr}</p></div>${extra.big}<span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span><div class="st-hrow2">${extra.tags}${brief}${age}</div></summary>`
+    : `<summary class="st-head"><div class="st-hmain"><h3 class="st-name">${esc(spot.name)}</h3><p class="st-sub">${esc(spot.sub)}${ovr}</p>${brief}${age}</div><span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span></summary>`;
   const rbtn = `<button type="button" class="st-link-btn st-refresh" data-spot-refresh="${esc(spot.id)}"${refresh?.busy ? " disabled" : ""}>${refresh?.busy ? "Refreshing…" : "Refresh"}</button>`;
   const more = `<div class="st-open"><a class="st-more-btn" href="${spotHash(spot.id)}" data-spot-page="${esc(spot.id)}">More detail</a>${rbtn}</div>${refresh?.msg ? `<p class="sp-msg" role="status">${esc(refresh.msg)}</p>` : ""}`;
   const wrap = (body, foot = more) => `<details class="card st-card" data-id="${esc(spot.id)}"${open ? " open" : ""}>${head}${body}${foot}</details>`;
@@ -361,13 +460,15 @@ function cardFacts(spot, st) {
   const cell = (k, v, sub = "") => `<div class="st-fact"><span class="st-fk">${k}</span><b class="st-fv">${v}</b>${sub ? `<span class="st-fs">${sub}</span>` : ""}</div>`;
   const rng = (w) => (w.range && whole(w.range.lo) !== whole(w.range.hi) ? `${whole(w.range.lo)}–${whole(w.range.hi)}″ across models` : "");
   const wind = n === undefined ? "…" : n && fin(n.wind) ? `${n.dir ? `${esc(n.dir)} ` : ""}${n.wind}${fin(n.gust) ? `<small> G${n.gust}</small>` : ""} mph` : "–";
-  return `<div class="st-facts">
+  const r = ratings(st, spot.elev_ft, targetDay(), { backcountry: BC.has(spot.id) });
+  const rate = r ? `<p class="st-rates"><span class="st-rk">${dayLabel(r.day)}, out of 5</span><span><b>Snow</b> ${ratingText(r, "snow")}</span><span><b>Weather</b> ${ratingText(r, "weather")}</span><span><b>Conditions</b> ${ratingText(r, "cond")}</span><span><b>Overall</b> ${ratingText(r, "overall")}</span></p>` : "";
+  return `${rate}<div class="st-facts">
     ${cell("New snow 24h", `${half(s.h24.range?.mid) || "0"}″`, rng(s.h24))}
     ${cell("Snow next 3 days", `${whole(s.d3.range?.mid) ?? "–"}″`, rng(s.d3))}
     ${cell("Temp now", n === undefined ? "…" : n && fin(n.temp) ? `${n.temp}°F` : "–", "mid mountain")}
     ${cell("Wind now", wind)}
     ${cell("Best window", bw ? esc(bw.when) : "–", bw ? esc(bw.what) : "next 3 days")}
-  </div>`;
+  </div>${outlookBlock(s, st.wxd)}`;
 }
 // The deep blocks that used to sit on the card, now on the spot page: daily bars, model totals, snow level and depth,
 // and the last 3 days with snow and freezing levels.
@@ -566,6 +667,7 @@ function bestBlock(b, chip, day, half, range, renderCard) {
 
 export function mountTotals(root, places) {
   const bcSpots = places.filter((p) => p.mode === "backcountry").map(fromPlace);
+  for (const p of places) if (p.mode === "backcountry") BC.add(p.id);
   for (const p of places) if (p.mode === "resort" || p.mode === "backcountry") { const b = placeBands(p); if (b) BANDS.set(p.id, b.map((x) => ({ ...x, reach: reach(p, x) }))); }
   const best = { pos: null, msg: "", bc: null, layer: null, list: null };
   json(`summaries.json?t=${Math.floor(Date.now() / 600000)}`).then((d) => { for (const [k, v] of Object.entries(d?.spots || {})) SAVED.set(k, { ...v, at: d.at }); draw(); }).catch(() => {});

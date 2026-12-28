@@ -1203,3 +1203,40 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .sp-bvals b { font-size: 15px; }
 .st-src .st-upd { font-size: inherit; }
 .st-head-r .st-name { font-size: 18px; line-height: 1.2; }
+
+/* Weekly snow total on every card and the 7-day outlook on the open card (Scott, 2026-12-27; plan items (e) and (d)). */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.st-week { display: flex; align-items: flex-end; gap: 12px; margin-top: 6px; }
+.st-wk-t { display: grid; grid-template-columns: auto auto; column-gap: 5px; align-items: baseline; }
+.st-wk-k { grid-column: 1 / -1; font-size: 11px; color: var(--muted); }
+.st-wk-v { font-size: 20px; line-height: 1.1; }
+.st-wk-r { font-size: 12px; color: var(--muted); }
+.st-wk-bars { display: flex; gap: 4px; align-items: flex-end; }
+.st-wk-c { display: grid; justify-items: center; gap: 2px; }
+.st-wk-b { width: 14px; background: var(--accent); border-radius: 3px 3px 1px 1px; }
+.st-wk-d { font-size: 10px; color: var(--muted); }
+.st-7d { margin: 4px 0 12px; }
+.st-7d .st-sec { margin: 0 0 6px; }
+.st-7d-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; font-size: 11px; }
+.st-7d-c { display: grid; justify-items: center; gap: 2px; padding: 6px 1px; border-radius: 8px; background: var(--surface-2); min-width: 0; }
+.st-7d-c .bi { width: 16px; height: 16px; }
+.st-7d-s { font-size: 14px; }
+.st-7d-t.lo, .st-7d-h, .st-7d-na { color: var(--muted); }
+.st-7d-h { font-size: 10px; }
+.st-7d-n { font-size: 11px; color: var(--muted); margin: 4px 0 0; }
+
+/* Closed card stack (2026-12-27): now, last 24 h, alerts, tomorrow, week. */
+.st-stack { display: grid; gap: 3px; margin-top: 4px; font-size: 13px; }
+.st-stack p { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.st-stack b { font-weight: 600; }
+.st-asof, .st-dim { color: var(--muted, #6b7280); font-size: 12px; }
+.st-alerts { display: flex; flex-wrap: wrap; gap: 4px; }
+.st-alert { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: #eef2ff; color: #3730a3; }
+.al-pow { background: #e0f2fe; color: #075985; }
+.al-storm { background: #ede9fe; color: #5b21b6; }
+.al-avy { background: #fee2e2; color: #991b1b; }
+.al-rain, .al-wind { background: #fef3c7; color: #92400e; }
+.st-ovr { font-weight: 600; color: var(--fg, #111827); white-space: nowrap; }
+.st-rates { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0; font-size: 13px; }
+.st-rk { width: 100%; color: var(--muted, #6b7280); font-size: 12px; }
+.st-brief.st-stack { display: grid; color: var(--fg, inherit); }
