@@ -1281,7 +1281,7 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .st-cnow .st-asof { width: 100%; }
 .st-past { font-size: 15px; }
 .st-wk-b { background: var(--bar); border-radius: 7px 7px 3px 3px; }
-.st-rates span:not(.st-rk) { background: var(--surface-2); border-radius: 14px; padding: 4px 10px; }
+.st-rates > span:not(.st-rk) { background: var(--surface-2); border-radius: 14px; padding: 4px 10px; }
 .st-7d-c { border-radius: 16px; }
 .sp-chart, .sp-models { border-radius: 16px; }
 /* Best rows: the rounded face is wider; keep the name column at 60% or more of the card (ski-v3). */
@@ -1298,14 +1298,16 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .st-ovl { display: block; margin-top: 2px; }
 .st-ovw { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Tap-to-explain tips (tips.js, Scott 2026-12-28): a dotted underline marks a trigger; one popover at a time. */
-.has-tip { cursor: help; text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+/* Tap-to-explain tips (tips.js, Scott 2026-12-28): a small circled "i" after each label marks a tip; one popover at a time.
+   The icon's 44 px tap area is a hit test in tips.js, so it adds no size and moves nothing. */
+.has-tip { cursor: help; }
 .has-tip:focus-visible { outline: 2px solid var(--accent, #2a6df4); outline-offset: 2px; border-radius: 6px; }
-.has-tip[aria-expanded="true"] { text-decoration-style: solid; }
+.has-tip .tip-i { position: relative; display: inline-block; padding: 0; background: none; border-radius: 0; width: 14px; height: 14px; margin-left: 4px; vertical-align: -2px; line-height: 0;
+  color: currentColor; opacity: .55; flex: none; }
+.has-tip .tip-i svg { display: block; width: 14px; height: 14px; }
+.has-tip[aria-expanded="true"] .tip-i { opacity: 1; }
+.has-tip .tip-g { display: inline; white-space: nowrap; padding: 0; background: none; }
 .ww-tip { position: fixed; z-index: 1000; box-sizing: border-box; max-width: 300px; padding: 10px 12px; border-radius: 14px;
   background: #23303B; color: #FFFDF7; font: 14px/1.4 var(--body, system-ui); box-shadow: 0 6px 24px rgba(0, 0, 0, .22); pointer-events: auto; }
 .ww-tip[hidden] { display: none; }
-/* A rating box is one trigger, but only its label carries the underline, so the reason under it stays clean. */
-.st-rate.has-tip { text-decoration: none; }
-.st-rate.has-tip > b { text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
-.st-rate.has-tip[aria-expanded="true"] > b { text-decoration-style: solid; }
+.st-sep { color: var(--muted); }

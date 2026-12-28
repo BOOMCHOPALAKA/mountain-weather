@@ -123,6 +123,6 @@ export function rowParts(c, day, i, half = "am") {
     name: c.kind === "backcountry" ? `${c.name} backcountry` : c.name,
     sub: `${c.kind === "backcountry" ? "Avalanche zone" : "Resort"} · about ${Math.round(c.driveMi)} mi`,
     tags: `<span class="btags">${tags.join("")}${avy}</span>`,
-    big: `<span class="bbig t${tierOf(c.amt)}" data-tip="bigsnow">${amtText(c.amt)}″<small>${swhen}</small></span>`,
+    big: `<span class="bbig t${tierOf(c.amt)}">${amtText(c.amt)}″<small>${swhen}</small></span>`,
   };
 }

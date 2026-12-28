@@ -23,8 +23,8 @@ const ALERTS = ["pow", "storm", "rain", "wind"];   // not in the fixtures today:
 const OPEN = [[".st-rates > .st-rate:nth-child(2)", "snow"], [".st-rates > .st-rate:nth-child(3)", "weather"], [".st-rates > .st-rate:nth-child(4)", "cond"], [".st-rates > .st-rate:nth-child(5)", "overall"],
   [".st-7d .st-sec", "outlook"], [".st-fact:nth-child(1) .st-fk", "new24"], [".st-fact:nth-child(2) .st-fk", "snow3"], [".st-fact:nth-child(3) .st-fk", "tempnow"],
   [".st-fact:nth-child(4) .st-fk", "windnow"], [".st-fact:nth-child(5) .st-fk", "window"]];
-const BEST = [[".bbig", "bigsnow"], [".bt[class*='q-']", "condtag"], [".bt[class*='sky-']", "skytag"], [".st-ovr", "overall"]];
-const SPOT = [[".sp-bands > .st-sec", "bands"], [".sp-bd", "avy"], [".st-band b", "avy"], [".sp-bvals > span:nth-child(4) > small:first-child", "freeair"], [".st-past-h", "last3"], [".sp-age", "updated"]];
+const BEST = [[".bt[class*='q-']", "condtag"], [".bt[class*='sky-']", "skytag"], [".st-ovr", "overall"]];
+const SPOT = [[".sp-bands > .st-sec > span", "bands"], [".sp-bd", "avy"], [".st-band b", "avy"], [".sp-bvals > span:nth-child(4) > small:first-child", "freeair"], [".st-past-h", "last3"], [".sp-age", "updated"]];
 const KEYS = [...new Set([...CLOSED, ...OPEN, ...BEST, ...SPOT].map(([, k]) => k).concat(ALERTS))].filter((k) => k !== "avy");
 
 // 1. The dictionary: one entry per audited key, one or two plain sentences, no dashes.
@@ -32,6 +32,14 @@ const sentences = (s) => (s.match(/[.!?](?=\s|$)/g) || []).length;
 const plain = (s) => !/[—–]| - /.test(s);
 for (const k of KEYS) { const s = text(k); ok(s && sentences(s) >= 1 && sentences(s) <= 2 && plain(s), `tips.js has a 1-2 sentence tip for "${k}" (${s ? sentences(s) + " sentences" : "missing"})`); }
 for (const l of [0, 1, 2, 3, 4, 5]) { const s = text("avy", l); ok(s && sentences(s) <= 2 && plain(s), `tips.js has avalanche danger copy for level ${l}`); }
+// Safety copy: each level quotes the scale's Travel Advice word for word (avalanche.org's North American Public Avalanche
+// Danger Scale graphic, checked 2026-12-28) and adds nothing of its own.
+const SCALE = { 1: "Low (1): Generally safe avalanche conditions. Watch for unstable snow on isolated terrain features.",
+  2: "Moderate (2): Heightened avalanche conditions on specific terrain features. Evaluate snow and terrain carefully; identify features of concern.",
+  3: "Considerable (3): Dangerous avalanche conditions. Careful snowpack evaluation, cautious route-finding, and conservative decision-making essential.",
+  4: "High (4): Very dangerous avalanche conditions. Travel in avalanche terrain not recommended.",
+  5: "Extreme (5): Extraordinarily dangerous avalanche conditions. Avoid all avalanche terrain." };
+for (const l of [1, 2, 3, 4, 5]) ok(text("avy", l) === SCALE[l], `level ${l} tip is the scale's travel advice word for word`);
 
 const { chromium } = await import(process.env.PW || "playwright");
 const BASE = process.env.BASE || "http://127.0.0.1:8797/";

@@ -6,15 +6,18 @@
 // at a time, Esc closes it and returns focus, Enter or Space opens it from the keyboard. A tap on a trigger inside a card
 // head never opens or closes the card. The popover stays inside the viewport at 390 px.
 
-// Avalanche travel advice, North American Public Avalanche Danger Scale, from avalanche.org's page for each level
-// (checked 2026-12-28): https://avalanche.org/avalanche-encyclopedia/human/resources/north-american-public-avalanche-danger-scale/
+// Avalanche danger tips quote the Travel Advice column of the North American Public Avalanche Danger Scale word for word
+// (safety copy: no wording of our own). Source, checked 2026-12-28: avalanche.org's scale graphic,
+// https://avalanche.org/wp-content/uploads/2022/11/North-American-Public-Avalanche-Danger-Scale.png
+// (on https://avalanche.org/avalanche-encyclopedia/danger-scale/), matching Parks Canada's text copy of the scale.
+// Level 0 is the app's own line for a missing rating, not scale text.
 export const DANGER_TIP = {
-  0: "No avalanche danger rating is published here for this day. Read the avalanche center's full forecast before going into avalanche terrain.",
-  1: "Low (1) on the North American avalanche danger scale. Low is not zero: watch for signs of unstable snow and stay careful around terrain traps.",
-  2: "Moderate (2) on the North American avalanche danger scale. Avalanche conditions are heightened on specific terrain features, so read the full forecast.",
-  3: "Considerable (3) on the North American avalanche danger scale. Human-triggered avalanches are likely and many slopes should be avoided.",
-  4: "High (4) on the North American avalanche danger scale. Avalanche terrain should be avoided; keep to very mellow slopes or dense trees with nothing steep above.",
-  5: "Extreme (5) on the North American avalanche danger scale. All avalanche terrain should be avoided.",
+  0: "No avalanche danger rating is published here for this day.",
+  1: "Low (1): Generally safe avalanche conditions. Watch for unstable snow on isolated terrain features.",
+  2: "Moderate (2): Heightened avalanche conditions on specific terrain features. Evaluate snow and terrain carefully; identify features of concern.",
+  3: "Considerable (3): Dangerous avalanche conditions. Careful snowpack evaluation, cautious route-finding, and conservative decision-making essential.",
+  4: "High (4): Very dangerous avalanche conditions. Travel in avalanche terrain not recommended.",
+  5: "Extreme (5): Extraordinarily dangerous avalanche conditions. Avoid all avalanche terrain.",
 };
 const avy = (el) => DANGER_TIP[+(el?.dataset?.tipLevel) || 0] || DANGER_TIP[0];
 
@@ -47,7 +50,6 @@ export const TIPS = {
   windnow: "The forecast model's current wind at mid mountain: direction, speed and gusts (G), in mph.",
   window: "The clearest morning or afternoon in the next 3 days, scored on visibility, clear sky and light wind.",
   // Best
-  bigsnow: "New snow for the time shown, averaged across 4 models: the next 24 hours for today, the whole day for tomorrow.",
   condtag: "Estimated snow quality for the day shown, from new snow, the snow level and recent thaws. \"est.\" marks it as a model estimate.",
   skytag: "The visibility, cloud and wind forecast for the morning or afternoon shown.",
   // Spot page
@@ -64,12 +66,38 @@ export const tipText = (key, el) => {
 const TIP_ID = "ww-tip";
 let tip = null, cur = null, ptrX = null, memo = null, inited = false;
 
-// Make every [data-tip] in root a keyboard-reachable button. Idempotent; runs again after each redraw.
+// The info icon (Scott, 2026-12-28): every tip shows a small circled "i" right after its label, added here and nowhere
+// else, so no tip can ship without it. It sits inside the trigger, so tapping the icon or the label opens the tip. Its
+// 44 px tap area is a hit test in the click handler (nearIcon), so it moves no layout and never covers another trigger
+// or button: what is under the finger wins, and only a tap on plain card space within 22 px of an icon goes to it. The icon goes before the trigger's first
+// block child (a rating's reason line, Best's "Next 24h"), else at the end, and is glued to the word before it so it
+// never drops to a line of its own.
+const ICON = '<svg viewBox="0 0 16 16" width="14" height="14" focusable="false"><circle cx="8" cy="8" r="6.9" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="4.9" r="1" fill="currentColor"/><rect x="7.3" y="6.9" width="1.4" height="5" rx=".7" fill="currentColor"/></svg>';
+function addIcon(el) {
+  const i = document.createElement("span");
+  i.className = "tip-i"; i.setAttribute("aria-hidden", "true"); i.innerHTML = ICON;
+  const block = [...el.children].find((k) => /^(block|flex|grid|list-item|table)$/.test(getComputedStyle(k).display));
+  el.insertBefore(i, block || null);
+  // Glue: the last word of the text right before the icon goes into a no-wrap span with it.
+  const prev = i.previousSibling, m = prev?.nodeType === 3 && /\S+\s*$/.exec(prev.data);
+  if (!m) return;
+  const g = document.createElement("span");
+  g.className = "tip-g";
+  const word = prev.data.slice(0, m.index).trim() ? prev.splitText(m.index) : prev;
+  el.insertBefore(g, word);
+  word.data = word.data.trimEnd();
+  g.append(word, i);
+}
+// Make every [data-tip] in root a keyboard-reachable button with its icon. Idempotent; runs again after each redraw,
+// and puts the icon back when something rewrites a trigger's text (the Updated ticker does).
 export function decorate(root) {
-  for (const el of root.querySelectorAll("[data-tip]:not(.has-tip)")) {
-    el.classList.add("has-tip");
-    if (el.tagName !== "BUTTON") { el.setAttribute("role", "button"); el.tabIndex = 0; }
-    el.setAttribute("aria-expanded", "false");
+  for (const el of root.querySelectorAll("[data-tip]")) {
+    if (!el.classList.contains("has-tip")) {
+      el.classList.add("has-tip");
+      if (el.tagName !== "BUTTON") { el.setAttribute("role", "button"); el.tabIndex = 0; }
+      el.setAttribute("aria-expanded", "false");
+    }
+    if (!el.querySelector(".tip-i")) addIcon(el);
   }
 }
 function place() {
@@ -106,6 +134,19 @@ function openTip(el, clientX) {
   place();
 }
 const trigger = (t) => t?.closest?.("[data-tip]");
+const HIT = 22;   // half of the 44 px tap area around each icon
+const INTERACTIVE = "a, button, input, select, textarea, [role=button], [role=tab], .ww-tip";
+function nearIcon(x, y, target) {
+  if (!Number.isFinite(x) || target?.closest?.(INTERACTIVE)) return null;
+  let best = null, bd = Infinity;
+  for (const i of document.querySelectorAll(".tip-i")) {
+    const r = i.getBoundingClientRect();
+    if (!r.width) continue;
+    const dx = Math.abs(x - (r.left + r.width / 2)), dy = Math.abs(y - (r.top + r.height / 2));
+    if (dx <= HIT && dy <= HIT && dx + dy < bd) { bd = dx + dy; best = i; }
+  }
+  return best ? trigger(best) : null;
+}
 
 export function initTips(root) {
   decorate(root);
@@ -126,10 +167,10 @@ export function initTips(root) {
   document.body.append(tip);
   // Capture phase, so a trigger inside a card's <summary> never toggles the card and no other handler sees the tap.
   document.addEventListener("click", (e) => {
-    const el = trigger(e.target);
+    const el = trigger(e.target) || (e.detail ? nearIcon(e.clientX, e.clientY, e.target) : null);
     if (el) {
       e.preventDefault(); e.stopPropagation();
-      if (el === cur) closeTip(); else openTip(el, e.detail === 0 ? NaN : e.clientX);
+      if (el === cur) closeTip(); else openTip(el, e.detail === 0 || !el.contains(e.target) ? NaN : e.clientX);
       return;
     }
     if (cur && !tip.contains(e.target)) closeTip();

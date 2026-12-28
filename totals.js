@@ -386,7 +386,7 @@ function cardStack(spot, st) {
   const now = n ? `<p class="st-cnow"><b data-tip="now">Right now</b>${sky ? `<span>${sky}</span>` : ""}${fin(n.temp) ? `<span>${n.temp}°F</span>` : ""}${fin(n.wind) ? `<span>${n.dir ? `${esc(n.dir)} ` : ""}${n.wind}${fin(n.gust) ? ` G${n.gust}` : ""} mph</span>` : ""}<small class="st-asof" data-tip="asof">${esc(asOf(n.time, today))}</small></p>`
     : n === null ? '<p class="st-cnow muted">Current conditions unavailable</p>' : "";
   const q = quality(s, spot.elev_ft);
-  const past = `<p class="st-past"><span><b data-tip="past24">Last 24 hrs</b> ${half(s.p24?.range?.mid) || "0"}″</span><span class="st-dim" data-tip="next24">· next 24 hrs ${half(s.h24.range?.mid) || "0"}″</span>${q ? `<span class="st-q q-${q[0]}" data-tip="quality">${q[1]}</span>` : ""}</p>`;
+  const past = `<p class="st-past"><span><b data-tip="past24">Last 24 hrs</b> ${half(s.p24?.range?.mid) || "0"}″ <span class="st-sep">·</span> </span><span class="st-dim" data-tip="next24">next 24 hrs ${half(s.h24.range?.mid) || "0"}″</span>${q ? `<span class="st-q q-${q[0]}" data-tip="quality">${q[1]}</span>` : ""}</p>`;
   const al = alerts({ ...st, elev: spot.elev_ft });
   const alertRow = al.length ? `<div class="st-alerts">${al.map(([k, t, sh]) => `<span class="st-alert al-${k}" data-tip="${k}"${k === "avy" ? ` data-tip-level="${st.avy.level}"` : ""}${t.length > ALERT_MAX ? ` aria-label="${esc(t)}"` : ""}>${esc(t.length > ALERT_MAX ? sh : t)}</span>`).join("")}</div>` : "";
   const o = outlook(s, st.wxd)[1];
@@ -531,7 +531,7 @@ function bandsBlock(spot, st) {
   if (!cfg) return "";
   const rows = st.bands === undefined ? undefined : st.bands?.none ? null : bandRows(st.bands, st.aux);
   const nwac = cfg[0].source === "nwac";
-  const head = `<p class="st-sec" data-tip="bands">By elevation <small>${nwac ? `NWAC's bands for ${esc(st.avy?.zone || "this zone")}` : "this area's base, mid and top"}</small></p>`;
+  const head = `<p class="st-sec"><span data-tip="bands">By elevation</span> <small>${nwac ? `NWAC's bands for ${esc(st.avy?.zone || "this zone")}` : "this area's base, mid and top"}</small></p>`;
   if (rows === undefined) return `<div class="sp-bands">${head}<p class="muted">Loading…</p></div>`;
   if (st.bands?.none) return `<div class="sp-bands">${head}<p class="muted">Elevation bands arrive with the next hourly update. Tap Refresh to fetch them now.</p></div>`;
   if (!rows) return `<div class="sp-bands">${head}<p class="muted">Elevation bands unavailable right now.</p></div>`;
