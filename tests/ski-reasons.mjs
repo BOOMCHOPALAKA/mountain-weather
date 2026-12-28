@@ -4,7 +4,9 @@
 //   PW=/path/to/node_modules/playwright/index.mjs BASE=http://127.0.0.1:8797/ node tests/ski-reasons.mjs
 import { existsSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { reasons } from "../totals.js";
+import * as T from "../totals.js";
+// A namespace import, so the page checks still run (and fail) on code that has no reasons().
+const reasons = T.reasons || (() => ({ snow: "", weather: "", cond: "", overall: "" }));
 import { useOpenMeteo } from "./om-fixtures.mjs";
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log(`${c ? "PASS" : "FAIL"} ${m}`); c ? passes++ : fails++; };
