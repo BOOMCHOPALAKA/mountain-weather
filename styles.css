@@ -1240,3 +1240,50 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .st-rates { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0; font-size: 13px; }
 .st-rk { width: 100%; color: var(--muted, #6b7280); font-size: 12px; }
 .st-brief.st-stack { display: grid; color: var(--fg, inherit); }
+
+/* ---------- Friendly design (Scott picked it 2026-12-27, msg 8033) ----------
+   Rounded type, soft cards, pill badges, rounded bars. It works through the tokens first, so every page
+   (Nearby, Best, Favorites, the spot page, Hike) picks it up, then the card parts. Badges never wrap: a long
+   alert shows its short copy, with the full text in its label (totals.js alerts()). */
+:root {
+  --display: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, sans-serif;
+  --body: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, sans-serif;
+  --radius: 18px;
+  --surface: #FFFDF7;
+  --surface-2: #F0F6FC;
+  --line: #E4E0D5;
+  --bar: #7CC4F5;
+  --soft: #EAF6FF;
+  --ovr: #FFE8A3; --ovr-ink: #6B4A00;
+  --title: #1D3557;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --surface: #172129; --surface-2: #1F2C36; --line: #2C3A45; --bar: #4E9EE0; --soft: #1E3243; --ovr: #4A3C12; --ovr-ink: #FFE08A; --title: #E2E9ED; }
+}
+:root[data-theme="dark"] { --surface: #172129; --surface-2: #1F2C36; --line: #2C3A45; --bar: #4E9EE0; --soft: #1E3243; --ovr: #4A3C12; --ovr-ink: #FFE08A; --title: #E2E9ED; }
+
+.card, .brief-card { border-radius: 24px; }
+.st-card { border: 0; box-shadow: 0 6px 18px rgba(30, 60, 90, .10); }
+.st-name, .st-h, .brand { font-weight: 800; letter-spacing: -.01em; color: var(--title); }
+.brand { letter-spacing: .04em; }
+.seg, .seg2 { border-radius: 999px; }
+.seg button, .seg2 button { border-radius: 999px; }
+.btn-quiet, .st-search input { border-radius: 14px; }
+.tip, .cam a { border-radius: 14px; }
+
+/* Badges: pills that never wrap. */
+.st-q, .st-alert, .st-ovr, .bt, .pill { border-radius: 999px; white-space: nowrap; max-width: 100%; }
+.st-ovr { display: inline-block; background: var(--ovr); color: var(--ovr-ink); padding: 0 10px; }
+.bt { border-style: solid; border-width: 1.5px; }
+
+/* Closed card stack. */
+.st-cnow { background: var(--soft); border-radius: 16px; padding: 8px 12px; }
+.st-cnow .st-asof { width: 100%; }
+.st-past { font-size: 15px; }
+.st-wk-b { background: var(--bar); border-radius: 7px 7px 3px 3px; }
+.st-rates span:not(.st-rk) { background: var(--surface-2); border-radius: 14px; padding: 4px 10px; }
+.st-7d-c { border-radius: 16px; }
+.sp-chart, .sp-models { border-radius: 16px; }
+/* Best rows: the rounded face is wider; keep the name column at 60% or more of the card (ski-v3). */
+.st-head.st-head-r { column-gap: 2px; }
+.bbig small { letter-spacing: -.02em; }
