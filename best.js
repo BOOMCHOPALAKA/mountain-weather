@@ -114,15 +114,15 @@ const amtText = (x) => (!fin(x) ? "–" : x < 0.25 ? "0" : String(Math.round(x *
 // amount. Best has no row component of its own, so every list shows the same card (Scott, 2026-12-19).
 export function rowParts(c, day, i, half = "am") {
   const when = dayLabel(day), wwhen = `${when} ${halfLabel(half)}`, swhen = day === 0 ? "Next 24h" : when;
-  const tag = (cls, ic, text, est, w = when) => `<span class="bt ${cls}">${icon(ic)}<span class="bt-when">${w}</span>${esc(text)}${est ? ' <span class="bt-src">est.</span>' : ""}</span>`;
+  const tag = (cls, ic, text, est, w = when, tip = "") => `<span class="bt ${cls}" data-tip="${tip}">${icon(ic)}<span class="bt-when">${w}</span>${esc(text)}${est ? ' <span class="bt-src">est.</span>' : ""}</span>`;
   const wt = weatherTag(c.w);
-  const tags = [tag(`q-${c.cond.key}`, c.cond.icon, c.cond.label, true), wt ? tag(`sky-${wt[0]}`, wt[2], wt[1], false, wwhen) : ""];
-  const avy = c.kind === "backcountry" && fin(c.level) && c.level > 0 ? `<span class="bavy d${c.level}"><b>${c.level}</b>${DANGER[c.level]}</span>` : "";
+  const tags = [tag(`q-${c.cond.key}`, c.cond.icon, c.cond.label, true, when, "condtag"), wt ? tag(`sky-${wt[0]}`, wt[2], wt[1], false, wwhen, "skytag") : ""];
+  const avy = c.kind === "backcountry" && fin(c.level) && c.level > 0 ? `<span class="bavy d${c.level}" data-tip="avy" data-tip-level="${c.level}"><b>${c.level}</b>${DANGER[c.level]}</span>` : "";
   return {
     rank: i + 1,
     name: c.kind === "backcountry" ? `${c.name} backcountry` : c.name,
     sub: `${c.kind === "backcountry" ? "Avalanche zone" : "Resort"} · about ${Math.round(c.driveMi)} mi`,
     tags: `<span class="btags">${tags.join("")}${avy}</span>`,
-    big: `<span class="bbig t${tierOf(c.amt)}">${amtText(c.amt)}″<small>${swhen}</small></span>`,
+    big: `<span class="bbig t${tierOf(c.amt)}" data-tip="bigsnow">${amtText(c.amt)}″<small>${swhen}</small></span>`,
   };
 }

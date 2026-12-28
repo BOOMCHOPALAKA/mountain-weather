@@ -58,7 +58,7 @@ ok(rows.length > 0 && rows.every((r) => r.v && r.bars === 7), `every Nearby card
 const a = rows.find((r) => r.id === "res_alpental");
 ok(a?.v === `${want.total}″`, `Alpental's total matches its forecast file (${a?.v} vs ${want.total}″)`);
 if (SHOTS) { await p.evaluate(() => scrollTo(0, document.querySelector("#st-cards details.st-card").getBoundingClientRect().top + scrollY - 200)); await p.screenshot({ path: `${SHOTS}/closed.png` }); }
-await p.locator('#st-cards details.st-card[data-id="res_alpental"] summary').click(); await p.waitForTimeout(1200);
+await p.locator('#st-cards details.st-card[data-id="res_alpental"] summary .st-name').click(); await p.waitForTimeout(1200);
 const op = await p.evaluate(() => { const d = document.querySelector('#st-cards details.st-card[data-id="res_alpental"]'), g = d.querySelector(".st-7d-g");
   return g ? { n: g.children.length, first: g.querySelector(".st-7d-d")?.textContent, fit: g.scrollWidth <= g.clientWidth + 1, minW: Math.min(...[...g.children].map((x) => x.getBoundingClientRect().width)),
     cols: [...g.children].map((x) => x.innerText.replace(/\n+/g, " ")) } : null; });

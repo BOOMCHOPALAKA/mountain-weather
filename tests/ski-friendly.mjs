@@ -42,7 +42,7 @@ for (const cs of ["light", "dark"]) {
   ok(/^Avy 3 · Considerable$/.test(avy.t) && /^Avalanche danger Considerable \(3\)$/.test(avy.label), `${cs} the long avalanche alert shows short copy with the full text as its label (${avy.t} / ${avy.label})`);
   const copy = await p.evaluate(() => document.querySelector("#st-cards .st-cnow b")?.textContent);
   ok(copy === "Right now", `${cs} friendly copy on the card (${copy})`);
-  await p.locator('#st-cards details.st-card[data-id="res_alpental"] summary').click(); await p.waitForTimeout(1200);
+  await p.locator('#st-cards details.st-card[data-id="res_alpental"] summary .st-name').click(); await p.waitForTimeout(1200);
   check(await audit(p), `${cs} Nearby open`);
   await p.click("#st-nav [data-sec=best]"); await p.waitForSelector("#st-bestw details.st-card", { timeout: 40000 }); await p.waitForTimeout(1500);
   check(await audit(p), `${cs} Best`);

@@ -63,7 +63,7 @@ const a = rows.find((x) => x.id === "res_alpental");
 const half = (x) => (!(x >= 0.05) ? "0" : x < 0.25 ? "<0.5" : String(Math.round(x * 2) / 2));
 ok(a && a.past.startsWith(`Last 24 hrs ${half(wantPast)}″`) && a.asof === asOf(wantNow?.time, summarize(file.fc).next[0].day), `Alpental's last 24 h and as-of time match its file (${a?.past} · ${a?.asof})`);
 if (SHOTS) { await p.evaluate(() => scrollTo(0, document.querySelector("#st-cards details.st-card").getBoundingClientRect().top + scrollY - 120)); await p.screenshot({ path: `${SHOTS}/closed.png` }); }
-await p.locator('#st-cards details.st-card[data-id="res_alpental"] summary').click(); await p.waitForTimeout(1200);
+await p.locator('#st-cards details.st-card[data-id="res_alpental"] summary .st-name').click(); await p.waitForTimeout(1200);
 const op = await p.evaluate(() => { const d = document.querySelector('#st-cards details.st-card[data-id="res_alpental"]');
   return { rates: d.querySelector(".st-rates")?.innerText.replace(/\n+/g, " ") || "", ovr: d.querySelectorAll(".st-ovr").length }; });
 ok(/Snow [1-5–]\/?5? .*Weather [1-5]\/5 .*Conditions [1-5]\/5 .*Overall [1-5]\/5/.test(op.rates), `the open card shows Snow, Weather, Conditions and Overall (${op.rates})`);

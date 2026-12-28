@@ -42,7 +42,7 @@ ok(closed.length > 0 && closed.every((x) => /^Overall( for \w+)? [1-5]\/5$/.test
 const target = await p.evaluate(async () => (await import("./best.js")).targetDay());
 ok(closed.every((x) => (target === 0 ? !/ for /.test(x.o) : / for tomorrow /.test(x.o))), `the Overall names the day it rates when not today (target day ${target}: ${closed[0]?.o})`);
 ok(closed.every((x) => /^Last 24 hrs [\d.<]+″ ?· next 24 hrs [\d.<]+″/.test(x.past)), `the snow line reads Last 24 hrs · next 24 hrs (${closed[0]?.past})`);
-await p.locator("#st-cards details.st-card").first().locator("summary").click(); await p.waitForTimeout(1200);
+await p.locator("#st-cards details.st-card").first().locator("summary .st-name").click(); await p.waitForTimeout(1200);
 const open = await p.evaluate(() => [...document.querySelector("#st-cards details.st-card[open]").querySelectorAll(".st-rate")].map((r) => ({ t: r.querySelector("b")?.textContent, score: r.childNodes[1]?.textContent.trim(), why: r.querySelector(".st-why")?.textContent || "" })));
 ok(open.length === 4 && open.map((r) => r.t).join() === "Snow,Weather,Conditions,Overall" && open.every((r) => /^([1-5]\/5|–)$/.test(r.score) && words(r.why) >= 2 && words(r.why) <= 4),
   `the open card's four ratings each have a 2 to 4 word reason (${open.map((r) => `${r.t} ${r.score} ${r.why}`).join(" | ")})`);

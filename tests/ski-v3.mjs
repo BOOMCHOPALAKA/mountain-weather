@@ -70,7 +70,7 @@ for (const cs of ["light", "dark"]) {
   const ages = await p.evaluate(() => [...document.querySelectorAll("#st-bestw details.st-card")].map((d) => d.querySelector("summary .st-upd")?.textContent || ""));
   ok(ages.length === 5 && ages.every((t) => /^Updated (just now|\d+ (min|h|days) ago)/.test(t)), `${cs} every Best card header shows Updated X ago (${JSON.stringify(ages.slice(0, 2))})`);
   const first = p.locator("#st-bestw details.st-card").first();
-  await first.locator("summary").click(); await p.waitForTimeout(800);
+  await first.locator("summary .st-name").click(); await p.waitForTimeout(800);
   const cardInfo = await first.evaluate((d) => ({ open: d.open, facts: [...d.querySelectorAll(".st-fact .st-fk")].map((x) => x.textContent), more: d.querySelector("[data-spot-page]")?.textContent, refresh: !!d.querySelector("[data-spot-refresh]"), bars: d.querySelectorAll(".st-rows, .st-bars, .st-now, .st-avy").length, rates: d.querySelectorAll(".st-rates").length, out: d.querySelectorAll(".st-7d-c").length, h: Math.round(d.getBoundingClientRect().height) }));
   ok(cardInfo.open && JSON.stringify(cardInfo.facts) === JSON.stringify(["New snow 24h", "Snow next 3 days", "Temp now", "Wind now", "Best window"]) && cardInfo.more === "More detail" && cardInfo.refresh && cardInfo.bars === 0 && cardInfo.rates === 1 && cardInfo.out === 7 && cardInfo.h < 1100,   // friendly design and rating reasons (12/27) add about 100 px
    
@@ -116,7 +116,7 @@ for (const cs of ["light", "dark"]) {
   // Refresh on a card: one spot, live (fixtures here); its Updated line says it was fetched in this browser.
   await p.click("#st-nav [data-sec=near]"); await p.waitForTimeout(800);
   const nc = p.locator("#st-cards details.st-card").first();
-  if (!(await nc.evaluate((d) => d.open))) await nc.locator("summary").click();
+  if (!(await nc.evaluate((d) => d.open))) await nc.locator("summary .st-name").click();
   await p.waitForTimeout(500);
   await nc.locator("[data-spot-refresh]").click(); await p.waitForTimeout(2500);
   const nu = await p.locator("#st-cards details.st-card").first().locator("summary .st-upd").textContent();

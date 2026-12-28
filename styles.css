@@ -1297,3 +1297,15 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 /* Overall and its reason (12/27): the pill on its own line, the reason right under it, never split. */
 .st-ovl { display: block; margin-top: 2px; }
 .st-ovw { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Tap-to-explain tips (tips.js, Scott 2026-12-28): a dotted underline marks a trigger; one popover at a time. */
+.has-tip { cursor: help; text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.has-tip:focus-visible { outline: 2px solid var(--accent, #2a6df4); outline-offset: 2px; border-radius: 6px; }
+.has-tip[aria-expanded="true"] { text-decoration-style: solid; }
+.ww-tip { position: fixed; z-index: 1000; box-sizing: border-box; max-width: 300px; padding: 10px 12px; border-radius: 14px;
+  background: #23303B; color: #FFFDF7; font: 14px/1.4 var(--body, system-ui); box-shadow: 0 6px 24px rgba(0, 0, 0, .22); pointer-events: auto; }
+.ww-tip[hidden] { display: none; }
+/* A rating box is one trigger, but only its label carries the underline, so the reason under it stays clean. */
+.st-rate.has-tip { text-decoration: none; }
+.st-rate.has-tip > b { text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.st-rate.has-tip[aria-expanded="true"] > b { text-decoration-style: solid; }
