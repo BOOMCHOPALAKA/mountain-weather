@@ -1294,3 +1294,6 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .st-rates .st-rk { grid-column: 1 / -1; }
 .st-rate { display: block; min-width: 0; }
 .st-rate .st-why { display: block; font-size: 12px; overflow-wrap: anywhere; }
+/* Overall and its reason (12/27): the pill on its own line, the reason right under it, never split. */
+.st-ovl { display: block; margin-top: 2px; }
+.st-ovw { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -37,7 +37,7 @@ await p.goto(BASE + "#ski", { waitUntil: "load" }); await p.waitForSelector("#st
 const closed = await p.evaluate(() => [...document.querySelectorAll("details.st-card")].filter((d) => d.offsetParent).map((d) => {
   const o = d.querySelector(".st-ovr"), why = o?.nextElementSibling;
   return { o: o?.textContent || "", why: why?.classList.contains("st-why") ? why.textContent : "", past: d.querySelector(".st-past")?.textContent || "", text: d.innerText }; }));
-ok(closed.length > 0 && closed.every((x) => /^Overall( for \w+)? [1-5]\/5$/.test(x.o) && /^· /.test(x.why) && words(x.why.slice(2)) >= 2 && words(x.why.slice(2)) <= 4),
+ok(closed.length > 0 && closed.every((x) => /^Overall( for \w+)? [1-5]\/5$/.test(x.o) && !/·/.test(x.why) && words(x.why) >= 2 && words(x.why) <= 4),
   `every closed card's Overall has a 2 to 4 word reason (${closed.slice(0, 2).map((x) => `${x.o} ${x.why}`).join(" | ")})`);
 const target = await p.evaluate(async () => (await import("./best.js")).targetDay());
 ok(closed.every((x) => (target === 0 ? !/ for /.test(x.o) : / for tomorrow /.test(x.o))), `the Overall names the day it rates when not today (target day ${target}: ${closed[0]?.o})`);

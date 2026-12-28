@@ -470,7 +470,9 @@ function card(spot, st, fav, open, extra = null, refresh = null) {
   // Closed card, top to bottom (Scott, 2026-12-27): current conditions, the last 24 h of snow, alerts, tomorrow, the week.
   const brief = ok ? cardStack(spot, st) : "";
   const rt = ok ? ratings(st, spot.elev_ft, targetDay(), { backcountry: BC.has(spot.id) }) : null;
-  const ovr = fin(rt?.overall) ? ` · <span class="st-ovr" title="Overall rating${forDay(rt.day) || " for today"}: snow, weather and conditions; model estimate">Overall${forDay(rt.day)} ${rt.overall}/5</span> <span class="st-why">· ${esc(rt.why.overall)}</span>` : "";
+  // The Overall gets its own line under the sub line, and its reason sits right under it as one unbroken line with no
+  // "·", so it fits Best's narrow name column too (Scott, 2026-12-27: no line may start with "·").
+  const ovr = fin(rt?.overall) ? `<span class="st-ovl"><span class="st-ovr" title="Overall rating${forDay(rt.day) || " for today"}: snow, weather and conditions; model estimate">Overall${forDay(rt.day)} ${rt.overall}/5</span><span class="st-why st-ovw">${esc(rt.why.overall)}</span></span>` : "";
   const rank = extra ? `<span class="brk">${extra.rank}</span>` : "";
   const age = st?.at ? `<p class="st-age">${updSpan(st, "st-upd")}</p>` : "";
   // Best rows (Scott, 2026-12-25): rank, name, snow, star and chevron on the top row; the tags and the Updated line get
