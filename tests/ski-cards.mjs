@@ -58,10 +58,10 @@ const order = ["st-cnow", "st-past", "st-alerts", "st-tmrw", "st-week"];
 ok(rows.length > 0 && rows.every((x) => { const k = x.kids.filter((y) => order.includes(y)); return k.join() === order.filter((y) => k.includes(y)).join() && k[0] === "st-cnow" && k.includes("st-past") && k.includes("st-tmrw") && k.at(-1) === "st-week"; }),
   `every closed card is ordered now, last 24 h, alerts, tomorrow, week (${JSON.stringify(rows[0]?.kids)})`);
 ok(rows.every((x) => /^as of /.test(x.asof)), `every closed card shows current conditions with an as-of time (${rows.slice(0, 3).map((x) => x.asof).join(" | ")})`);
-ok(rows.every((x) => /^Overall [1-5]\/5$/.test(x.ovr)), `every closed card shows one Overall rating (${rows.slice(0, 3).map((x) => x.ovr).join(" | ")})`);
+ok(rows.every((x) => /^Overall( for \w+)? [1-5]\/5$/.test(x.ovr)), `every closed card shows one Overall rating (${rows.slice(0, 3).map((x) => x.ovr).join(" | ")})`);
 const a = rows.find((x) => x.id === "res_alpental");
 const half = (x) => (!(x >= 0.05) ? "0" : x < 0.25 ? "<0.5" : String(Math.round(x * 2) / 2));
-ok(a && a.past.startsWith(`Fresh since yesterday ${half(wantPast)}″`) && a.asof === asOf(wantNow?.time, summarize(file.fc).next[0].day), `Alpental's last 24 h and as-of time match its file (${a?.past} · ${a?.asof})`);
+ok(a && a.past.startsWith(`Last 24 hrs ${half(wantPast)}″`) && a.asof === asOf(wantNow?.time, summarize(file.fc).next[0].day), `Alpental's last 24 h and as-of time match its file (${a?.past} · ${a?.asof})`);
 if (SHOTS) { await p.evaluate(() => scrollTo(0, document.querySelector("#st-cards details.st-card").getBoundingClientRect().top + scrollY - 120)); await p.screenshot({ path: `${SHOTS}/closed.png` }); }
 await p.locator('#st-cards details.st-card[data-id="res_alpental"] summary').click(); await p.waitForTimeout(1200);
 const op = await p.evaluate(() => { const d = document.querySelector('#st-cards details.st-card[data-id="res_alpental"]');

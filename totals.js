@@ -326,7 +326,35 @@ export function ratings(st, elev, day = 0, opts = {}) {
   const snowIn = fin(amt) ? amt + 0.25 * (s.d5.range?.mid || 0) - pen : null;
   const snow = fin(snowIn) ? (snowIn < 0.5 ? 1 : snowIn < 3 ? 2 : snowIn < 6 ? 3 : snowIn < 10 ? 4 : 5) : null;
   const overall = fin(amt) && fin(ws) ? to5((Math.min(amt, 12) / 12) * 100 / 3 + ws / 3 + cond.score / 3 - pen * 4) : null;
-  return { day, snow, weather: to5(fin(ws) ? ws - pen * 4 : null), cond: to5(cond.score - pen * 4), condLabel: cond.label, overall };
+  const why = reasons({ amt, d5: s.d5.range?.mid, w, cond, pen, lvl });
+  return { day, snow, weather: to5(fin(ws) ? ws - pen * 4 : null), cond: to5(cond.score - pen * 4), condLabel: cond.label, overall, why };
+}
+// A 2 to 4 word reason for each rating (Scott, 2026-12-27: "can't tell what Overall 2/5 means"), from the same inputs the
+// rating uses: the day's snow (amt) and 5-day total, the half-day sky (w, as weatherScore() reads it), conditions() and
+// the backcountry avalanche penalty.
+const SNOW_WORD = (x) => (!fin(x) ? null : x < 0.5 ? "no snow" : x < 3 ? "light snow" : x < 6 ? "moderate snow" : x < 10 ? "good snow" : "deep snow");
+const COND_WORD = { pow: "fresh powder", fresh: "new snow", packed: "packed snow", wet: "wet snow", icy: "icy", rain: "rain" };
+export function halfSky(w) {
+  if (!w || !fin(w.vis)) return null;
+  if (w.vis < 1) return "low visibility";
+  const sky = fin(w.cloud) ? (w.cloud >= 70 ? "cloudy" : w.cloud < 30 ? "sunny" : "some sun") : "sky unknown";
+  if (fin(w.wind) && w.wind >= 25) return `windy, ${sky}`;
+  const calm = fin(w.wind) && w.wind < 10;
+  if (fin(w.cloud) && w.cloud >= 70) return calm ? "cloudy, calm" : "cloudy";
+  if (fin(w.cloud) && w.cloud < 30) return calm ? "sunny, calm" : "sunny";
+  return calm ? "some sun, calm" : "some sun";
+}
+export function reasons({ amt, d5, w, cond, pen, lvl }) {
+  const avy = pen > 0 ? (fin(lvl) && lvl > 0 ? `avy ${lvl}` : "avy unrated") : null;
+  const sn = SNOW_WORD(amt), more = fin(d5) && fin(amt) && d5 - amt >= 6 ? "more coming" : null;
+  const sky = halfSky(w) || "sky unknown";
+  const join = (...xs) => xs.filter(Boolean).slice(0, 2).join(", ");
+  return {
+    snow: join(sn || "snow unknown", more || avy),
+    weather: join(sky, avy),
+    cond: join(COND_WORD[cond?.key] || "conditions unknown", avy),
+    overall: join(avy, sn || "snow unknown", sky.split(",")[0]),
+  };
 }
 // Alerts on the closed card (Scott, 2026-12-27), from data already loaded: the forecast and current conditions in the
 // spot's file, and the avalanche rating the card already fetches. At most 3, most important first.
@@ -337,10 +365,10 @@ export function alerts(st) {
   if (!s) return out;
   const p = s.p24?.range?.mid, n = s.h24?.range?.mid, d3 = s.d3?.range?.mid, a = st.avy;
   if (fin(a?.level) && a.level >= 3 && !a.offSeason) out.push(["avy", `Avalanche danger ${DANGER[a.level]} (${a.level})`, `Avy ${a.level} · ${DANGER[a.level]}`]);
-  if (fin(p) && p >= 6) out.push(["pow", `Powder alert: ${whole(p)}″ in the last 24 h`, `Powder: ${whole(p)}″ fresh`]);
-  else if (fin(n) && n >= 6) out.push(["pow", `Powder alert: ${whole(n)}″ in the next 24 h`, `Powder: ${whole(n)}″ coming`]);
+  if (fin(p) && p >= 6) out.push(["pow", `Powder alert: ${whole(p)}″ in the last 24 hrs`, `Powder: ${whole(p)}″ fresh`]);
+  else if (fin(n) && n >= 6) out.push(["pow", `Powder alert: ${whole(n)}″ in the next 24 hrs`, `Powder: ${whole(n)}″ coming`]);
   if (fin(d3) && d3 >= 18) out.push(["storm", `Big storm: ${whole(d3)}″ in 3 days`, `Storm: ${whole(d3)}″`]);
-  if (fin(n) && n >= 0.5 && quality(s, st.elev)?.[0] === "rain") out.push(["rain", "Rain at mid mountain in the next 24 h", "Rain mid-mountain"]);
+  if (fin(n) && n >= 0.5 && quality(s, st.elev)?.[0] === "rain") out.push(["rain", "Rain at mid mountain in the next 24 hrs", "Rain mid-mountain"]);
   if (fin(st.now?.gust) && st.now.gust >= 45) out.push(["wind", `High wind: gusts ${st.now.gust} mph now`, `Gusts ${st.now.gust} mph`]);
   return out.slice(0, 3);
 }
@@ -357,7 +385,7 @@ function cardStack(spot, st) {
   const now = n ? `<p class="st-cnow"><b>Right now</b>${sky ? `<span>${sky}</span>` : ""}${fin(n.temp) ? `<span>${n.temp}°F</span>` : ""}${fin(n.wind) ? `<span>${n.dir ? `${esc(n.dir)} ` : ""}${n.wind}${fin(n.gust) ? ` G${n.gust}` : ""} mph</span>` : ""}<small class="st-asof">${esc(asOf(n.time, today))}</small></p>`
     : n === null ? '<p class="st-cnow muted">Current conditions unavailable</p>' : "";
   const q = quality(s, spot.elev_ft);
-  const past = `<p class="st-past"><span><b>Fresh since yesterday</b> ${half(s.p24?.range?.mid) || "0"}″</span><span class="st-dim">next 24 h ${half(s.h24.range?.mid) || "0"}″</span>${q ? `<span class="st-q q-${q[0]}" title="Estimate from the next 24 h snow and snow level">${q[1]}</span>` : ""}</p>`;
+  const past = `<p class="st-past"><span><b>Last 24 hrs</b> ${half(s.p24?.range?.mid) || "0"}″</span><span class="st-dim">· next 24 hrs ${half(s.h24.range?.mid) || "0"}″</span>${q ? `<span class="st-q q-${q[0]}" title="Estimate from the next 24 h snow and snow level">${q[1]}</span>` : ""}</p>`;
   const al = alerts({ ...st, elev: spot.elev_ft });
   const alertRow = al.length ? `<div class="st-alerts">${al.map(([k, t, sh]) => `<span class="st-alert al-${k}" role="note"${t.length > ALERT_MAX ? ` title="${esc(t)}" aria-label="${esc(t)}"` : ""}>${esc(t.length > ALERT_MAX ? sh : t)}</span>`).join("")}</div>` : "";
   const o = outlook(s, st.wxd)[1];
@@ -365,6 +393,7 @@ function cardStack(spot, st) {
   return `<div class="st-brief st-stack">${now}${past}${alertRow}${tm}${weekRow(s)}</div>`;
 }
 const ratingText = (r, k) => (fin(r?.[k]) ? `${r[k]}/5` : "–");
+const forDay = (day) => (day === 0 ? "" : ` for ${day === 1 ? "tomorrow" : dayLabel(day)}`);
 
 // Spots: { id, name, sub, lat, lon, elev_ft, snotel? }
 function fromPlace(p) {
@@ -441,7 +470,7 @@ function card(spot, st, fav, open, extra = null, refresh = null) {
   // Closed card, top to bottom (Scott, 2026-12-27): current conditions, the last 24 h of snow, alerts, tomorrow, the week.
   const brief = ok ? cardStack(spot, st) : "";
   const rt = ok ? ratings(st, spot.elev_ft, targetDay(), { backcountry: BC.has(spot.id) }) : null;
-  const ovr = fin(rt?.overall) ? ` · <span class="st-ovr" title="Overall rating for ${dayLabel(rt.day).toLowerCase()}: snow, weather and conditions; model estimate">Overall ${rt.overall}/5</span>` : "";
+  const ovr = fin(rt?.overall) ? ` · <span class="st-ovr" title="Overall rating${forDay(rt.day) || " for today"}: snow, weather and conditions; model estimate">Overall${forDay(rt.day)} ${rt.overall}/5</span> <span class="st-why">· ${esc(rt.why.overall)}</span>` : "";
   const rank = extra ? `<span class="brk">${extra.rank}</span>` : "";
   const age = st?.at ? `<p class="st-age">${updSpan(st, "st-upd")}</p>` : "";
   // Best rows (Scott, 2026-12-25): rank, name, snow, star and chevron on the top row; the tags and the Updated line get
@@ -463,7 +492,7 @@ function cardFacts(spot, st) {
   const rng = (w) => (w.range && whole(w.range.lo) !== whole(w.range.hi) ? `${whole(w.range.lo)}–${whole(w.range.hi)}″ across models` : "");
   const wind = n === undefined ? "…" : n && fin(n.wind) ? `${n.dir ? `${esc(n.dir)} ` : ""}${n.wind}${fin(n.gust) ? `<small> G${n.gust}</small>` : ""} mph` : "–";
   const r = ratings(st, spot.elev_ft, targetDay(), { backcountry: BC.has(spot.id) });
-  const rate = r ? `<p class="st-rates"><span class="st-rk">${dayLabel(r.day)}, how it rates (out of 5)</span><span><b>Snow</b> ${ratingText(r, "snow")}</span><span><b>Weather</b> ${ratingText(r, "weather")}</span><span><b>Conditions</b> ${ratingText(r, "cond")}</span><span><b>Overall</b> ${ratingText(r, "overall")}</span></p>` : "";
+  const rate = r ? `<p class="st-rates"><span class="st-rk">${dayLabel(r.day)}, how it rates (out of 5)</span>${[["Snow", "snow"], ["Weather", "weather"], ["Conditions", "cond"], ["Overall", "overall"]].map(([t, k]) => `<span class="st-rate"><b>${t}</b> ${ratingText(r, k)}<small class="st-why">${esc(r.why[k])}</small></span>`).join("")}</p>` : "";
   return `${rate}<div class="st-facts">
     ${cell("New snow 24h", `${half(s.h24.range?.mid) || "0"}″`, rng(s.h24))}
     ${cell("Snow next 3 days", `${whole(s.d3.range?.mid) ?? "–"}″`, rng(s.d3))}

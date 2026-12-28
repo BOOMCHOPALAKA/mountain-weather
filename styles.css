@@ -1287,3 +1287,10 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 /* Best rows: the rounded face is wider; keep the name column at 60% or more of the card (ski-v3). */
 .st-head.st-head-r { column-gap: 2px; }
 .bbig small { letter-spacing: -.02em; }
+/* Rating reasons (Scott, 2026-12-27): each rating names what drove it. The pill holds the score; the reason is plain
+   text beside it (closed card) or under it (open card), so it can wrap without breaking a badge. */
+.st-why { color: var(--muted); font-size: 13px; }
+.st-rates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.st-rates .st-rk { grid-column: 1 / -1; }
+.st-rate { display: block; min-width: 0; }
+.st-rate .st-why { display: block; font-size: 12px; overflow-wrap: anywhere; }
