@@ -1,15 +1,15 @@
 {
-  "at": "2026-12-27T12:37:48-08:00",
-  "ski": "Snow returns to the Washington Cascades Monday and Tuesday with the snow level to valley floor. Snow coming: Mt Baker gets 11 in at 4,294 ft, NWAC Considerable today, and the Mount Ellinor and Lake Cushman backcountry 30 in at 5,236 ft by Thursday, NWAC Considerable today. Best ski day: Mountain Loop Highway on Tuesday, good weather window until about 1 PM, then gusts, NWAC Considerable today.",
-  "hike": "Snow returns to the Washington Cascades Monday with the snow level to valley floor, and more follows Tuesday. Best hike day: North Cascades Highway on Tuesday, good weather window until about 4 PM, then snow and wind, NWAC Considerable today.",
+  "at": "2026-12-28T06:37:36-08:00",
+  "ski": "Snow continues in the Washington Cascades through Wednesday and tapers Thursday. Snow coming: Mt Baker gets 13 in at 4,294 ft, NWAC Considerable today, and the Mount St. Helens backcountry 36 in at 6,936 ft by Friday, NWAC Considerable today. Best ski day: Mountain Loop Highway on Tuesday, good weather window until about 1 PM, then gusts, NWAC Considerable today.",
+  "hike": "Snow continues in the Washington Cascades through Wednesday and tapers Thursday. Best hike day: Mountain Loop Highway on Tuesday, good weather window until about 1 PM, then gusts, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-27T12:37:33-08:00",
+    "at": "2026-12-28T06:37:26-08:00",
     "ski": {
       "id": "mtloop",
       "ymd": "2026-12-29"
     },
     "hike": {
-      "id": "nchwy",
+      "id": "mtloop",
       "ymd": "2026-12-29"
     }
   }
