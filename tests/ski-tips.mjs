@@ -14,7 +14,8 @@ if (!existsSync("wx/index.json") || !readdirSync("wx").some((f) => f.startsWith(
 // Loaded so the checks still run (and fail) on code without tips.js.
 const T = await import("../tips.js").catch(() => ({}));
 const TIPS = T.TIPS || {}, DANGER_TIP = T.DANGER_TIP || {};
-const text = (k, lvl) => (k === "avy" ? DANGER_TIP[lvl] || "" : typeof TIPS[k] === "string" ? TIPS[k] : "");
+// Snow quality tips depend on the tag (data-q); with no tag they give the general line.
+const text = (k, lvl, q) => (k === "avy" ? DANGER_TIP[lvl] || "" : typeof TIPS[k] === "string" ? TIPS[k] : typeof TIPS[k] === "function" ? TIPS[k]({ dataset: q ? { q } : {} }) : "");
 
 // The audit list: where each badge class lives and the tip key it must carry.
 const CLOSED = [[".st-ovr", "overall"], [".st-cnow > b", "now"], [".st-asof", "asof"], [".st-past > span:first-child > b", "past24"], [".st-past .st-dim", "next24"],
@@ -60,8 +61,8 @@ async function tapCheck(scope, sel, key, where, { keep = false } = {}) {
   const loc = p.locator(`${scope} ${sel}`).first();
   if (!(await loc.count())) { ok(false, `${where}: ${sel} is on screen`); return; }
   await loc.scrollIntoViewIfNeeded();
-  const before = await loc.evaluate((el) => ({ tip: el.dataset.tip || "", lvl: +(el.dataset.tipLevel || 0), role: el.getAttribute("role") || el.tagName.toLowerCase(), tab: el.tabIndex, card: el.closest("details")?.open ?? null }));
-  const want = text(key, before.lvl);
+  const before = await loc.evaluate((el) => ({ tip: el.dataset.tip || "", lvl: +(el.dataset.tipLevel || 0), q: el.dataset.q || "", role: el.getAttribute("role") || el.tagName.toLowerCase(), tab: el.tabIndex, card: el.closest("details")?.open ?? null }));
+  const want = text(key, before.lvl, before.q);
   await loc.click(); await p.waitForTimeout(120);
   const s = await tipState();
   const after = await loc.evaluate((el) => ({ exp: el.getAttribute("aria-expanded"), desc: el.getAttribute("aria-describedby"), card: el.closest("details")?.open ?? null }));

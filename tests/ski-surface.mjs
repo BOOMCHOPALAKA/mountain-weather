@@ -41,7 +41,8 @@ const gs = T.summarize(govy.fc, Date.parse("2026-12-29T16:16:00Z"), govy.aux);
 ok(T.quality(gs, ELEV)[1] === "Heavy wet snow", `Govy with snow due still types the new snow (${T.quality(gs, ELEV)})`);
 ok(B.surfaceNow?.(gs.past, ELEV, gs.cur)?.[1] === "Soft, thawed snow", `Govy's surface after a thaw with no refreeze reads Soft, thawed snow (${B.surfaceNow?.(gs.past, ELEV, gs.cur)})`);
 ok(/rain crust/.test(summaryText(rc, ELEV, NOW) || ""), `the written summary names the rain crust (${summaryText(rc, ELEV, NOW)?.match(/Snow quality[^.]*/)?.[0]})`);
-ok(/estimate/.test(TIPS.quality) && /last 3 days/.test(TIPS.quality) && /wind/.test(TIPS.quality) && /cloud/.test(TIPS.quality) && /crust/.test(TIPS.cond), "the tips say it is an estimate and name the surface inputs");
+const tq = (k) => TIPS.quality({ dataset: { q: k } });
+ok(/estimate/.test(tq("pow")) && /last 3 days/.test(tq("mfcrust")) && /wind/.test(tq("wind")) && /clear/.test(tq("suncrust")) && /crust/.test(TIPS.cond), "the tips say it is an estimate and name the surface inputs");
 
 // The aux request asks for 3 past days (past wind and cloud) at no added weighted calls.
 const spot = [{ lat: 45.3058, lon: -121.7433, elev_ft: 4152 }], au = auxUrl(spot), noPast = au.replace("&past_days=3", "");

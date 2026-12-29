@@ -6,6 +6,36 @@
 // at a time, Esc closes it and returns focus, Enter or Space opens it from the keyboard. A tap on a trigger inside a card
 // head never opens or closes the card. The popover stays inside the viewport at 390 px.
 
+import { POW_IN } from "./best.js";
+
+// Snow quality and surface tips (Scott, 2026-12-29): one per tag, keyed by the trigger's data-q. Each says what the
+// tag means for the skier, then one line on how we estimate it, 2 sentences at most. w names the window: the next
+// 24 hrs on a Nearby card's tag, the day shown on a Best card's tag. Thresholds match snowKind() and surfaceNow().
+const BASIS = "Based on the last 3 days of snowfall and temperature here.";
+export const QUALITY_TIP = {
+  pow: (w) => `${POW_IN}″ or more of cold, dry new snow is due ${w}. We estimate it from the forecast snowfall and the temperature here while it snows, 28°F or colder.`,
+  fresh: (w) => `1 to ${POW_IN}″ of dry new snow is due ${w}. We estimate it from the forecast snowfall and the temperature here while it snows, 28°F or colder.`,
+  light: (w) => `Very light, dry new snow is due ${w}, under ${POW_IN}″. We estimate it from the temperature here while it snows, 20°F or colder.`,
+  dense: (w) => `New snow due ${w} will be heavier and slower than powder. We estimate it from the temperature here while it snows, 28 to 32°F.`,
+  wet: (w) => `Heavy, wet new snow is due ${w}. We estimate it from the temperature here while it snows, just above freezing at 32 to 34°F.`,
+  rain: (w) => `Rain is likely at this elevation ${w}, not snow. We estimate it from the temperature here and the forecast snow level.`,
+  wind: () => "Recent snow has likely been packed or blown around by wind. Based on 2″ or more of dry snow in the last 3 days, then 3 or more hours of 15 mph wind.",
+  recent: () => `Snow from the last few days is settling, with little new due. ${BASIS}`,
+  rcrust: () => "Expect a hard crust where rain fell on the snow and then froze. Based on the last 3 days of temperature, snowfall and snow level here.",
+  mfcrust: () => "Expect a crust where the snow thawed and then refroze. Based on the last 3 days of temperature here, above 33°F and then 28°F or colder.",
+  crust: () => "Expect a crust from a thaw, or rain, then a refreeze. Based on the last 3 days of temperature, snowfall and snow level here.",
+  suncrust: () => "Sunny slopes likely have a crust from melting in the sun and freezing at night. Based on clear afternoons and cold nights here in the last 3 days.",
+  soft: () => "The snow likely thawed and has not refrozen, so expect it soft. Based on the last 3 days of temperature here.",
+  facet: () => "Expect loose, sugary snow after cold, clear nights. Based on 3 or more clear nights below 28°F here, with under 1″ of new snow.",
+  cold: () => "Old snow that has stayed cold, likely firm and settled. Based on every hour of the last 3 days staying below 28°F here.",
+  old: () => `No new snow, so expect packed old snow. ${BASIS}`,
+  packed: () => `No new snow, so expect packed old snow. ${BASIS}`,
+  wetsurf: () => "The surface is likely wet and heavy now. Based on the temperature here, 33°F or warmer now or for the last 3 hours.",
+  rainsnow: () => "Rain is falling on the snow, so expect a wet, heavy surface. Based on the current weather and the temperature here.",
+  icy: () => "Likely icy after a thaw and a hard freeze. Based on recent highs above 34°F and a freezing level below this spot.",
+};
+const qtip = (w) => (el) => (QUALITY_TIP[el?.dataset?.q] || (() => `Our estimate of the snow ${w}. ${BASIS}`))(w);
+
 // Avalanche danger tips quote the Travel Advice column of the North American Public Avalanche Danger Scale word for word
 // (safety copy: no wording of our own). Source, checked 2026-12-28: avalanche.org's scale graphic,
 // https://avalanche.org/wp-content/uploads/2022/11/North-American-Public-Avalanche-Danger-Scale.png
@@ -26,7 +56,7 @@ export const TIPS = {
   overall: "Overall blends the snow, weather and conditions scores, a third each, on a 1 to 5 scale. It is a model estimate for the day named, and backcountry spots lose points for avalanche danger.",
   snow: "Snow rates the day's new snow, averaged across 4 models, plus a quarter of the 5-day total. 1 is under half an inch and 5 is 10 inches or more.",
   weather: "Weather rates visibility, clear sky and light wind for the morning or afternoon, weighted 50, 30 and 20 percent. Higher means clearer and calmer.",
-  cond: "Conditions is a model estimate of snow quality: new snow typed by the temperature at this spot while it snows, else the surface from the last 3 days (crusts, wind, settling). Fresh powder rates high, and crusts or rain rate low.",
+  cond: "How good the snow should be, from fresh powder (high) to crust or rain (low). We estimate it from forecast snow and temperature here, or the last 3 days of weather.",
   // Avalanche danger badges: the text depends on the level.
   avy,
   // Closed card
@@ -34,7 +64,7 @@ export const TIPS = {
   asof: "The local time at the spot for these current conditions. Main places refresh about every hour and other ski areas about every 6 hours.",
   past24: "New snow in the last 24 hours, averaged across 4 weather models (ECMWF, GFS, ICON and GEM). It is a model estimate, so a resort's report can differ.",
   next24: "New snow forecast for the next 24 hours, averaged across the same 4 models.",
-  quality: "A model estimate, not an observed report: with 1″ or more due in 24 hours it types the new snow by the forecast temperature at this spot while it snows (28°F or colder dry, 28 to 32°F dense, 32 to 34°F heavy and wet, and warmer, or 32 to 34°F when the snow level sits above this spot, rain). Otherwise it reads the surface from the last 3 days of snowfall, temperature and freezing level here plus forecast wind and cloud: a thaw then a freeze makes a crust, 15 mph wind packs dry new snow, and cold clear nights make it sugary.",
+  quality: qtip("in the next 24 hrs"),
   pow: "A powder alert shows when the 4 models average 6 inches or more of new snow in the last 24 hours or the next 24 hours.",
   storm: "A storm alert shows when the 4 models average 18 inches or more of snow over the next 3 days.",
   rain: "The forecast snow level sits above this spot's mid elevation, so the next 24 hours of precipitation likely falls as rain there.",
@@ -50,7 +80,7 @@ export const TIPS = {
   windnow: "The forecast model's current wind at mid mountain: direction, speed and gusts (G), in mph.",
   window: "The clearest morning or afternoon in the next 3 days, scored on visibility, clear sky and light wind.",
   // Best
-  condtag: "Estimated snow quality for the day shown: new snow typed by the temperature here while it snows, else the surface from the last 3 days (crusts, wind, settling). \"est.\" marks it as a model estimate.",
+  condtag: qtip("on the day shown"),
   skytag: "The visibility, cloud and wind forecast for the morning or afternoon shown.",
   // Spot page
   bands: "Each band is forecast at its middle elevation. In NWAC zones the bands match NWAC's lower, middle and upper bands and show NWAC's danger rating for each.",

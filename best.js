@@ -77,16 +77,19 @@ export function weatherTag(w) {
 // spot's elevation and snow level over the hours that snow (summarize()). Bands: above 34°F rain or mixed, 32 to 34
 // wet, 28 to 32 dense, 28 and below dry. With no snow-hour temperature (an old cached summary), the old rule: the
 // lowest 24 h snow level against mid elevation. The files carry no precipitation, so no snow-to-liquid ratio.
+// A powder day: 6 in or more of new snow, 28°F or colder while it snows. There is no official standard; 6 in matches
+// OpenSnow's powder alert (sources in docs/snow-quality.md). The quality and condtag tips quote this number.
+export const POW_IN = 6;
 export function snowKind(n, elev, snowT, snowSL, sl) {
   if (!fin(n) || n < 1) return null;
   if (fin(snowT)) {
     if (snowT >= 34 || (snowT > 32 && fin(snowSL) && fin(elev) && snowSL >= elev)) return "rain";
     if (snowT > 32) return "wet";
     if (snowT > 28) return "dense";
-    return n >= 6 ? "pow" : "fresh";
+    return n >= POW_IN ? "pow" : "fresh";
   }
   const near = fin(sl) && fin(elev);
-  return near && sl >= elev ? "rain" : near && sl >= elev - 1500 ? "wet" : n >= 6 ? "pow" : "fresh";
+  return near && sl >= elev ? "rain" : near && sl >= elev - 1500 ? "wet" : n >= POW_IN ? "pow" : "fresh";
 }
 
 // Surface now (Scott, 2026-12-29; sources in docs/snow-quality.md). hours: the last 72 h before now, oldest first, as
@@ -199,9 +202,9 @@ const amtText = (x) => (!fin(x) ? "–" : x < 0.25 ? "0" : String(Math.round(x *
 // amount. Best has no row component of its own, so every list shows the same card (Scott, 2026-12-19).
 export function rowParts(c, day, i, half = "am") {
   const when = dayLabel(day), wwhen = `${when} ${halfLabel(half)}`, swhen = day === 0 ? "Next 24h" : when;
-  const tag = (cls, ic, text, est, w = when, tip = "") => `<span class="bt ${cls}" data-tip="${tip}">${icon(ic)}<span class="bt-when">${w}</span>${esc(text)}${est ? ' <span class="bt-src">est.</span>' : ""}</span>`;
+  const tag = (cls, ic, text, est, w = when, tip = "", q = "") => `<span class="bt ${cls}" data-tip="${tip}"${q ? ` data-q="${q}"` : ""}>${icon(ic)}<span class="bt-when">${w}</span>${esc(text)}${est ? ' <span class="bt-src">est.</span>' : ""}</span>`;
   const wt = weatherTag(c.w);
-  const tags = [tag(`q-${c.cond.key}`, c.cond.icon, c.cond.label, true, when, "condtag"), wt ? tag(`sky-${wt[0]}`, wt[2], wt[1], false, wwhen, "skytag") : ""];
+  const tags = [tag(`q-${c.cond.key}`, c.cond.icon, c.cond.label, true, when, "condtag", c.cond.key), wt ? tag(`sky-${wt[0]}`, wt[2], wt[1], false, wwhen, "skytag") : ""];
   const avy = c.kind === "backcountry" && fin(c.level) && c.level > 0 ? `<span class="bavy d${c.level}" data-tip="avy" data-tip-level="${c.level}"><b>${c.level}</b>${DANGER[c.level]}</span>` : "";
   return {
     rank: i + 1,

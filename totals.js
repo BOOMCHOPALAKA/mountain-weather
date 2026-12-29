@@ -410,7 +410,7 @@ function cardStack(spot, st) {
   const now = n ? `<p class="st-cnow"><b data-tip="now">Right now</b>${sky ? `<span>${sky}</span>` : ""}${fin(n.temp) ? `<span>${n.temp}°F</span>` : ""}${fin(n.wind) ? `<span>${n.dir ? `${esc(n.dir)} ` : ""}${n.wind}${fin(n.gust) ? ` G${n.gust}` : ""} mph</span>` : ""}<small class="st-asof" data-tip="asof">${esc(asOf(n.time, today))}</small></p>`
     : n === null ? '<p class="st-cnow muted">Current conditions unavailable</p>' : "";
   const q = quality(s, spot.elev_ft);
-  const past = `<p class="st-past"><span><b data-tip="past24">Last 24 hrs</b> ${half(s.p24?.range?.mid) || "0"}″ <span class="st-sep">·</span> </span><span class="st-dim" data-tip="next24">next 24 hrs ${half(s.h24.range?.mid) || "0"}″</span>${q ? `<span class="st-q q-${q[0]}" data-tip="quality">${q[1]}</span>` : ""}</p>`;
+  const past = `<p class="st-past"><span><b data-tip="past24">Last 24 hrs</b> ${half(s.p24?.range?.mid) || "0"}″ <span class="st-sep">·</span> </span><span class="st-dim" data-tip="next24">next 24 hrs ${half(s.h24.range?.mid) || "0"}″</span>${q ? `<span class="st-q q-${q[0]}" data-tip="quality" data-q="${q[1] === "Light dry snow" ? "light" : q[0]}">${q[1]}</span>` : ""}</p>`;
   const al = alerts({ ...st, elev: spot.elev_ft });
   const alertRow = al.length ? `<div class="st-alerts">${al.map(([k, t, sh]) => `<span class="st-alert al-${k}" data-tip="${k}"${k === "avy" ? ` data-tip-level="${st.avy.level}"` : ""}${t.length > ALERT_MAX ? ` aria-label="${esc(t)}"` : ""}>${esc(t.length > ALERT_MAX ? sh : t)}</span>`).join("")}</div>` : "";
   const o = outlook(s, st.wxd)[1];

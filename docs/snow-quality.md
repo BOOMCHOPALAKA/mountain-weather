@@ -17,6 +17,16 @@ Scott, 2026-12-29. This note records what the quality tag on each card and Best'
 
 The tag is a model estimate, not an observation.
 
+## What counts as a powder day
+
+There is no official standard. The NWS and the avalanche centers do not define the term, and resorts and forecasters use different numbers. The app calls it a powder day at 6 in or more of new snow in the next 24 h, falling at 28°F or colder (`POW_IN` in `best.js`). Fresh snow under 6 in, or snow warmer than 28°F, gets a different tag.
+
+- [OpenSnow, how to read the 10-day chart](https://support.opensnow.com/faq/how-to-read-the-10-day-weather-chart): its powder alert is a forecast of 6 in or more from the previous night and the current day. This is the number we match.
+- [OpenSnow, Powder Quality](https://opensnow.com/news/post/new-powder-quality): its best powder rating wants 10 in or more, plus fluffy snow from cold temperatures and light to moderate wind. It says wet or dense snow lowers the rating even when the totals are high.
+- [SnowBrains, how much does it need to snow for a powder day](https://snowbrains.com/how-much-does-it-need-to-snow-for-it-to-be-considered-a-powder-day): "there is no single answer to this question", and the answer varies by region.
+
+Each tag's tip says what it means and how we estimate it, in 2 sentences or fewer (`QUALITY_TIP` in `tips.js`, pinned by `tests/ski-tipcopy.mjs`).
+
 ## What the sources say, and how it maps to our data
 
 | Method | Source | What it says | Our data | Status |

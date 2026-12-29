@@ -50,7 +50,8 @@ ok(warmNight.q[0] === "fresh", `a cold 26°F snow reads Fresh snow even when the
 const old = T.summarize(fc({ tc: 26, fz: 2600, night: 1200 }), NOW); delete old.h24.snowT; delete old.h24.snowSL;
 ok(T.quality(old, ELEV)[0] === "fresh" && T.quality({ ...old, snowLevel: 4000 }, ELEV)[0] === "wet", "a summary without snow-hour temperature falls back to the snow level rule");
 ok(B.conditions(run({ tc: 30, fz: 3600 }).s, ELEV, 0).label === "Dense snow", "Best has a Dense snow conditions tag");
-ok(/temperature/.test(TIPS.quality) && /28°F/.test(TIPS.quality) && /snow level sits above this spot/.test(TIPS.quality) && /temperature/.test(TIPS.cond) && /temperature/.test(TIPS.condtag), "the quality, cond and condtag tips say they use temperature, and the quality tip names the snow level rain rule");
+const tq = (k, key = "quality") => TIPS[key]({ dataset: { q: k } });
+ok(/temperature/.test(tq("pow")) && /28°F/.test(tq("pow")) && /snow level/.test(tq("rain")) && /temperature/.test(TIPS.cond) && /temperature/.test(tq("dense", "condtag")), "the quality, cond and condtag tips say they use temperature, and the rain tip names the snow level");
 
 // Part 2. The pinned Govy file from 2026-12-29 14:38Z, with the clock at 08:16 PT.
 const GOVY = readFileSync(new URL("./fixtures/wx/govy-20261229.json", import.meta.url), "utf8");
