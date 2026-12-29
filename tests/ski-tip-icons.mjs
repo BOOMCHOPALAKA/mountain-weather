@@ -61,8 +61,8 @@ const check = (a, where) => {
   ok(a.n > 0 && a.bad.length === 0, `${where}: every tip (${a.n}: ${a.keys}) has one icon after its label, no wrap, inside its card${a.bad.length ? "; " + a.bad.slice(0, 6).join(" | ") : ""}`);
   ok(a.sw <= 390, `${where}: no horizontal overflow (${a.sw} px)`);
 };
-// Tap the icon, then points 18 px right, left, above and below it (inside the 44 px area). Each opens that tip, unless
-// another trigger or button is under that point: then that one must win (a neighbor's tap is never stolen).
+// Tap the icon, then points 18 px right, left, above and below it (inside the 44 px area). A trigger or button under the
+// finger always wins ("trg"); on plain space the nearest icon within 22 px wins ("near"), as tips.js does.
 async function iconTap(sel, where) {
   const i = p.locator(`${sel} .tip-i`).first();
   if (!(await i.count())) { ok(false, `${where}: ${sel} has an icon to tap`); return; }
@@ -72,16 +72,25 @@ async function iconTap(sel, where) {
   for (const [dx, dy] of [[0, 0], [18, 0], [-18, 0], [0, -18], [0, 18]]) {
     const x = r.x + r.width / 2 + dx, y = r.y + r.height / 2 + dy;
     const other = await p.evaluate(([x, y, key]) => { const h = document.elementFromPoint(x, y), t = h?.closest("[data-tip]"), btn = h?.closest("a, button, input, [role=tab]");
-      return t && t.dataset.tip !== key ? `tip:${t.dataset.tip}` : btn ? "button" : ""; }, [x, y, key]);
-    if (other === "button") { res.push("btn"); continue; }   // a real button keeps its own tap
+      if (t && t.dataset.tip !== key) return `trg:${t.dataset.tip}`;
+      if (btn) return "button";
+      // Plain space: the nearest icon within 22 px takes the tap (same rule as tips.js), which may be a neighbor's.
+      let best = null, bd = Infinity;
+      for (const i of document.querySelectorAll(".tip-i")) { const r = i.getBoundingClientRect(); if (!r.width) continue; const dx = Math.abs(x - r.left - r.width / 2), dy = Math.abs(y - r.top - r.height / 2);
+        if (dx <= 22 && dy <= 22 && dx + dy < bd) { bd = dx + dy; best = i.closest("[data-tip]").dataset.tip; } }
+      return best && best !== key ? `near:${best}` : ""; }, [x, y, key]);
+    if (other === "button") { res.push("trg"); continue; }   // a real button keeps its own tap
     await p.mouse.click(x, y); await p.waitForTimeout(100);
     const got = await p.evaluate(() => { const t = document.getElementById("ww-tip"); return !t || t.hidden ? "" : document.querySelector('[data-tip][aria-expanded="true"]')?.dataset.tip || "?"; });
-    res.push(other ? (got === other.slice(4) ? "nbr" : `stolen:${got}`) : got === key ? "ok" : `miss:${got || "none"}`);
+    const want = other.split(":")[1];
+    res.push(other ? (got === want ? other.split(":")[0] : `stolen:${got}`) : got === key ? "ok" : `miss:${got || "none"}`);
     await p.keyboard.press("Escape"); await p.waitForTimeout(60);
   }
   const card1 = await i.evaluate((x) => x.closest("details")?.open ?? null);
-  ok(res[0] === "ok" && res.every((x) => x === "ok" || x === "nbr" || x === "btn") && res.filter((x) => x === "ok").length >= 3 && card0 === card1,
-    `${where}: ${sel}'s icon opens its tip from a tap on it or 18 px around it, without stealing a neighbor's tap or moving the card (${res.join(" ")})`);
+  // 44 px wide: the center and 18 px left and right open this tip unless a real trigger or button is under the finger.
+  // Above and below, lines can sit 24 px apart, so there the nearer icon takes the tap ("near").
+  ok(res[0] === "ok" && res.slice(1, 3).every((x) => x === "ok" || x === "trg") && res.slice(3).every((x) => x === "ok" || x === "trg" || x === "near") && card0 === card1,
+    `${where}: ${sel}'s icon opens its tip from a tap on it or 18 px to either side, never steals a neighbor's tap, and leaves the card as it was (${res.join(" ")})`);
 }
 
 // Nearby, closed cards.
