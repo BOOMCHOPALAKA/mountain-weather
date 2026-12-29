@@ -26,7 +26,7 @@ export const TIPS = {
   overall: "Overall blends the snow, weather and conditions scores, a third each, on a 1 to 5 scale. It is a model estimate for the day named, and backcountry spots lose points for avalanche danger.",
   snow: "Snow rates the day's new snow, averaged across 4 models, plus a quarter of the 5-day total. 1 is under half an inch and 5 is 10 inches or more.",
   weather: "Weather rates visibility, clear sky and light wind for the morning or afternoon, weighted 50, 30 and 20 percent. Higher means clearer and calmer.",
-  cond: "Conditions is a guess at snow quality from new snow, the temperature at this spot while it snows, the snow level and recent thaws. Fresh powder rates high, and icy snow or rain rates low.",
+  cond: "Conditions is a model estimate of snow quality: new snow typed by the temperature at this spot while it snows, else the surface from the last 3 days (crusts, wind, settling). Fresh powder rates high, and crusts or rain rate low.",
   // Avalanche danger badges: the text depends on the level.
   avy,
   // Closed card
@@ -34,7 +34,7 @@ export const TIPS = {
   asof: "The local time at the spot for these current conditions. Main places refresh about every hour and other ski areas about every 6 hours.",
   past24: "New snow in the last 24 hours, averaged across 4 weather models (ECMWF, GFS, ICON and GEM). It is a model estimate, so a resort's report can differ.",
   next24: "New snow forecast for the next 24 hours, averaged across the same 4 models.",
-  quality: "A model estimate of snow quality from the next 24 hours of snow and the forecast temperature at this spot's elevation while it snows, or the snow level when there is no temperature. 28°F or colder is dry, 28 to 32°F dense, 32 to 34°F heavy and wet, and warmer is rain or mixed, as is 32 to 34°F when the snow level sits above this spot.",
+  quality: "A model estimate, not an observed report: with 1″ or more due in 24 hours it types the new snow by the forecast temperature at this spot while it snows (28°F or colder dry, 28 to 32°F dense, 32 to 34°F heavy and wet, and warmer, or 32 to 34°F when the snow level sits above this spot, rain). Otherwise it reads the surface from the last 3 days of snowfall, temperature and freezing level here plus forecast wind and cloud: a thaw then a freeze makes a crust, 15 mph wind packs dry new snow, and cold clear nights make it sugary.",
   pow: "A powder alert shows when the 4 models average 6 inches or more of new snow in the last 24 hours or the next 24 hours.",
   storm: "A storm alert shows when the 4 models average 18 inches or more of snow over the next 3 days.",
   rain: "The forecast snow level sits above this spot's mid elevation, so the next 24 hours of precipitation likely falls as rain there.",
@@ -50,7 +50,7 @@ export const TIPS = {
   windnow: "The forecast model's current wind at mid mountain: direction, speed and gusts (G), in mph.",
   window: "The clearest morning or afternoon in the next 3 days, scored on visibility, clear sky and light wind.",
   // Best
-  condtag: "Estimated snow quality for the day shown, from new snow, the temperature at this spot while it snows, the snow level and recent thaws. \"est.\" marks it as a model estimate.",
+  condtag: "Estimated snow quality for the day shown: new snow typed by the temperature here while it snows, else the surface from the last 3 days (crusts, wind, settling). \"est.\" marks it as a model estimate.",
   skytag: "The visibility, cloud and wind forecast for the morning or afternoon shown.",
   // Spot page
   bands: "Each band is forecast at its middle elevation. In NWAC zones the bands match NWAC's lower, middle and upper bands and show NWAC's danger rating for each.",

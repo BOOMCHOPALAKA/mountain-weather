@@ -6,7 +6,7 @@
 // Snow level is an estimate: Open-Meteo has no snow level variable, so it is the freezing level minus 1,000 ft.
 const MODELS = [["ecmwf_ifs", "ECMWF"], ["gfs_seamless", "GFS"], ["icon_seamless", "ICON"], ["gem_seamless", "GEM"]];
 import { ROAD_FACTOR, MAX_DRIVE_MI } from "./rank.js";
-import { defaultHalf, CHIPS, SPRITE, icon, targetDay, dayLabel, wxDays, rankBy, rowParts, weatherScore, weatherTag, conditions, snowKind } from "./best.js";
+import { defaultHalf, CHIPS, SPRITE, icon, targetDay, dayLabel, wxDays, rankBy, rowParts, weatherScore, weatherTag, conditions, snowKind, surfaceNow } from "./best.js";
 import { placeBands, reach, bandUrl, PRESSURE_VARS } from "./bands.js";
 import { wxKey } from "./wxstatic.js";
 import { CAMS, DANGER, auxUrl, nowFacts, nwsText, avalanche, plainSummary } from "./extras.js";
@@ -68,7 +68,7 @@ export function spread(vals) {
 const meanAt = (lists, i) => spread(lists.map((l) => l[i]))?.mid ?? null;
 
 // Raw Open-Meteo hourly response -> card numbers. nowMs picks the current hour in the response's own time zone.
-export function summarize(d, nowMs = Date.now()) {
+export function summarize(d, nowMs = Date.now(), aux = null) {
   const h = d.hourly, off = (d.utc_offset_seconds || 0) * 1000;
   const t = h.time.map((s) => Date.parse(`${s}:00Z`) - off);
   let i0 = t.findIndex((x) => x > nowMs - 3600000);
@@ -127,6 +127,12 @@ export function summarize(d, nowMs = Date.now()) {
     const tp = idx.map((i) => meanAt(temp, i)).filter(fin);   // model-mean temperature, the whole local day
     return { day: k, range: spread(per), per, hi: tp.length ? Math.max(...tp) : null, lo: tp.length ? Math.min(...tp) : null, ...snowHours(idx) };
   });
+  // The last 72 hours before the current hour as model means, for surfaceNow() in best.js (Scott, 2026-12-29). Wind,
+  // cloud and precipitation come from aux by local time, where aux has that hour (live files: from today's midnight).
+  const ah = aux?.hourly, at = new Map((ah?.time || []).map((x, j) => [x, j]));
+  const av = (k, x) => { const j = at.get(x); return j === undefined ? null : fin(ah[k]?.[j]) ? ah[k][j] : null; };
+  const past = range(Math.max(0, i0 - 72), Math.min(72, i0)).map((i) => ({ t: h.time[i], snow: meanAt(snow, i), temp: meanAt(temp, i), frz: meanAt(frz, i),
+    wind: av("wind_speed_10m", h.time[i]), cloud: av("cloud_cover", h.time[i]), precip: av("precipitation", h.time[i]) }));
   // The last 24 hours before the current hour (the file carries 3 past days), model by model.
   const back = Math.min(24, i0);
   const p24 = { range: back ? spread(snow.map((s) => windowSum(s, i0 - back, back))) : null };
@@ -134,7 +140,7 @@ export function summarize(d, nowMs = Date.now()) {
     next, p24,
     h24: { ...win(24), ...snowHours(range(i0, 24)) }, d3: win(72), d5: win(120), w7: win(168), d10: win(240),
     snowLevel: frz24.length ? Math.max(0, Math.min(...frz24) - SNOW_LEVEL_DROP_FT) : null,
-    frzNow: meanAt(frz, i0), days,
+    frzNow: meanAt(frz, i0), days, past, cur: aux?.current ?? null,
   };
 }
 
@@ -349,7 +355,7 @@ export function ratings(st, elev, day = 0, opts = {}) {
 // rating uses: the day's snow (amt) and 5-day total, the half-day sky (w, as weatherScore() reads it), conditions() and
 // the backcountry avalanche penalty.
 const SNOW_WORD = (x) => (!fin(x) ? null : x < 0.5 ? "no snow" : x < 3 ? "light snow" : x < 6 ? "moderate snow" : x < 10 ? "good snow" : "deep snow");
-const COND_WORD = { pow: "fresh powder", fresh: "new snow", packed: "packed snow", wet: "wet snow", dense: "dense snow", icy: "icy", rain: "rain" };
+const COND_WORD = { pow: "fresh powder", fresh: "new snow", packed: "packed snow", wet: "wet snow", dense: "dense snow", recent: "settling snow", facet: "sugary snow", cold: "cold snow", wind: "wind-affected", suncrust: "sun crust", soft: "soft snow", wetsurf: "wet snow", crust: "crusty", icy: "icy", rain: "rain" };
 export function halfSky(w) {
   if (!w || !fin(w.vis)) return null;
   if (w.vis < 1) return "low visibility";
@@ -381,7 +387,10 @@ export function alerts(st) {
   if (!s) return out;
   const p = s.p24?.range?.mid, n = s.h24?.range?.mid, d3 = s.d3?.range?.mid, a = st.avy;
   if (fin(a?.level) && a.level >= 3 && !a.offSeason) out.push(["avy", `Avalanche danger ${DANGER[a.level]} (${a.level})`, `Avy ${a.level} · ${DANGER[a.level]}`]);
-  if (fin(p) && p >= 6) out.push(["pow", `Powder alert: ${whole(p)}″ in the last 24 hrs`, `Powder: ${whole(p)}″ fresh`]);
+  // Snow that has already blown around is not called powder (Scott, 2026-12-29: surface model).
+  const blown = fin(p) && p >= 6 && s.past && surfaceNow(s.past, st.elev, s.cur)?.[0] === "wind";
+  if (blown) out.push(["pow", `New snow: ${whole(p)}″ in the last 24 hrs, wind-affected`, `${whole(p)}″ new, wind-affected`]);
+  else if (fin(p) && p >= 6) out.push(["pow", `Powder alert: ${whole(p)}″ in the last 24 hrs`, `Powder: ${whole(p)}″ fresh`]);
   else if (fin(n) && n >= 6) out.push(["pow", `Powder alert: ${whole(n)}″ in the next 24 hrs`, `Powder: ${whole(n)}″ coming`]);
   if (fin(d3) && d3 >= 18) out.push(["storm", `Big storm: ${whole(d3)}″ in 3 days`, `Storm: ${whole(d3)}″`]);
   if (fin(n) && n >= 0.5 && quality(s, st.elev)?.[0] === "rain") out.push(["rain", "Rain at mid mountain in the next 24 hrs", "Rain mid-mountain"]);
@@ -469,7 +478,8 @@ export function quality(s, elev) {
   const h = s.h24, past = s.days.reduce((a, d) => a + (d.snow || 0), 0);
   const k = snowKind(h.range?.mid, elev, h.snowT, h.snowSL, s.snowLevel);
   if (k) return [k, k === "fresh" && fin(h.snowT) && h.snowT <= 20 ? "Light dry snow" : Q_LABEL[k]];
-  return past >= 6 ? ["recent", "Settling recent snow"] : ["old", "No new snow"];
+  // No new snow due: the surface now from the last 72 h (surfaceNow()); an old cached summary without them keeps the old read.
+  return (s.past && surfaceNow(s.past, elev, s.cur)) || (past >= 6 ? ["recent", "Settling recent snow"] : ["old", "No new snow"]);
 }
 const SAVED = new Map();
 // fav: true = saved (filled star removes), false = not saved (outline star saves), null = a default resort (no star).
@@ -842,7 +852,7 @@ ${SPRITE}<div id="st-cta"></div>
   function seed(s, d) {
     const later = (key, p) => p.catch(() => null).then((v) => { const cur = state.get(s.id); if (cur?.state === "ok") { cur[key] = v; draw(); } });
     let sum;
-    try { sum = summarize(d.fc); } catch (e) { state.set(s.id, { state: "error", why: String(e) }); return; }
+    try { sum = summarize(d.fc, Date.now(), d.aux); } catch (e) { state.set(s.id, { state: "error", why: String(e) }); return; }
     const prev = state.get(s.id);
     state.set(s.id, { state: "ok", sum, raw: d.fc, aux: d.aux, at: d.at, src: d.src, now: d.aux?.current ? nowFacts(d.aux.current) : null,
       wxd: wxDays(d.aux), depth: prev?.depth, nws: prev?.nws, avy: prev?.avy, bands: prev?.bands });

@@ -16,7 +16,9 @@ import { wxDays, weatherScore, weatherTag } from "../../best.js";
 
 const MODELS = ["ecmwf_ifs", "gfs_seamless", "icon_seamless", "gem_seamless"];
 const fin = (x) => typeof x === "number" && Number.isFinite(x);
-const QUALITY = { pow: "powder", fresh: "fresh snow", dense: "dense new snow", wet: "heavy wet snow", rain: "rain at mid mountain", recent: "settling recent snow", old: "old snow, no new snow" };
+const QUALITY = { pow: "powder", fresh: "fresh snow", dense: "dense new snow", wet: "heavy wet snow", rain: "rain at mid mountain", recent: "settling recent snow", old: "old snow, no new snow",
+  wind: "wind-affected snow", rcrust: "rain crust", mfcrust: "melt-freeze crust", suncrust: "sun crust on sunny slopes", soft: "soft, thawed snow",
+  facet: "sugary, faceted snow", cold: "cold settled snow", wetsurf: "wet surface", rainsnow: "rain on snow" };
 // Snow amounts in words: under half an inch is "a trace", then whole inches.
 const inch = (x) => (!fin(x) || x < 0.5 ? null : Math.round(x));
 const amt = (r) => {
@@ -75,7 +77,7 @@ function peak(hs) {
 export function summaryText(file, elevFt, nowMs = Date.now()) {
   const fc = file?.fc;
   if (!fc?.hourly?.time) return null;
-  const s = summarize(fc, nowMs);
+  const s = summarize(fc, nowMs, file.aux);
   const today = s.next[0]?.day;
   if (!today) return null;
   const hs = hours(fc, nowMs);

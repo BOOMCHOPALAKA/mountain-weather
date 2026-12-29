@@ -89,13 +89,83 @@ export function snowKind(n, elev, snowT, snowSL, sl) {
   return near && sl >= elev ? "rain" : near && sl >= elev - 1500 ? "wet" : n >= 6 ? "pow" : "fresh";
 }
 
+// Surface now (Scott, 2026-12-29; sources in docs/snow-quality.md). hours: the last 72 h before now, oldest first, as
+// model means { t: local "YYYY-MM-DDTHH:MM", snow (in), temp (°F at the spot), frz (ft), wind (mph) and cloud (%), each
+// null when the file lacks it }. cur: aux.current. Returns [key, label], or null with no hours. Rules, in order:
+//   wet now:  33°F or warmer now or for the last 3 hours ("Rain on snow" when the current weather code is rain)
+//   wind:     2 in or more of dry snow (30°F or colder) since the last thaw, then 3 or more hours at 15 mph or more
+//   recent:   2 in or more since the last thaw ("over a crust" when a thaw and refreeze sit under it)
+//   crust:    a thaw (33°F or warmer), then a refreeze (28°F or colder). Rain crust when the thaw had rain (aux
+//             precipitation; without it, warm hours within 6 h of snowfall under cloud with the snow level above the
+//             spot); sun crust when the thaw was only in clear afternoons; else melt-freeze crust
+//   soft:     a thaw in the 72 h with no refreeze since
+//   sun:      a clear afternoon (10 to 16 h, cloud under 30%) at 28°F or warmer, then a night at 25°F or colder
+//   facets:   3 or more clear nights (cloud under 30%) with every hour under 28°F and under 1 in of snow
+//   cold:     every hour under 28°F; else old snow.
+// Sun and facets need past cloud, which the live files carry only from today's midnight (aux past_days would add it).
+const MELT_F = 33, FREEZE_F = 28, WIND_MPH = 15, RAIN_CODES = [61, 63, 65, 66, 67, 80, 81, 82];
+export function surfaceNow(hours, elev, cur = null) {
+  const H = (hours || []).filter((h) => fin(h.temp));
+  if (!H.length) return null;
+  const n = H.length, melt = (h) => h.temp >= MELT_F, snowing = (h) => fin(h.snow) && h.snow >= 0.02;
+  const snowSum = (a) => a.reduce((x, h) => x + (snowing(h) ? h.snow : 0), 0);
+  const tNow = fin(cur?.temperature_2m) ? cur.temperature_2m : H[n - 1].temp;
+  if (tNow >= MELT_F || H.slice(-3).every(melt)) return RAIN_CODES.includes(cur?.weather_code) ? ["rainsnow", "Rain on snow"] : ["wetsurf", "Wet surface"];
+  let last = -1;
+  H.forEach((h, i) => { if (melt(h)) last = i; });
+  const after = H.slice(last + 1), fresh = snowSum(after), snowH = after.filter(snowing);
+  const refrozen = last >= 0 && after.some((h) => h.temp <= FREEZE_F);
+  if (fresh >= 2) {
+    const snowT = snowH.reduce((a, h) => a + h.temp * h.snow, 0) / snowH.reduce((a, h) => a + h.snow, 0);
+    const windy = H.slice(H.indexOf(snowH[0])).filter((h) => fin(h.wind) && h.wind >= WIND_MPH).length;
+    if (snowT <= 30 && windy >= 3) return ["wind", "Wind-affected snow"];
+    if (refrozen && fresh < 6) return ["recent", "Recent snow over a crust"];
+    return ["recent", fresh >= 6 ? "Settling recent snow" : "Recent snow"];
+  }
+  const hr = (h) => +h.t.slice(11, 13), clear = (a) => { const c = a.map((h) => h.cloud).filter(fin); return c.length >= a.length / 2 && c.length > 0 && c.reduce((x, y) => x + y, 0) / c.length < 30; };
+  if (refrozen) {
+    let a = last;
+    while (a > 0 && melt(H[a - 1])) a--;
+    const spell = H.slice(a, last + 1);
+    const nearSnow = (i) => H.slice(Math.max(0, i - 6), i + 7).some(snowing);
+    const rain = spell.some((h, k) => (fin(h.precip) ? h.precip >= 0.01 : nearSnow(a + k) && (!fin(h.cloud) || h.cloud >= 80))
+      && (!fin(h.frz) || !fin(elev) || h.frz - 1000 >= elev));
+    if (rain) return ["rcrust", "Rain crust"];
+    if (spell.every((h) => hr(h) >= 10 && hr(h) < 17) && clear(spell)) return ["suncrust", "Sun crust on sunny slopes"];
+    return ["mfcrust", "Melt-freeze crust"];
+  }
+  if (last >= 0) return ["soft", "Soft, thawed snow"];
+  const byDay = new Map();
+  H.forEach((h, i) => { const d = h.t.slice(0, 10); if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(i); });
+  for (const idx of [...byDay.values()].reverse()) {
+    const noon = idx.filter((i) => hr(H[i]) >= 10 && hr(H[i]) < 17).map((i) => H[i]);
+    if (noon.length < 4 || !clear(noon) || Math.max(...noon.map((h) => h.temp)) < 28) continue;
+    const later = H.slice(idx[idx.length - 1] + 1);
+    if (later.some((h) => h.temp <= 25) && snowSum(later) < 2) return ["suncrust", "Sun crust on sunny slopes"];
+  }
+  const cold = H.every((h) => h.temp < FREEZE_F);
+  const nights = [...byDay.keys()].filter((d) => clear(H.filter((h) => (h.t.slice(0, 10) === d && hr(h) >= 20) || (h.t.slice(0, 10) > d && h.t.slice(0, 10) <= nextDay(d) && hr(h) < 6)))).length;
+  if (cold && nights >= 3 && snowSum(H) < 1) return ["facet", "Sugary, faceted snow"];
+  return cold ? ["cold", "Cold settled snow"] : ["old", "Packed old snow"];
+}
+const nextDay = (d) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); };
+
 // Conditions estimate for the ranked day (extends totals.js quality()): new snow on that day typed by snowKind(),
 // else a freeze-thaw read from the last 3 days' highs. A model estimate, never observed.
-const COND = { pow: ["Powder", "snow", 100], fresh: ["New snow", "snow", 75], dense: ["Dense snow", "snow", 60], packed: ["Packed", "flat", 55], wet: ["Cascade concrete", "drop", 35], icy: ["Icy", "ice", 25], rain: ["Rain", "drop", 10] };
+const COND = { pow: ["Powder", "snow", 100], fresh: ["New snow", "snow", 75], recent: ["Settling snow", "snow", 65], dense: ["Dense snow", "snow", 60],
+  facet: ["Sugary snow", "flat", 60], packed: ["Packed", "flat", 55], cold: ["Cold settled", "flat", 55], wind: ["Wind-affected", "wind", 45],
+  suncrust: ["Sun crust", "ice", 45], soft: ["Soft snow", "drop", 45], wet: ["Cascade concrete", "drop", 35], wetsurf: ["Wet snow", "drop", 30], crust: ["Crust", "ice", 25],
+  icy: ["Icy", "ice", 25], rain: ["Rain", "drop", 10] };
+// surfaceNow() keys -> COND keys for a day without new snow.
+const SURF_COND = { wind: "wind", recent: "recent", rcrust: "crust", mfcrust: "crust", suncrust: "suncrust", soft: "soft", facet: "facet", cold: "cold", old: "packed", wetsurf: "wetsurf", rainsnow: "wetsurf" };
 export function conditions(s, elev, day) {
   const d = s.next[day];
   let k = snowKind(d?.range?.mid, elev, d?.snowT, d?.snowSL, s.snowLevel);
-  if (!k) {
+  const surf = s.past ? surfaceNow(s.past, elev, s.cur) : null;
+  // Today, snow that already fell and blew around reads wind-affected, not new.
+  if (day === 0 && surf?.[0] === "wind" && ["pow", "fresh", "dense"].includes(k)) k = "wind";
+  if (!k && surf) k = SURF_COND[surf[0]] || "packed";
+  else if (!k) {
     const thaw = s.days.some((d) => fin(d.hi) && d.hi > 34);
     const cold = fin(s.frzNow) && fin(elev) && s.frzNow < elev;
     k = thaw && cold ? "icy" : "packed";
