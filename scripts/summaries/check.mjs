@@ -1,11 +1,12 @@
-// scripts/summaries/check.mjs <wxDir> <summaries.json>: exits 1 on any problem. Runs in the Pages job after write.mjs.
+// scripts/summaries/check.mjs <wxDir> <summaries.json> [nowISO]: exits 1 on any problem. Runs in the Pages job after write.mjs.
 // Every spot file in wxDir needs a summary; each summary is plain text the page can show as is.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-const [wxDir, sumFile] = process.argv.slice(2);
+const [wxDir, sumFile, nowIso] = process.argv.slice(2);   // nowIso: tests pin the clock; Pages omits it
+const now = nowIso ? Date.parse(nowIso) : Date.now();
 const s = JSON.parse(readFileSync(sumFile, "utf8"));
 const bad = [];
-if (!s.at || Number.isNaN(Date.parse(s.at)) || Date.now() - Date.parse(s.at) > 3600000) bad.push("missing or old at");
+if (!s.at || Number.isNaN(Date.parse(s.at)) || now - Date.parse(s.at) > 3600000) bad.push("missing or old at");
 const ids = readdirSync(wxDir).filter((f) => f.endsWith(".json") && f !== "index.json" && !f.startsWith("b_"))
   .map((f) => { try { return JSON.parse(readFileSync(join(wxDir, f), "utf8")); } catch { return null; } }).filter((d) => d?.id && d.fc).map((d) => d.id).filter((id, i, all) => all.indexOf(id) === i);   // two Stratton files share one id
 for (const id of ids) {

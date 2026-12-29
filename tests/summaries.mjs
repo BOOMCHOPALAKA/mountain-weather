@@ -53,6 +53,10 @@ eq(summaryText(dry, 5000, NOW),
   "No new snow in the next 3 days. The last 3 days brought 12 inches. Snow quality estimate: settling recent snow. Best weather window: this morning, good weather. Next 24 hours: near 25°F at mid mountain, wind up to 10 mph, gusts 15.",
   "dry: no snow ahead, what the last 3 days brought, settling snow");
 
+// 3b. The same storm at 30°F while it snows reads dense new snow (Scott, 2026-12-29: temperature at elevation).
+const dense = file({ snow: (t, i) => (inWin(t, "2026-12-24T18:00", "2026-12-25T06:00") ? [0.5, 0.75, 1, 0.75][i] : 0), temp: () => 30, frz: () => 3000 });
+ok(/Snow quality estimate: dense new snow\./.test(summaryText(dense, 5000, NOW) || ""), `30°F snow reads dense new snow (${summaryText(dense, 5000, NOW)?.match(/Snow quality[^.]*/)?.[0]})`);
+
 // 4. The afternoon is past: at 4:30 PM, "this afternoon" is not offered.
 const late = Date.parse("2026-12-25T00:30:00Z");
 ok(!/this (morning|afternoon)/.test(summaryText(dry, 5000, late)), `after 4 PM the window skips today (${summaryText(dry, 5000, late).match(/Best weather window: [^.]*/)?.[0]})`);
@@ -70,10 +74,12 @@ const all = writeAll(wx, NOW);
 ok(Object.keys(all).join(",") === "at,spots" && all.at === new Date(NOW).toISOString(), "output keeps the { at, spots } shape");
 ok(Object.keys(all.spots).sort().join(",") === "alpental,osm:Mt. Bachelor|OR" && Object.values(all.spots).every((e) => typeof e.text === "string" && e.cam === false), "one { text, cam: false } per spot id; index and band files are skipped");
 const out = join(dir, "summaries.json");
-execFileSync("node", ["scripts/summaries/write.mjs", wx, out]);
-ok(execFileSync("node", ["scripts/summaries/check.mjs", wx, out], { encoding: "utf8" }).startsWith("OK: 2 spots"), "check.mjs passes the written file");
-writeFileSync(out, JSON.stringify({ at: new Date().toISOString(), spots: { alpental: { text: "Snow is coming — a lot of it, more than forty characters.", cam: false } } }));
-let failed = false; try { execFileSync("node", ["scripts/summaries/check.mjs", wx, out], { encoding: "utf8" }); } catch (e) { failed = /has a dash/.test(e.stdout) && /Bachelor.*missing/.test(e.stdout); }
+// The CLI runs get the same pinned clock, so the result does not depend on the day the suite runs.
+const NOW_ISO = new Date(NOW).toISOString();
+execFileSync("node", ["scripts/summaries/write.mjs", wx, out, NOW_ISO]);
+ok(execFileSync("node", ["scripts/summaries/check.mjs", wx, out, NOW_ISO], { encoding: "utf8" }).startsWith("OK: 2 spots"), "check.mjs passes the written file");
+writeFileSync(out, JSON.stringify({ at: NOW_ISO, spots: { alpental: { text: "Snow is coming — a lot of it, more than forty characters.", cam: false } } }));
+let failed = false; try { execFileSync("node", ["scripts/summaries/check.mjs", wx, out, NOW_ISO], { encoding: "utf8" }); } catch (e) { failed = /has a dash/.test(e.stdout) && /Bachelor.*missing/.test(e.stdout); }
 ok(failed, "check.mjs fails a missing spot and a dash");
 
 // No AI in any workflow or in the summaries scripts.

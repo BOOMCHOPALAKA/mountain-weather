@@ -1,7 +1,7 @@
 // scripts/summaries/write.mjs: writes summaries.json from the forecast files, with no AI and no API key (Scott,
 // 2026-12-25: "do no ai"). Runs in .github/workflows/pages.yml right after scripts/wx/build.mjs, so every deploy
 // carries a fresh takeaway for every tracked spot. The same input always gives the same sentences.
-//   node scripts/summaries/write.mjs <wxDir> <summaries.json>
+//   node scripts/summaries/write.mjs <wxDir> <summaries.json> [nowISO]   (nowISO: tests pin the clock; Pages omits it)
 // Output, the shape totals.js reads: { at, spots: { <spot id>: { text, cam: false } } }.
 // Each text has up to four short sentences, built from the 4-model mean:
 //   snow:    "6 to 9 inches in the next 24 hours, 14 over 3 days, most of it Saturday night."
@@ -16,7 +16,7 @@ import { wxDays, weatherScore, weatherTag } from "../../best.js";
 
 const MODELS = ["ecmwf_ifs", "gfs_seamless", "icon_seamless", "gem_seamless"];
 const fin = (x) => typeof x === "number" && Number.isFinite(x);
-const QUALITY = { pow: "powder", fresh: "fresh snow", wet: "heavy wet snow", rain: "rain at mid mountain", recent: "settling recent snow", old: "old snow, no new snow" };
+const QUALITY = { pow: "powder", fresh: "fresh snow", dense: "dense new snow", wet: "heavy wet snow", rain: "rain at mid mountain", recent: "settling recent snow", old: "old snow, no new snow" };
 // Snow amounts in words: under half an inch is "a trace", then whole inches.
 const inch = (x) => (!fin(x) || x < 0.5 ? null : Math.round(x));
 const amt = (r) => {
@@ -137,8 +137,8 @@ export function writeAll(wxDir, nowMs = Date.now()) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [wxDir = "wx", outFile = "summaries.json"] = process.argv.slice(2);
-  const out = writeAll(wxDir);
+  const [wxDir = "wx", outFile = "summaries.json", nowIso] = process.argv.slice(2);
+  const out = writeAll(wxDir, nowIso ? Date.parse(nowIso) : Date.now());
   writeFileSync(outFile, JSON.stringify(out, null, 1) + "\n");
   console.log(`summaries: ${Object.keys(out.spots).length} spots written to ${outFile}`);
 }
