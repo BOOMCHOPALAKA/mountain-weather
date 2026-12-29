@@ -6,7 +6,7 @@
 // Snow level is an estimate: Open-Meteo has no snow level variable, so it is the freezing level minus 1,000 ft.
 const MODELS = [["ecmwf_ifs", "ECMWF"], ["gfs_seamless", "GFS"], ["icon_seamless", "ICON"], ["gem_seamless", "GEM"]];
 import { ROAD_FACTOR, MAX_DRIVE_MI } from "./rank.js";
-import { defaultHalf, CHIPS, SPRITE, icon, targetDay, dayLabel, wxDays, rankBy, rowParts, weatherScore, weatherTag, conditions } from "./best.js";
+import { defaultHalf, CHIPS, SPRITE, icon, targetDay, dayLabel, wxDays, rankBy, rowParts, weatherScore, weatherTag, conditions, snowKind } from "./best.js";
 import { placeBands, reach, bandUrl, PRESSURE_VARS } from "./bands.js";
 import { wxKey } from "./wxstatic.js";
 import { CAMS, DANGER, auxUrl, nowFacts, nwsText, avalanche, plainSummary } from "./extras.js";
@@ -80,6 +80,21 @@ export function summarize(d, nowMs = Date.now()) {
     const per = snow.map((s) => windowSum(s, i0, n));
     return { range: spread(per), per: MODELS.map(([, name], k) => [name, per[k]]) };
   };
+  // Snow hours (Scott, 2026-12-29): the snowfall-weighted model-mean temperature at the spot's elevation and
+  // snow level (freezing level minus 1,000 ft) over the hours that snow at least 0.02 in. null when none snow.
+  const snowHours = (idx) => {
+    let w = 0, tw = 0, sw = 0, tn = 0, sn = 0;
+    for (const i of idx) {
+      const s = meanAt(snow, i);
+      if (!fin(s) || s < 0.02) continue;
+      w += s;
+      const tp = meanAt(temp, i), fz = meanAt(frz, i);
+      if (fin(tp)) { tw += tp * s; tn += s; }
+      if (fin(fz)) { sw += Math.max(0, fz - SNOW_LEVEL_DROP_FT) * s; sn += s; }
+    }
+    return { snowT: w && tn ? tw / tn : null, snowSL: w && sn ? sw / sn : null };
+  };
+  const range = (a, n) => { const r = []; for (let i = a; i < Math.min(a + n, t.length); i++) r.push(i); return r; };
   // Next 24 h snow level: the lowest model-mean freezing level in the next 24 h, minus 1,000 ft.
   const frz24 = [];
   for (let i = i0; i < Math.min(i0 + 24, t.length); i++) { const m = meanAt(frz, i); if (fin(m)) frz24.push(m); }
@@ -110,14 +125,14 @@ export function summarize(d, nowMs = Date.now()) {
   const next = [...fwd].slice(0, 10).map(([k, idx]) => {
     const per = snow.map((s) => windowSum(idx.map((i) => s[i]), 0, idx.length));
     const tp = idx.map((i) => meanAt(temp, i)).filter(fin);   // model-mean temperature, the whole local day
-    return { day: k, range: spread(per), per, hi: tp.length ? Math.max(...tp) : null, lo: tp.length ? Math.min(...tp) : null };
+    return { day: k, range: spread(per), per, hi: tp.length ? Math.max(...tp) : null, lo: tp.length ? Math.min(...tp) : null, ...snowHours(idx) };
   });
   // The last 24 hours before the current hour (the file carries 3 past days), model by model.
   const back = Math.min(24, i0);
   const p24 = { range: back ? spread(snow.map((s) => windowSum(s, i0 - back, back))) : null };
   return {
     next, p24,
-    h24: win(24), d3: win(72), d5: win(120), w7: win(168), d10: win(240),
+    h24: { ...win(24), ...snowHours(range(i0, 24)) }, d3: win(72), d5: win(120), w7: win(168), d10: win(240),
     snowLevel: frz24.length ? Math.max(0, Math.min(...frz24) - SNOW_LEVEL_DROP_FT) : null,
     frzNow: meanAt(frz, i0), days,
   };
@@ -334,7 +349,7 @@ export function ratings(st, elev, day = 0, opts = {}) {
 // rating uses: the day's snow (amt) and 5-day total, the half-day sky (w, as weatherScore() reads it), conditions() and
 // the backcountry avalanche penalty.
 const SNOW_WORD = (x) => (!fin(x) ? null : x < 0.5 ? "no snow" : x < 3 ? "light snow" : x < 6 ? "moderate snow" : x < 10 ? "good snow" : "deep snow");
-const COND_WORD = { pow: "fresh powder", fresh: "new snow", packed: "packed snow", wet: "wet snow", icy: "icy", rain: "rain" };
+const COND_WORD = { pow: "fresh powder", fresh: "new snow", packed: "packed snow", wet: "wet snow", dense: "dense snow", icy: "icy", rain: "rain" };
 export function halfSky(w) {
   if (!w || !fin(w.vis)) return null;
   if (w.vis < 1) return "low visibility";
@@ -447,16 +462,13 @@ function dailyBars(s) {
       <span class="st-dn">${i === s.days.length ? "Tod" : wd(c.day)}</span>
     </div>`).join("")}</div>`;
 }
-// Snow quality tag (Lisa, 2026-12-18). An estimate from the next 24 h mean snow and the lowest snow level
-// against the spot's mid elevation: rain if the snow level sits above mid, heavy wet snow within 1,500 ft.
+// Snow quality tag (Lisa, 2026-12-18; temperature added for Scott, 2026-12-29). The next 24 h mean snow typed by
+// snowKind() from the temperature at this spot's elevation and the snow level over the hours that snow.
+const Q_LABEL = { rain: "Rain at mid mountain", wet: "Heavy wet snow", dense: "Dense new snow", pow: "Powder day", fresh: "Fresh snow" };
 export function quality(s, elev) {
-  const n = s.h24.range?.mid, sl = s.snowLevel, past = s.days.reduce((a, d) => a + (d.snow || 0), 0);
-  const near = fin(sl) && fin(elev);
-  if (fin(n) && n >= 1) {
-    if (near && sl >= elev) return ["rain", "Rain at mid mountain"];
-    if (near && sl >= elev - 1500) return ["wet", "Heavy wet snow"];
-    return n >= 6 ? ["pow", "Powder day"] : ["fresh", "Fresh snow"];
-  }
+  const h = s.h24, past = s.days.reduce((a, d) => a + (d.snow || 0), 0);
+  const k = snowKind(h.range?.mid, elev, h.snowT, h.snowSL, s.snowLevel);
+  if (k) return [k, k === "fresh" && fin(h.snowT) && h.snowT <= 20 ? "Light dry snow" : Q_LABEL[k]];
   return past >= 6 ? ["recent", "Settling recent snow"] : ["old", "No new snow"];
 }
 const SAVED = new Map();
@@ -601,8 +613,11 @@ export function windUrl(s) {
 }
 const HOURS = 72;
 // One small SVG chart. rows: values per hour (null for gaps). kind "bar" or "line"; band: [lo[], hi[]] drawn light.
-function chart({ title, unit, days, vals, band, kind = "line", ref, refLabel, min = null, color = "var(--accent)" }) {
-  const W = 340, H = 96, padL = 34, padR = 6, padT = 8, padB = 16, n = vals.length;
+// ax (Scott, 2026-12-29): { hours: [{i, label}] at 6a/12p/6p, days: [{i, label}] at each midnight, now: the hour
+// fraction past the first column }. Day dividers are solid with the weekday on top, hour labels sit along the bottom
+// and a dashed accent line marks now.
+export function chart({ title, unit, ax, vals, band, kind = "line", ref, refLabel, min = null, color = "var(--accent)" }) {
+  const W = 340, H = 112, padL = 34, padR = 6, padT = 18, padB = 18, n = vals.length;
   const all = [...vals, ...(band ? [...band[0], ...band[1]] : []), ...(fin(ref) ? [ref] : [])].filter(fin);
   if (!all.length) return `<div class="sp-chart"><p class="sp-ct">${title}</p><p class="muted">No data.</p></div>`;
   let lo = min ?? Math.min(...all), hi = Math.max(...all);
@@ -616,10 +631,14 @@ function chart({ title, unit, days, vals, band, kind = "line", ref, refLabel, mi
     : `${band ? `<path d="${band[1].map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(fin(v) ? v : lo).toFixed(1)}`).join("")}${band[0].map((v, i) => [i, v]).reverse().map(([i, v]) => `L${x(i).toFixed(1)},${y(fin(v) ? v : lo).toFixed(1)}`).join("")}Z" class="sp-band"/>` : ""}
        <path d="${path(vals)}" fill="none" stroke="${color}" stroke-width="2"/>`;
   const refLine = fin(ref) && ref >= lo && ref <= hi ? `<line x1="${padL}" x2="${W - padR}" y1="${y(ref).toFixed(1)}" y2="${y(ref).toFixed(1)}" class="sp-ref"/><text x="${W - padR}" y="${(y(ref) - 3).toFixed(1)}" text-anchor="end" class="sp-tx">${refLabel}</text>` : "";
-  const ticks = days.map((d) => `<line x1="${x(d.i) - (W - padL - padR) / n / 2}" x2="${x(d.i) - (W - padL - padR) / n / 2}" y1="${padT}" y2="${H - padB}" class="sp-grid"/><text x="${x(d.i) + 2}" y="${H - 4}" class="sp-tx">${d.label}</text>`).join("");
+  const yT = padT - 5, yB = H - padB, nowX = x(ax?.now ?? 0), NOW_W = 26;
+  const hours = (ax?.hours || []).filter((d) => x(d.i) + 9 <= W).map((d) => `<line x1="${x(d.i).toFixed(1)}" x2="${x(d.i).toFixed(1)}" y1="${padT}" y2="${yB + 3}" class="sp-hr"/><text x="${x(d.i).toFixed(1)}" y="${H - 3}" text-anchor="middle" class="sp-tx sp-hl">${d.label}</text>`).join("");
+  const dayl = (ax?.days || []).map((d) => `<line x1="${x(d.i).toFixed(1)}" x2="${x(d.i).toFixed(1)}" y1="${padT - 14}" y2="${yB}" class="sp-day"/><text x="${Math.max(x(d.i) + 3, nowX + NOW_W).toFixed(1)}" y="${yT}" class="sp-tx sp-dl">${d.label}</text>`).join("");
+  const nowl = ax ? `<line x1="${nowX.toFixed(1)}" x2="${nowX.toFixed(1)}" y1="${padT - 14}" y2="${yB}" class="sp-now"/><text x="${(nowX + 3).toFixed(1)}" y="${yT}" class="sp-tx sp-nl">Now</text>` : "";
+  const ticks = hours + dayl;
   const fmt = (v) => (Math.abs(v) >= 1000 ? `${Math.round(v / 100) / 10}k` : Math.abs(v) < 10 && v % 1 ? v.toFixed(1) : Math.round(v));
   return `<div class="sp-chart"><p class="sp-ct">${title} <small>${unit}</small></p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">
-    <text x="2" y="${padT + 8}" class="sp-tx">${fmt(hi)}</text><text x="2" y="${H - padB}" class="sp-tx">${fmt(lo)}</text>${ticks}${body}${refLine}</svg></div>`;
+    <text x="2" y="${padT + 8}" class="sp-tx">${fmt(hi)}</text><text x="2" y="${H - padB}" class="sp-tx">${fmt(lo)}</text>${ticks}${body}${refLine}${nowl}</svg></div>`;
 }
 function spotPage(spot, st, fav, refresh) {
   const star = `<button type="button" class="st-x${fav ? " on" : ""}" data-${fav ? "unfav" : "fav"}="${esc(spot.id)}" aria-pressed="${fav}" aria-label="${fav ? "Remove" : "Save"} ${esc(spot.name)} ${fav ? "from" : "to"} favorites">${fav ? "★" : "☆"}</button>`;
@@ -637,15 +656,20 @@ function spotPage(spot, st, fav, refresh) {
   const per = (v) => MODELS.map(([m]) => h[`${v}_${m}`] || []);
   const stat = (lists) => idx.map((i) => spread(lists.map((l) => l[i])));
   const snow = stat(per("snowfall")), temp = stat(per("temperature_2m")), frz = stat(per("freezing_level_height"));
-  const days = idx.map((i, k) => [k, h.time[i]]).filter(([k, t]) => k === 0 || t.slice(11, 13) === "00")
-    .map(([k, t]) => ({ i: k, label: k === 0 ? "Now" : new Date(`${t.slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" }) }));
+  // Time axis (Scott, 2026-12-29): local hour labels at 6a, 12p and 6p, a divider at each midnight, a now marker.
+  const ax = { hours: [], days: [], now: Math.min(1, Math.max(0, (now - (Date.parse(`${h.time[i0]}:00Z`) - off)) / 3600000)) };
+  idx.forEach((i, k) => {
+    const t = h.time[i], hr = +t.slice(11, 13);
+    if (hr === 0 && k > 0) ax.days.push({ i: k, label: new Date(`${t.slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" }) });
+    else if (hr && hr % 6 === 0) ax.hours.push({ i: k, label: hr === 12 ? "12p" : hr < 12 ? `${hr}a` : `${hr - 12}p` });
+  });
   const mid = (a) => a.map((r) => r?.mid ?? null), lo = (a) => a.map((r) => r?.lo ?? null), hi = (a) => a.map((r) => r?.hi ?? null);
   let windBlock = '<div class="sp-chart"><p class="sp-ct">Wind</p><p class="muted">Loading…</p></div>';
   if (!wind?.hourly) windBlock = '<div class="sp-chart"><p class="sp-ct">Wind</p><p class="muted">Wind forecast unavailable right now.</p></div>';
   else {
     const wh = wind.hourly, j0 = Math.max(0, wh.time.indexOf(h.time[i0]));
     const take = (a) => idx.map((_, k) => a?.[j0 + k] ?? null);
-    windBlock = chart({ title: "Wind", unit: "mph · line is speed, light area reaches the gusts", days, vals: take(wh.wind_speed_10m), band: [take(wh.wind_speed_10m), take(wh.wind_gusts_10m)], min: 0 });
+    windBlock = chart({ title: "Wind", unit: "mph · line is speed, light area reaches the gusts", ax, vals: take(wh.wind_speed_10m), band: [take(wh.wind_speed_10m), take(wh.wind_gusts_10m)], min: 0 });
   }
   const s = st.sum;
   const models = `<div class="sp-models"><p class="st-sec">Snow by model, next 10 days <small>in</small></p><table><thead><tr><th></th>${MODELS.map(([, n]) => `<th>${n}</th>`).join("")}</tr></thead><tbody>
@@ -657,9 +681,9 @@ function spotPage(spot, st, fav, refresh) {
     ${bandsBlock(spot, st)}
     ${deep.snow}
     <div class="sp-charts"><p class="st-sec">Next 72 hours <small>model average; light shading is the lowest to highest model</small></p>
-      ${chart({ title: "Snow per hour", unit: "in", days, vals: mid(snow), band: [lo(snow), hi(snow)], kind: "bar", min: 0 })}
-      ${chart({ title: "Temperature", unit: "°F", days, vals: mid(temp), band: [lo(temp), hi(temp)], ref: 32, refLabel: "32°" })}
-      ${chart({ title: "Freezing level", unit: "ft · dashed line is this spot", days, vals: mid(frz), band: [lo(frz), hi(frz)], ref: spot.elev_ft, refLabel: fin(spot.elev_ft) ? `${ft(spot.elev_ft)} ft` : "" })}
+      ${chart({ title: "Snow per hour", unit: "in", ax, vals: mid(snow), band: [lo(snow), hi(snow)], kind: "bar", min: 0 })}
+      ${chart({ title: "Temperature", unit: "°F", ax, vals: mid(temp), band: [lo(temp), hi(temp)], ref: 32, refLabel: "32°" })}
+      ${chart({ title: "Freezing level", unit: "ft · dashed line is this spot", ax, vals: mid(frz), band: [lo(frz), hi(frz)], ref: spot.elev_ft, refLabel: fin(spot.elev_ft) ? `${ft(spot.elev_ft)} ft` : "" })}
       ${windBlock}</div>
     ${models}
     ${deep.past}

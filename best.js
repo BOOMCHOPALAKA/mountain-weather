@@ -73,14 +73,29 @@ export function weatherTag(w) {
   return ["partly", "Partly cloudy", "partly"];
 }
 
-// Conditions estimate for the ranked day (extends totals.js quality()): new snow on that day against the snow level
-// at mid elevation, else a freeze-thaw read from the last 3 days' highs. A model estimate, never observed.
-const COND = { pow: ["Powder", "snow", 100], fresh: ["New snow", "snow", 75], packed: ["Packed", "flat", 55], wet: ["Cascade concrete", "drop", 35], icy: ["Icy", "ice", 25], rain: ["Rain", "drop", 10] };
+// New snow type (Scott, 2026-12-29). n: new snow in inches. snowT and snowSL: the snowfall-weighted temperature at the
+// spot's elevation and snow level over the hours that snow (summarize()). Bands: above 34°F rain or mixed, 32 to 34
+// wet, 28 to 32 dense, 28 and below dry. With no snow-hour temperature (an old cached summary), the old rule: the
+// lowest 24 h snow level against mid elevation. The files carry no precipitation, so no snow-to-liquid ratio.
+export function snowKind(n, elev, snowT, snowSL, sl) {
+  if (!fin(n) || n < 1) return null;
+  if (fin(snowT)) {
+    if (snowT >= 34 || (snowT > 32 && fin(snowSL) && fin(elev) && snowSL >= elev)) return "rain";
+    if (snowT > 32) return "wet";
+    if (snowT > 28) return "dense";
+    return n >= 6 ? "pow" : "fresh";
+  }
+  const near = fin(sl) && fin(elev);
+  return near && sl >= elev ? "rain" : near && sl >= elev - 1500 ? "wet" : n >= 6 ? "pow" : "fresh";
+}
+
+// Conditions estimate for the ranked day (extends totals.js quality()): new snow on that day typed by snowKind(),
+// else a freeze-thaw read from the last 3 days' highs. A model estimate, never observed.
+const COND = { pow: ["Powder", "snow", 100], fresh: ["New snow", "snow", 75], dense: ["Dense snow", "snow", 60], packed: ["Packed", "flat", 55], wet: ["Cascade concrete", "drop", 35], icy: ["Icy", "ice", 25], rain: ["Rain", "drop", 10] };
 export function conditions(s, elev, day) {
-  const amt = s.next[day]?.range?.mid, sl = s.snowLevel, near = fin(sl) && fin(elev);
-  let k;
-  if (fin(amt) && amt >= 1) k = near && sl >= elev ? "rain" : near && sl >= elev - 1500 ? "wet" : amt >= 6 ? "pow" : "fresh";
-  else {
+  const d = s.next[day];
+  let k = snowKind(d?.range?.mid, elev, d?.snowT, d?.snowSL, s.snowLevel);
+  if (!k) {
     const thaw = s.days.some((d) => fin(d.hi) && d.hi > 34);
     const cold = fin(s.frzNow) && fin(elev) && s.frzNow < elev;
     k = thaw && cold ? "icy" : "packed";
