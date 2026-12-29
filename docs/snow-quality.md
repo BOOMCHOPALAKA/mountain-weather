@@ -19,7 +19,7 @@ The tag is a model estimate, not an observation.
 
 ## What counts as a powder day
 
-There is no official standard. The NWS and the avalanche centers do not define the term, and resorts and forecasters use different numbers. The app calls it a powder day at 6 in or more of new snow in the next 24 h, falling at 28°F or colder (`POW_IN` in `best.js`). Fresh snow under 6 in, or snow warmer than 28°F, gets a different tag.
+There is no official standard. The [NWS glossary](https://forecast.weather.gov/glossary.php?letter=p) defines "powder snow" ("Dry, loose, unconsolidated snow") but has no "powder day" entry, and the [avalanche.org encyclopedia](https://avalanche.org/avalanche-encyclopedia/) has none either (both checked 2026-12-29). Resorts and forecasters use different numbers. The app calls it a powder day at 6 in or more of new snow in the next 24 h (`POW_IN` in `best.js`), which matches OpenSnow's powder alert. The added rule that the snow falls at 28°F or colder is our own cutoff, from the dry band above, not from OpenSnow. Fresh snow under 6 in, or snow warmer than 28°F, gets a different tag.
 
 - [OpenSnow, how to read the 10-day chart](https://support.opensnow.com/faq/how-to-read-the-10-day-weather-chart): its powder alert is a forecast of 6 in or more from the previous night and the current day. This is the number we match.
 - [OpenSnow, Powder Quality](https://opensnow.com/news/post/new-powder-quality): its best powder rating wants 10 in or more, plus fluffy snow from cold temperatures and light to moderate wind. It says wet or dense snow lowers the rating even when the totals are high.
