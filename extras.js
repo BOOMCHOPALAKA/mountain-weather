@@ -42,7 +42,7 @@ export function auxUrl(spots, extra = []) {
   return `${OM}?latitude=${spots.map((s) => s.lat.toFixed(4)).join(",")}&longitude=${spots.map((s) => s.lon.toFixed(4)).join(",")}`
     + `&elevation=${spots.map((s) => (fin(s.elev_ft) ? Math.round(s.elev_ft / 3.28084) : "nan")).join(",")}&current=${CUR.join(",")}`
     + `&hourly=${["visibility", "cloud_cover", "wind_speed_10m", "wind_gusts_10m", ...extra].join(",")}`
-    + "&timezone=auto&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&forecast_days=4";
+    + "&timezone=auto&temperature_unit=fahrenheit&precipitation_unit=inch&wind_speed_unit=mph&forecast_days=4&past_days=3";   // past_days (Scott, 2026-12-29): past wind and cloud for surfaceNow(); 7 days, so +0 weighted calls
 }
 // WMO weather code + cloud cover -> one word for "right now".
 export function skyWord(c) {

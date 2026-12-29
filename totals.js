@@ -855,7 +855,7 @@ ${SPRITE}<div id="st-cta"></div>
     try { sum = summarize(d.fc, Date.now(), d.aux); } catch (e) { state.set(s.id, { state: "error", why: String(e) }); return; }
     const prev = state.get(s.id);
     state.set(s.id, { state: "ok", sum, raw: d.fc, aux: d.aux, at: d.at, src: d.src, now: d.aux?.current ? nowFacts(d.aux.current) : null,
-      wxd: wxDays(d.aux), depth: prev?.depth, nws: prev?.nws, avy: prev?.avy, bands: prev?.bands });
+      wxd: wxDays(d.aux)?.filter((x) => !sum.next[0] || x.day >= sum.next[0].day) ?? null, depth: prev?.depth, nws: prev?.nws, avy: prev?.avy, bands: prev?.bands });
     wx.set(s.id, state.get(s.id).wxd);
     if (prev?.state !== "ok") { later("depth", depth(s)); later("nws", nwsText(s, json)); later("avy", avalanche(s, json)); }
   }

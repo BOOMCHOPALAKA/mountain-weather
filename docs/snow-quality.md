@@ -38,13 +38,13 @@ Costs use the repo's weighting formula (`omWeight` in `wxstatic.js`). Open-Meteo
 
 | Add | What it gives | Calls a day |
 |---|---|---|
-| `past_days=3` on the aux request | Past wind and cloud, so sun crust, facets and wind on earlier days work everywhere | +0 (7 days, same variables) |
+| `past_days=3` on the aux request (added 2026-12-29) | Past wind and cloud, so sun crust, facets and wind on earlier days work everywhere | +0 (7 days, same variables) |
 | `precipitation` on aux (best model) | Rain on snow read from data instead of inferred, plus rain now hour by hour | +179 |
 | `relative_humidity_2m` (or `dew_point_2m`) on aux | Wet bulb and the humidity-dependent rain/snow threshold (Jennings) | +179 |
 | `precipitation` on the 4-model forecast | Liquid amounts per model: a temperature-based SLR for depth, and model spread on rain | +717 |
 | `shortwave_radiation` on aux | Sun on the snow directly, instead of reading it from cloud | +179 |
 
-Recommendation: add `past_days=3`, `precipitation` and `relative_humidity_2m` to aux, for +358 a day (about 6,350 in total). Not added yet.
+`past_days=3` is in. Still open: `precipitation` and `relative_humidity_2m` on aux, for +358 a day (about 6,350 in total), waiting on Scott.
 
 ## Not checked yet
 

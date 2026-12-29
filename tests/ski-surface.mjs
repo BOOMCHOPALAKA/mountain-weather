@@ -10,6 +10,8 @@ import * as B from "../best.js";
 import { TIPS } from "../tips.js";
 import { summaryText } from "../scripts/summaries/write.mjs";
 import { useOpenMeteo } from "./om-fixtures.mjs";
+import { auxUrl } from "../extras.js";
+import { omWeight } from "../wxstatic.js";
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log(`${c ? "PASS" : "FAIL"} ${m}`); c ? passes++ : fails++; };
 const NOW = Date.parse("2026-12-29T20:00:00Z"), ELEV = 4152;
@@ -41,6 +43,10 @@ ok(B.surfaceNow?.(gs.past, ELEV, gs.cur)?.[1] === "Soft, thawed snow", `Govy's s
 ok(/rain crust/.test(summaryText(rc, ELEV, NOW) || ""), `the written summary names the rain crust (${summaryText(rc, ELEV, NOW)?.match(/Snow quality[^.]*/)?.[0]})`);
 ok(/estimate/.test(TIPS.quality) && /last 3 days/.test(TIPS.quality) && /wind/.test(TIPS.quality) && /cloud/.test(TIPS.quality) && /crust/.test(TIPS.cond), "the tips say it is an estimate and name the surface inputs");
 
+// The aux request asks for 3 past days (past wind and cloud) at no added weighted calls.
+const spot = [{ lat: 45.3058, lon: -121.7433, elev_ft: 4152 }], au = auxUrl(spot), noPast = au.replace("&past_days=3", "");
+ok(/[?&]past_days=3(&|$)/.test(au) && omWeight(au) === omWeight(noPast), `aux asks for past_days=3 at the same weight (${omWeight(au)} vs ${omWeight(noPast)})`);
+
 // Part 2.
 const { chromium } = await import(process.env.PW || "playwright");
 const BASE = process.env.BASE || "http://127.0.0.1:8797/";
@@ -60,9 +66,11 @@ for (const [n, [k, label]] of Object.entries(WANT)) {
   const r = await p.evaluate((card) => {
     const el = document.querySelector(card), q = el.querySelector(".st-q"), cr = el.getBoundingClientRect(), qr = q?.getBoundingClientRect();
     const pow = el.querySelector(".al-pow")?.textContent || "";
-    return { pow, text: q?.textContent.trim(), cls: q?.className, inside: !!qr && qr.left >= cr.left && qr.right <= cr.right, icon: !!q?.querySelector(".tip-i"), wide: document.documentElement.scrollWidth > innerWidth };
+    const bw = (el.innerText.match(/Best window\s+([^\n]+)/) || [])[1] || "";
+    return { pow, bw, text: q?.textContent.trim(), cls: q?.className, inside: !!qr && qr.left >= cr.left && qr.right <= cr.right, icon: !!q?.querySelector(".tip-i"), wide: document.documentElement.scrollWidth > innerWidth };
   }, card);
   ok(r.text === label && r.cls?.includes(`q-${k}`) && r.inside && r.icon && !r.wide && !errs.length, `${n} at 390 px: "${label}" tag with its ⓘ, inside the card (${JSON.stringify(r)}${errs.length ? ` errors: ${errs}` : ""})`);
+  ok(!/^(Sat|Sun|Mon)\b/.test(r.bw), `${n}: the best window is today or later, never a past day (${r.bw})`);
   if (n === "wind") ok(/wind-affected/.test(r.pow) && !/Powder/.test(r.pow), `wind: the new snow alert says wind-affected, not powder (${r.pow})`);
   await c.close();
 }
