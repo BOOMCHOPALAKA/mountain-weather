@@ -1,15 +1,15 @@
 {
-  "at": "2026-12-29T06:37:54-08:00",
-  "ski": "Snow falls across the mountains through Wednesday, then dry weather returns Thursday. Snow coming: Hurricane Ridge gets 13 in at 5,150 ft and the Mount St. Helens backcountry 59 in at 6,936 ft by Saturday, NWAC Considerable today. Best ski day: Bumping Lake and American Ridge on Thursday, good weather window all day, through 10 PM, NWAC Moderate today.",
-  "hike": "Snow falls across the mountains through Wednesday, then dry weather returns Thursday. Best hike day: Teanaway on Thursday, good weather window all day, through 10 PM, NWAC Moderate today.",
+  "at": "2026-12-29T12:37:46-08:00",
+  "ski": "Snow falls in the Washington Cascades Tuesday and Wednesday with the snow level to valley floor, and Friday turns dry. Snow coming: Mt Baker gets 16 in at 4,294 ft, NWAC Considerable today, and the Mount St. Helens backcountry 58 in at 6,936 ft by Saturday, NWAC Considerable today. Best ski day: North Cascades Highway on Thursday, good weather window all day, through 10 PM, NWAC Moderate today.",
+  "hike": "Snow continues in the mountains through Wednesday with the snow level to valley floor, and Thursday and Friday turn drier. Best hike day: Stevens Pass on Thursday, good weather window all day, through 10 PM, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-29T06:37:41-08:00",
+    "at": "2026-12-29T12:37:30-08:00",
     "ski": {
-      "id": "bumping",
+      "id": "nchwy",
       "ymd": "2026-12-31"
     },
     "hike": {
-      "id": "teanaway",
+      "id": "stevens",
       "ymd": "2026-12-31"
     }
   }
