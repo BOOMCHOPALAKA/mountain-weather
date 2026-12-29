@@ -34,7 +34,7 @@ export const TIPS = {
   asof: "The local time at the spot for these current conditions. Main places refresh about every hour and other ski areas about every 6 hours.",
   past24: "New snow in the last 24 hours, averaged across 4 weather models (ECMWF, GFS, ICON and GEM). It is a model estimate, so a resort's report can differ.",
   next24: "New snow forecast for the next 24 hours, averaged across the same 4 models.",
-  quality: "A model estimate of snow quality from the next 24 hours of snow and the forecast temperature at this spot's elevation while it snows, or the snow level when there is no temperature. 28°F or colder is dry, 28 to 32°F dense, 32 to 34°F heavy and wet, and warmer is rain or mixed.",
+  quality: "A model estimate of snow quality from the next 24 hours of snow and the forecast temperature at this spot's elevation while it snows, or the snow level when there is no temperature. 28°F or colder is dry, 28 to 32°F dense, 32 to 34°F heavy and wet, and warmer is rain or mixed, as is 32 to 34°F when the snow level sits above this spot.",
   pow: "A powder alert shows when the 4 models average 6 inches or more of new snow in the last 24 hours or the next 24 hours.",
   storm: "A storm alert shows when the 4 models average 18 inches or more of snow over the next 3 days.",
   rain: "The forecast snow level sits above this spot's mid elevation, so the next 24 hours of precipitation likely falls as rain there.",
