@@ -32,6 +32,8 @@ ok(!v.why && v.sub.length === 3 && /^Overall/.test(v.sub[2]), `the header is the
 const AVY = /Avy \d|\b\d ?(Low|Moderate|Considerable|High|Extreme)\b|avy \d/g;
 ok(count(v.text, AVY) === 1, `the avalanche level shows once (${count(v.text, AVY)})`);
 ok(count(v.text, /wind-affected/gi) === 1, `wind-affected shows once (${count(v.text, /wind-affected/gi)})`);
+const rowk = await p.evaluate((card) => { const l = document.querySelector(`${card} .st-past`), r = l?.nextElementSibling; return { k: l ? getComputedStyle(l, "::before").content : null, row: r?.className, kids: [...(r?.children || [])].map((x) => x.className.split(" ")[0]) }; }, card);
+ok(rowk.k === '"Snow"' && rowk.row === "st-alerts" && rowk.kids.includes("st-q") && rowk.kids.includes("st-alert"), `the snow block is labeled Snow, with the quality and alert pills right under its amounts (${JSON.stringify(rowk)})`);
 const amt = v.text.match(/Last 24 hrs\s*([\d.]+)″/)?.[1];
 ok(amt && count(v.text, new RegExp(`${amt.replace(".", "\\.")}″`, "g")) === 1, `the last 24 h amount shows once (${amt}″)`);
 await p.evaluate((card) => { document.querySelector(card).open = true; }, card); await p.waitForTimeout(400);

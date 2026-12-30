@@ -57,7 +57,7 @@ for (const scheme of ["light", "dark"]) {
   await p.waitForSelector(`${card} .st-alerts .al-avy`, { timeout: 60000 }); await p.waitForTimeout(1200);
   const k = await p.evaluate((card) => {
     const d = document.querySelector(card), row = d.querySelector(".st-alerts"), cr = d.getBoundingClientRect();
-    const pills = [...row.children], tops = pills.map((x) => { const r = x.getBoundingClientRect(); return (r.top + r.bottom) / 2; });
+    const pills = [...row.children].filter((x) => !x.matches(".st-rowk")), tops = pills.map((x) => { const r = x.getBoundingClientRect(); return (r.top + r.bottom) / 2; });
     const lines = (el) => { const r = [...el.getClientRects()]; return r.length; };
     const now = d.querySelector(".st-cnow");
     return { inRow: !!row.querySelector(".st-q") && !!row.querySelector(".al-avy"), qInPast: !!d.querySelector(".st-past .st-q"), first: pills[0]?.classList.contains("st-q"),

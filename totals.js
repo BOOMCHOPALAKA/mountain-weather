@@ -422,6 +422,8 @@ function cardStack(spot, st, opts = {}) {
   const al = alerts({ ...st, elev: spot.elev_ft, bc: BC.has(spot.id) });
   // One row of its own for the snow quality pill and the alert pills, so they wrap together (Scott, 2026-12-30).
   const qPill = q ? `<span class="st-q q-${q[0]}" data-tip="quality" data-q="${q[1] === "Light dry snow" ? "light" : q[0]}">${q[1]}</span>` : "";
+  // The snow block is labeled "Snow" on its amounts line (styles.css .st-past::before, Scott 2026-12-30), so this pill
+  // row keeps its full width: surface quality, avalanche level and snow alerts, each once.
   const alertRow = al.length || qPill ? `<div class="st-alerts">${qPill}${al.map(([k, t, sh]) => `<span class="st-alert al-${k}" data-tip="${k}"${k === "avy" ? ` data-tip-level="${st.avy.level}"` : ""}${t.length > ALERT_MAX ? ` aria-label="${esc(t)}"` : ""}>${esc(t.length > ALERT_MAX ? sh : t)}</span>`).join("")}</div>` : "";
   const o = outlook(s, st.wxd)[1];
   const tm = o ? `<p class="st-tmrw"><b data-tip="tmrw">Tomorrow</b>${opts.day === 1 ? "" : `<span>${half(o.snow) || "0"}″</span>`}${tempPill(o.hi, { t2: o.lo }) || `<span>${o.hi ?? "–"}°/${o.lo ?? "–"}°</span>`}${o.half ? `<span class="st-dim">${o.half.toUpperCase()} clearer${o.skyText ? `, ${esc(o.skyText.toLowerCase())}` : ""}</span>` : ""}</p>` : "";
