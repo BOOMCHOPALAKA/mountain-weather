@@ -1321,3 +1321,31 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
   background: #23303B; color: #FFFDF7; font: 14px/1.4 var(--body, system-ui); box-shadow: 0 6px 24px rgba(0, 0, 0, .22); pointer-events: auto; }
 .ww-tip[hidden] { display: none; }
 .st-sep { color: var(--muted); }
+
+/* Pills and chips (Scott, 2026-12-30; pills.js). Temperature and wind pills are colored by band; each also shows its
+   number and an icon. The fixed colors keep at least 4.5:1 text contrast on light and dark cards. */
+.pl { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 600; line-height: 1.25; padding: 2px 8px; border-radius: 999px; white-space: nowrap; background: var(--surface-2); color: var(--ink); vertical-align: middle; }
+.pl .bi { width: 13px; height: 13px; }
+.pl-t.t1 { background: #1E3A8A; color: #FFFFFF; }
+.pl-t.t2 { background: #2563EB; color: #FFFFFF; }
+.pl-t.t3 { background: #CFE8FB; color: #0B3A5C; }
+.pl-t.t4 { background: #FBBF24; color: #3B2600; }
+.pl-w.w1 { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.pl-w.w2 { background: #FDE68A; color: #4A3000; }
+.pl-w.w3 { background: #B91C1C; color: #FFFFFF; }
+.pl-s { background: #DCEBFA; color: #0F3A63; }
+.pl-c { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; }
+.st-cnow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.st-cnow .pl { background-clip: padding-box; }
+.st-cnow .pl-c { background: var(--surface); }
+.st-now-l, .st-nwsr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.st-nwsp { margin-top: var(--s2); }
+.st-nwsn { min-width: 64px; font-size: 14px; }
+.st-nwsd { margin-top: 2px; }
+.st-nwsd summary { font-size: 12px; color: var(--muted); cursor: pointer; min-height: 24px; display: inline-flex; align-items: center; }
+.st-nwsd .st-nws { margin: 4px 0 0; }
+.st-alerts { margin-top: 2px; align-items: center; }
+.st-tmrw .pl { font-size: 12px; }
+.st-head:not(.st-head-r) { flex-wrap: wrap; }
+.st-head > .st-hfull { flex: 1 0 100%; min-width: 0; }
+.st-alerts > .st-q, .st-alerts > .st-alert { padding: 2px 8px; line-height: 1.3; }

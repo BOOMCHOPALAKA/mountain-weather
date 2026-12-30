@@ -25,7 +25,7 @@ const OPEN = [[".st-rates > .st-rate:nth-child(2)", "snow"], [".st-rates > .st-r
   [".st-7d .st-sec", "outlook"], [".st-fact:nth-child(1) .st-fk", "new24"], [".st-fact:nth-child(2) .st-fk", "snow3"], [".st-fact:nth-child(3) .st-fk", "tempnow"],
   [".st-fact:nth-child(4) .st-fk", "windnow"], [".st-fact:nth-child(5) .st-fk", "window"]];
 const BEST = [[".bt[class*='q-']", "condtag"], [".bt[class*='sky-']", "skytag"], [".st-ovr", "overall"]];
-const SPOT = [[".sp-bands > .st-sec > span", "bands"], [".sp-bd", "avy"], [".st-band b", "avy"], [".sp-bvals > span:nth-child(4) > small:first-child", "freeair"], [".st-past-h", "last3"], [".sp-age", "updated"]];
+const SPOT = [[".sp-bands > .st-sec > span", "bands"], [".sp-bd", "avy"], [".st-band b", "avy"], [".sp-bvals > span:nth-child(4) > small:first-child", "freeair"], [".st-past-h", "last3"], [".sp-age", "updated"], [".st-now-l .pl-t", "temp"], [".st-now-l .pl-w", "windc"]];
 const KEYS = [...new Set([...CLOSED, ...OPEN, ...BEST, ...SPOT].map(([, k]) => k).concat(ALERTS))].filter((k) => k !== "avy");
 
 // 1. The dictionary: one entry per audited key, one or two plain sentences, no dashes.

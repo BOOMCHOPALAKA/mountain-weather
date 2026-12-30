@@ -83,6 +83,8 @@ export const TIPS = {
   condtag: qtip("on the day shown"),
   skytag: "The visibility, cloud and wind forecast for the morning or afternoon shown.",
   // Spot page
+  temp: "Mid-mountain temperature from the forecast model. Dark blue 20°F or colder, blue 21 to 32°F, light blue 33 to 39°F, amber 40°F or warmer (too warm for good snow).",
+  windc: "Mid-mountain wind and gusts (G) from the forecast model, colored by gusts, else wind. Gray under 20 mph, amber 20 to 29 mph, red 30 mph or more.",
   bands: "Each band is forecast at its middle elevation. In NWAC zones the bands match NWAC's lower, middle and upper bands and show NWAC's danger rating for each.",
   freeair: "The model's wind at the nearest pressure level, up off the terrain. It is not wind measured on the slope.",
   last3: "Each past day shows its new snow, SL (snow level) and FL (the freezing level's low to high) in feet, then the high and low temperature.",
@@ -106,7 +108,8 @@ const ICON = '<svg viewBox="0 0 16 16" width="14" height="14" focusable="false">
 function addIcon(el) {
   const i = document.createElement("span");
   i.className = "tip-i"; i.setAttribute("aria-hidden", "true"); i.innerHTML = ICON;
-  const block = [...el.children].find((k) => /^(block|flex|grid|list-item|table)$/.test(getComputedStyle(k).display));
+  // A pill (.pl) is inline-flex, so its children read as blocks; its icon always goes at the end.
+  const block = el.classList.contains("pl") ? null : [...el.children].find((k) => /^(block|flex|grid|list-item|table)$/.test(getComputedStyle(k).display));
   el.insertBefore(i, block || null);
   // Glue: the last word of the text right before the icon goes into a no-wrap span with it.
   const prev = i.previousSibling, m = prev?.nodeType === 3 && /\S+\s*$/.exec(prev.data);

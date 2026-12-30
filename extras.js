@@ -75,11 +75,26 @@ export async function nwsText(spot, getJson) {
   const url = pt?.properties?.forecast;
   if (!url) return null;
   const f = await getJson(url);
-  return (f?.properties?.periods || []).slice(0, 2).map((p) => ({ name: p.name, text: shortNws(p) }));
+  return (f?.properties?.periods || []).slice(0, 2).map((p) => ({ name: p.name, text: shortNws(p), detail: p.detailedForecast || "", ...nwsParts(p) }));
 }
 // NWS period -> "Snow. Low 29. WSW 8-15 mph, gusts 30. New snow 3-7 in." (sky, temp, wind, snow amount only).
 const DIRS = { north: "N", south: "S", east: "E", west: "W", northeast: "NE", northwest: "NW", southeast: "SE", southwest: "SW" };
 const abbrDir = (s) => s.toLowerCase().split(/\s+/).map((w) => DIRS[w] || w[0].toUpperCase()).join("");
+// NWS period -> { sky, hl: "H"|"L", temp, dir, wind: [lo, hi], gust, snow: [lo, hi] | "under" | null } for the pill row.
+export function nwsParts(p) {
+  const d = p.detailedForecast || "";
+  const t = /(Low|High) (?:around|near) (-?\d+)/.exec(d);
+  const w = /((?:(?:north|south)?(?:east|west)|north|south)(?:\s+(?:(?:north|south)?(?:east|west)|north|south))*) wind (?:around |)(\d+)(?: to (\d+))? mph(?:, with gusts as high as (\d+) mph)?/i.exec(d);
+  const s = /New snow accumulation of (?:(\d+) to )?(\d+|less than (?:one|half an) inch)/i.exec(d);
+  const ws = /(\d+)(?: to (\d+))? mph/.exec(p.windSpeed || "");
+  return {
+    sky: String(p.shortForecast || "").replace(/\.$/, ""), hl: (t ? t[1] === "High" : p.isDaytime) ? "H" : "L",
+    temp: t ? +t[2] : fin(p.temperature) ? p.temperature : null,
+    dir: w ? abbrDir(w[1]) : p.windDirection || "", wind: w ? [+w[2], w[3] ? +w[3] : null] : ws ? [+ws[1], ws[2] ? +ws[2] : null] : null,
+    gust: w?.[4] ? +w[4] : null,
+    snow: !s ? null : /less/i.test(s[2]) ? "under" : [s[1] ? +s[1] : null, +s[2]],
+  };
+}
 export function shortNws(p) {
   const d = p.detailedForecast || "";
   const out = [String(p.shortForecast || "").replace(/\.$/, "")];

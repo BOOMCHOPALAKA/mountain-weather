@@ -12,6 +12,7 @@ import { wxKey } from "./wxstatic.js";
 import { CAMS, DANGER, auxUrl, nowFacts, nwsText, avalanche, plainSummary } from "./extras.js";
 import { DANGER_PENALTY } from "./rank.js";
 import { initTips } from "./tips.js";
+import { tempPill, windPill, snowPill, visChip, cloudChip, skyChip } from "./pills.js";
 const OM = "https://api.open-meteo.com/v1/forecast";
 const GEO = "https://geocoding-api.open-meteo.com/v1/search";
 const AWDB = "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1";
@@ -406,15 +407,17 @@ export function asOf(time, today) {
 }
 function cardStack(spot, st) {
   const s = st.sum, n = st.now, today = s.next[0]?.day;
-  const sky = n?.sky ? esc(n.sky) : "";
-  const now = n ? `<p class="st-cnow"><b data-tip="now">Right now</b>${sky ? `<span>${sky}</span>` : ""}${fin(n.temp) ? `<span>${n.temp}°F</span>` : ""}${fin(n.wind) ? `<span>${n.dir ? `${esc(n.dir)} ` : ""}${n.wind}${fin(n.gust) ? ` G${n.gust}` : ""} mph</span>` : ""}<small class="st-asof" data-tip="asof">${esc(asOf(n.time, today))}</small></p>`
+  // Pills, not words (Scott, 2026-12-30): sky icon, temperature and wind pills colored by band (pills.js).
+  const now = n ? `<p class="st-cnow"><b data-tip="now">Right now</b>${skyChip(n.sky)}${tempPill(n.temp)}${windPill(n.dir, n.wind, n.gust)}<small class="st-asof" data-tip="asof">${esc(asOf(n.time, today))}</small></p>`
     : n === null ? '<p class="st-cnow muted">Current conditions unavailable</p>' : "";
   const q = quality(s, spot.elev_ft);
-  const past = `<p class="st-past"><span><b data-tip="past24">Last 24 hrs</b> ${half(s.p24?.range?.mid) || "0"}″ <span class="st-sep">·</span> </span><span class="st-dim" data-tip="next24">next 24 hrs ${half(s.h24.range?.mid) || "0"}″</span>${q ? `<span class="st-q q-${q[0]}" data-tip="quality" data-q="${q[1] === "Light dry snow" ? "light" : q[0]}">${q[1]}</span>` : ""}</p>`;
+  const past = `<p class="st-past"><span><b data-tip="past24">Last 24 hrs</b> ${half(s.p24?.range?.mid) || "0"}″ <span class="st-sep">·</span> </span><span class="st-dim" data-tip="next24">next 24 hrs ${half(s.h24.range?.mid) || "0"}″</span></p>`;
   const al = alerts({ ...st, elev: spot.elev_ft });
-  const alertRow = al.length ? `<div class="st-alerts">${al.map(([k, t, sh]) => `<span class="st-alert al-${k}" data-tip="${k}"${k === "avy" ? ` data-tip-level="${st.avy.level}"` : ""}${t.length > ALERT_MAX ? ` aria-label="${esc(t)}"` : ""}>${esc(t.length > ALERT_MAX ? sh : t)}</span>`).join("")}</div>` : "";
+  // One row of its own for the snow quality pill and the alert pills, so they wrap together (Scott, 2026-12-30).
+  const qPill = q ? `<span class="st-q q-${q[0]}" data-tip="quality" data-q="${q[1] === "Light dry snow" ? "light" : q[0]}">${q[1]}</span>` : "";
+  const alertRow = al.length || qPill ? `<div class="st-alerts">${qPill}${al.map(([k, t, sh]) => `<span class="st-alert al-${k}" data-tip="${k}"${k === "avy" ? ` data-tip-level="${st.avy.level}"` : ""}${t.length > ALERT_MAX ? ` aria-label="${esc(t)}"` : ""}>${esc(t.length > ALERT_MAX ? sh : t)}</span>`).join("")}</div>` : "";
   const o = outlook(s, st.wxd)[1];
-  const tm = o ? `<p class="st-tmrw"><b data-tip="tmrw">Tomorrow</b><span>${half(o.snow) || "0"}″</span><span>${o.hi ?? "–"}°/${o.lo ?? "–"}°</span>${o.half ? `<span class="st-dim">${o.half.toUpperCase()} clearer${o.skyText ? `, ${esc(o.skyText.toLowerCase())}` : ""}</span>` : ""}</p>` : "";
+  const tm = o ? `<p class="st-tmrw"><b data-tip="tmrw">Tomorrow</b><span>${half(o.snow) || "0"}″</span>${tempPill(o.hi, { t2: o.lo }) || `<span>${o.hi ?? "–"}°/${o.lo ?? "–"}°</span>`}${o.half ? `<span class="st-dim">${o.half.toUpperCase()} clearer${o.skyText ? `, ${esc(o.skyText.toLowerCase())}` : ""}</span>` : ""}</p>` : "";
   return `<div class="st-brief st-stack">${now}${past}${alertRow}${tm}${weekRow(s)}</div>`;
 }
 const ratingText = (r, k) => (fin(r?.[k]) ? `${r[k]}/5` : "–");
@@ -491,6 +494,7 @@ function card(spot, st, fav, open, extra = null, refresh = null) {
   const ok = st?.state === "ok";
   const q = ok ? quality(st.sum, spot.elev_ft) : null;
   // Closed card, top to bottom (Scott, 2026-12-27): current conditions, the last 24 h of snow, alerts, tomorrow, the week.
+  // The stack spans the card's full width under the name and star (Scott, 2026-12-30), so a pill row has room to sit in line.
   const brief = ok ? cardStack(spot, st) : "";
   const rt = ok ? ratings(st, spot.elev_ft, targetDay(), { backcountry: BC.has(spot.id) }) : null;
   // The Overall gets its own line under the sub line, and its reason sits right under it as one unbroken line with no
@@ -502,7 +506,7 @@ function card(spot, st, fav, open, extra = null, refresh = null) {
   // their own full-width row under it, so neither the name nor a tag is squeezed into a narrow column at 390 px.
   const head = extra
     ? `<summary class="st-head st-head-r">${rank}<div class="st-hmain"><h3 class="st-name">${esc(extra.name || spot.name)}</h3><p class="st-sub">${esc(extra.sub || spot.sub)}${ovr}</p></div>${extra.big}<span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span><div class="st-hrow2">${extra.tags}${brief}${age}</div></summary>`
-    : `<summary class="st-head"><div class="st-hmain"><h3 class="st-name">${esc(spot.name)}</h3><p class="st-sub">${esc(spot.sub)}${ovr}</p>${brief}${age}</div><span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span></summary>`;
+    : `<summary class="st-head"><div class="st-hmain"><h3 class="st-name">${esc(spot.name)}</h3><p class="st-sub">${esc(spot.sub)}${ovr}</p></div><span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span>${brief || age ? `<div class="st-hfull">${brief}${age}</div>` : ""}</summary>`;
   const rbtn = `<button type="button" class="st-link-btn st-refresh" data-spot-refresh="${esc(spot.id)}"${refresh?.busy ? " disabled" : ""}>${refresh?.busy ? "Refreshing…" : "Refresh"}</button>`;
   const more = `<div class="st-open"><a class="st-more-btn" href="${spotHash(spot.id)}" data-spot-page="${esc(spot.id)}">More detail</a>${rbtn}</div>${refresh?.msg ? `<p class="sp-msg" role="status">${esc(refresh.msg)}</p>` : ""}`;
   const wrap = (body, foot = more) => `<details class="card st-card" data-id="${esc(spot.id)}"${open ? " open" : ""}>${head}${body}${foot}</details>`;
@@ -585,12 +589,19 @@ function summaryBlock(spot, st, saved) {
   const note = fresh ? `Updated ${tclock(saved.at)}${saved.cam ? " · includes a cam read" : " · forecast data only, no cam read"}` : "Forecast-only takeaway, built on this page";
   return `<div class="st-sum"><p>${esc(text)}</p><p class="st-sum-n">${esc(note)}</p></div>`;
 }
+// One NWS period as icons and pills, with the NWS text one tap away (Scott, 2026-12-30).
+function nwsRow(p) {
+  if (!("sky" in p)) return `<p class="st-nws"><b>${esc(p.name)}:</b> ${esc(p.text)}</p>`;
+  const snow = p.snow === "under" ? snowPill(null, null, true) : p.snow ? snowPill(p.snow[0], p.snow[1]) : "";
+  return `<div class="st-nwsp"><div class="st-nwsr"><b class="st-nwsn">${esc(p.name)}</b>${skyChip(p.sky)}${tempPill(p.temp, { pre: p.hl })}${p.wind ? windPill(p.dir, p.wind, p.gust) : ""}${snow}</div>`
+    + `<details class="st-nwsd"><summary>NWS forecast text</summary><p class="st-nws">${esc(p.detail || p.text)}</p></details></div>`;
+}
 function nowBlock(st) {
   const n = st.now;
   if (n === undefined) return '<div class="st-now"><p class="muted">Current conditions loading…</p></div>';
-  const line = n ? `<p class="st-now-l"><b>${esc(n.sky || "–")}</b><span>${n.temp ?? "–"}°F</span><span>Wind ${esc(n.dir)} ${n.wind ?? "–"}${fin(n.gust) ? ` G${n.gust}` : ""} mph</span><span>Vis ${n.visMi == null ? "–" : n.visMi >= 10 ? "10+" : n.visMi} mi</span><span>Cloud ${n.cloud ?? "–"}%</span></p>` : '<p class="muted">Current conditions unavailable.</p>';
+  const line = n ? `<div class="st-now-l">${skyChip(n.sky || "")}${tempPill(n.temp, { tip: "temp" })}${windPill(n.dir, n.wind, n.gust, { tip: "windc" })}${visChip(n.visMi)}${cloudChip(n.cloud)}</div>` : '<p class="muted">Current conditions unavailable.</p>';
   const nws = st.nws === undefined ? '<p class="muted">NWS forecast loading…</p>'
-    : st.nws?.length ? st.nws.map((p) => `<p class="st-nws"><b>${esc(p.name)}:</b> ${esc(p.text)}</p>`).join("") : '<p class="muted">No NWS forecast text here.</p>';
+    : st.nws?.length ? st.nws.map(nwsRow).join("") : '<p class="muted">No NWS forecast text here.</p>';
   return `<div class="st-now"><p class="st-sec">Current conditions</p>${line}${nws}<p class="st-src">Now: Open-Meteo at mid elevation. Today/tonight: National Weather Service.</p></div>`;
 }
 function avyBlock(st) {
