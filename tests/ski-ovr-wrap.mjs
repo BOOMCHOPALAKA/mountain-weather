@@ -33,14 +33,12 @@ for (const cs of ["light", "dark"]) {
     const bad = cards.flatMap((x) => x.lines.filter((l) => l.startsWith("·")).map((l) => `${x.id}: "${l}"`));
     const withOvr = cards.filter((x) => x.lines.some((l) => /Overall/.test(l)));
     ok(withOvr.length > 0 && bad.length === 0, `${cs} ${tab}: no card header line starts with "·" (${withOvr.length} cards; ${bad.slice(0, 3).join(" | ") || withOvr[0]?.lines.find((l) => /Overall/.test(l))})`);
-    // The reason is one whole line right under the pill, not cut short and not in another column's way.
+    // The Overall pill stands alone under the sub line, with no reason line (Scott, 2026-12-30: each fact once).
     const units = await p.evaluate((list) => [...document.querySelectorAll(`${list} details.st-card .st-ovl`)].filter((u) => u.offsetParent).map((u) => {
-      const pill = u.querySelector(".st-ovr").getBoundingClientRect(), why = u.querySelector(".st-ovw"), w = why.getBoundingClientRect();
-      const col = u.closest(".st-hmain").getBoundingClientRect();
-      return { text: why.textContent, under: w.top >= pill.bottom - 1 && w.top - pill.bottom < 8, whole: why.scrollWidth <= why.clientWidth + 1, inside: w.right <= col.right + 0.5 && pill.right <= col.right + 0.5 };
+      const pill = u.querySelector(".st-ovr").getBoundingClientRect(), col = u.closest(".st-hmain").getBoundingClientRect();
+      return { why: !!u.querySelector(".st-ovw"), inside: pill.right <= col.right + 0.5 };
     }), list);
-    ok(units.length > 0 && units.every((u) => u.under && u.whole && u.inside && u.text.split(/[\s,]+/).filter(Boolean).length >= 2),
-      `${cs} ${tab}: each Overall's reason sits whole right under it, inside the name column (${JSON.stringify(units.filter((u) => !(u.under && u.whole && u.inside)).slice(0, 2)) || ""} ${units[0]?.text})`);
+    ok(units.length > 0 && units.every((u) => !u.why && u.inside), `${cs} ${tab}: each Overall pill sits alone inside the name column (${units.length} cards)`);
   }
   await c.close();
 }

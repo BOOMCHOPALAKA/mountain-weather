@@ -66,6 +66,7 @@ export const TIPS = {
   next24: "New snow forecast for the next 24 hours, averaged across the same 4 models.",
   quality: qtip("in the next 24 hrs"),
   pow: "A powder alert shows when the 4 models average 6 inches or more of new snow in the last 24 hours or the next 24 hours.",
+  windfx: "6 inches or more of dry snow fell in the last 24 hours, then the wind blew 15 mph or more for 3 hours. We estimate it is packed or drifted.",
   storm: "A storm alert shows when the 4 models average 18 inches or more of snow over the next 3 days.",
   rain: "The forecast snow level sits above this spot's mid elevation, so the next 24 hours of precipitation likely falls as rain there.",
   wind: "Gusts at mid mountain are 45 mph or more right now, from the forecast model's current conditions.",
@@ -74,14 +75,14 @@ export const TIPS = {
   updated: "When this spot's forecast was last built. It refreshes about every hour for main places and every 6 hours for other ski areas; \"older than usual\" means over 3 hours.",
   // Open card
   outlook: "Each day shows the 4-model average snow, the high and low at mid mountain, and whether AM or PM looks clearer. The sky and AM or PM cover the first 4 days only.",
-  new24: "New snow forecast for the next 24 hours, averaged across 4 models. The line under it runs from the lowest model to the highest.",
+  new24: "The lowest and highest of 4 models for new snow in the next 24 hours. The card's snow row shows their average.",
   snow3: "New snow forecast for the next 3 days, averaged across 4 models. The line under it runs from the lowest model to the highest.",
   tempnow: "The forecast model's current temperature at this spot's mid elevation, not a station reading.",
   windnow: "The forecast model's current wind at mid mountain: direction, speed and gusts (G), in mph.",
   window: "The clearest morning or afternoon in the next 3 days, scored on visibility, clear sky and light wind.",
   // Best
   condtag: qtip("on the day shown"),
-  skytag: "The visibility, cloud and wind forecast for the morning or afternoon shown.",
+  skytag: "The forecast sky, visibility and wind for the rest of this morning or this afternoon. Based on the hourly model forecast here.",
   // Spot page
   temp: "Mid-mountain temperature from the forecast model. Dark blue 20°F or colder, blue 21 to 32°F, light blue 33 to 39°F, amber 40°F or warmer (too warm for good snow).",
   windc: "Mid-mountain wind and gusts (G) from the forecast model, colored by gusts, else wind. Gray under 20 mph, amber 20 to 29 mph, red 30 mph or more.",

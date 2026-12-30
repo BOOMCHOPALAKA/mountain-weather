@@ -33,7 +33,6 @@ export const targetDay = (now = new Date()) => (now.getHours() < 14 ? 0 : 1);
 export const dayLabel = (i) => (i === 0 ? "Today" : i === 1 ? "Tomorrow" : "");
 // Default half of the day: AM, except today after 11 AM (the morning is mostly gone), then PM.
 export const defaultHalf = (day, now = new Date()) => (day === 0 && now.getHours() >= 11 ? "pm" : "am");
-const halfLabel = (h) => (h === "pm" ? "PM" : "AM");
 
 // Daytime (9 AM to 3 PM local) visibility, cloud and wind per spot and day, from one batched Open-Meteo call.
 export function wxUrl(spots) {
@@ -203,16 +202,17 @@ const amtText = (x) => (!fin(x) ? "–" : x < 0.25 ? "0" : String(Math.round(x *
 // The ranked extras a Best row adds to the shared spot card (totals.js card()): rank, time-labeled tags and the big
 // amount. Best has no row component of its own, so every list shows the same card (Scott, 2026-12-19).
 export function rowParts(c, day, i, half = "am") {
-  const when = dayLabel(day), wwhen = `${when} ${halfLabel(half)}`, swhen = day === 0 ? "Next 24h" : when;
-  const tag = (cls, ic, text, est, w = when, tip = "", q = "") => `<span class="bt ${cls}" data-tip="${tip}"${q ? ` data-q="${q}"` : ""}>${icon(ic)}<span class="bt-when">${w}</span>${esc(text)}${est ? ' <span class="bt-src">est.</span>' : ""}</span>`;
+  const when = dayLabel(day), swhen = day === 0 ? "Next 24h" : when;
+  // Each fact once (Scott, 2026-12-30): the surface and avalanche pills live in the card's Snow row, so Best adds no tag
+  // row. Today's half-day sky goes into the card as a plain "This morning" or "This afternoon" line (the Tomorrow row
+  // already carries tomorrow's sky); the big amount replaces the Snow row's own figure for the same window.
   const wt = weatherTag(c.w);
-  const tags = [tag(`q-${c.cond.key}`, c.cond.icon, c.cond.label, true, when, "condtag", c.cond.key), wt ? tag(`sky-${wt[0]}`, wt[2], wt[1], false, wwhen, "skytag") : ""];
-  const avy = c.kind === "backcountry" && fin(c.level) && c.level > 0 ? `<span class="bavy d${c.level}" data-tip="avy" data-tip-level="${c.level}"><b>${c.level}</b>${DANGER[c.level]}</span>` : "";
+  const later = day === 0 && wt ? { label: half === "pm" ? "This afternoon" : "This morning", key: wt[0], text: wt[1], icon: icon(wt[2]) } : null;
   return {
     rank: i + 1,
     name: c.kind === "backcountry" ? `${c.name} backcountry` : c.name,
     sub: `${c.kind === "backcountry" ? "Avalanche zone" : "Resort"} · about ${Math.round(c.driveMi)} mi`,
-    tags: `<span class="btags">${tags.join("")}${avy}</span>`,
+    tags: "", later, day,
     big: `<span class="bbig t${tierOf(c.amt)}">${amtText(c.amt)}″<small>${swhen}</small></span>`,
   };
 }

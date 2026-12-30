@@ -72,9 +72,9 @@ for (const cs of ["light", "dark"]) {
   const first = p.locator("#st-bestw details.st-card").first();
   await first.locator("summary .st-name").click(); await p.waitForTimeout(800);
   const cardInfo = await first.evaluate((d) => ({ open: d.open, facts: [...d.querySelectorAll(".st-fact .st-fk")].map((x) => x.textContent), more: d.querySelector("[data-spot-page]")?.textContent, refresh: !!d.querySelector("[data-spot-refresh]"), bars: d.querySelectorAll(".st-rows, .st-bars, .st-now, .st-avy").length, rates: d.querySelectorAll(".st-rates").length, out: d.querySelectorAll(".st-7d-c").length, h: Math.round(d.getBoundingClientRect().height) }));
-  ok(cardInfo.open && JSON.stringify(cardInfo.facts) === JSON.stringify(["New snow 24h", "Snow next 3 days", "Temp now", "Wind now", "Best window"]) && cardInfo.more === "More detail" && cardInfo.refresh && cardInfo.bars === 0 && cardInfo.rates === 1 && cardInfo.out === 7 && cardInfo.h < 1100,   // friendly design and rating reasons (12/27) add about 100 px
+  ok(cardInfo.open && JSON.stringify(cardInfo.facts) === JSON.stringify(["24h model range", "Snow next 3 days", "Best window"]) && cardInfo.more === "More detail" && cardInfo.refresh && cardInfo.bars === 0 && cardInfo.rates === 1 && cardInfo.out === 7 && cardInfo.h < 1100,   // friendly design and rating reasons (12/27) add about 100 px
    
-    `${cs} an open Best card shows the ratings, the 5 facts, the 7-day outlook, More detail and Refresh (${JSON.stringify(cardInfo)})`);
+    `${cs} an open Best card shows the ratings, the 3 facts (temp and wind live in Right now), the 7-day outlook, More detail and Refresh (${JSON.stringify(cardInfo)})`);
   if (cs === "light") await p.screenshot({ path: `${SHOTS}/v9-best-open-${cs}.png` });
   // Back returns to Best at the same scroll with the same card open.
   // The open card can be taller than the screen: scroll so More detail is on screen, or the click scrolls the page itself.

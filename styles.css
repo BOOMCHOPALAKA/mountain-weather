@@ -1349,3 +1349,6 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .st-head:not(.st-head-r) { flex-wrap: wrap; }
 .st-head > .st-hfull { flex: 1 0 100%; min-width: 0; }
 .st-alerts > .st-q, .st-alerts > .st-alert { padding: 2px 8px; line-height: 1.3; }
+/* Best's half-day sky, in plain words (Scott, 2026-12-30). */
+.st-later { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.al-windfx { background: #e4e0f0; color: #33295c; }

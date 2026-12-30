@@ -21,10 +21,10 @@ const text = (k, lvl, q) => (k === "avy" ? DANGER_TIP[lvl] || "" : typeof TIPS[k
 const CLOSED = [[".st-ovr", "overall"], [".st-cnow > b", "now"], [".st-asof", "asof"], [".st-past > span:first-child > b", "past24"], [".st-past .st-dim", "next24"],
   [".st-q", "quality"], [".st-alert.al-avy", "avy"], [".st-tmrw > b", "tmrw"], [".st-wk-k", "week"], [".st-upd", "updated"]];
 const ALERTS = ["pow", "storm", "rain", "wind"];   // not in the fixtures today: a cloned alert badge with each key
-const OPEN = [[".st-rates > .st-rate:nth-child(2)", "snow"], [".st-rates > .st-rate:nth-child(3)", "weather"], [".st-rates > .st-rate:nth-child(4)", "cond"], [".st-rates > .st-rate:nth-child(5)", "overall"],
-  [".st-7d .st-sec", "outlook"], [".st-fact:nth-child(1) .st-fk", "new24"], [".st-fact:nth-child(2) .st-fk", "snow3"], [".st-fact:nth-child(3) .st-fk", "tempnow"],
-  [".st-fact:nth-child(4) .st-fk", "windnow"], [".st-fact:nth-child(5) .st-fk", "window"]];
-const BEST = [[".bt[class*='q-']", "condtag"], [".bt[class*='sky-']", "skytag"], [".st-ovr", "overall"]];
+const OPEN = [[".st-rates > .st-rate:nth-child(2)", "snow"], [".st-rates > .st-rate:nth-child(3)", "weather"], [".st-rates > .st-rate:nth-child(4)", "cond"], 
+  [".st-7d .st-sec", "outlook"], [".st-fact:nth-child(1) .st-fk", "new24"], [".st-fact:nth-child(2) .st-fk", "snow3"], [".st-fact:nth-child(3) .st-fk", "window"]];
+// Best has no tag row (Scott, 2026-12-30): its half-day sky is the card's "This morning"/"This afternoon" line, shown today.
+const BEST = [[".st-ovr", "overall"], [".st-q", "quality"]];
 const SPOT = [[".sp-bands > .st-sec > span", "bands"], [".sp-bd", "avy"], [".st-band b", "avy"], [".sp-bvals > span:nth-child(4) > small:first-child", "freeair"], [".st-past-h", "last3"], [".sp-age", "updated"], [".st-now-l .pl-t", "temp"], [".st-now-l .pl-w", "windc"]];
 const KEYS = [...new Set([...CLOSED, ...OPEN, ...BEST, ...SPOT].map(([, k]) => k).concat(ALERTS))].filter((k) => k !== "avy");
 
@@ -128,8 +128,10 @@ if (process.env.SHOTS) {
 
 // 4. Best (closed rows).
 await p.click("#st-nav [data-sec=best]"); await p.waitForSelector("#st-bestw details.st-card", { timeout: 40000 }); await p.waitForTimeout(1500);
-const bestId = await p.evaluate(() => [...document.querySelectorAll("#st-bestw details.st-card")].find((d) => d.querySelector(".bt[class*='sky-']") && !d.open)?.dataset.id);
+const bestId = await p.evaluate(() => [...document.querySelectorAll("#st-bestw details.st-card")].find((d) => d.querySelector(".st-q") && !d.open)?.dataset.id);
 for (const [sel, k] of BEST) await tapCheck(`#st-bestw details.st-card[data-id="${bestId}"]`, sel, k, "Best");
+const laterId = await p.evaluate(() => document.querySelector("#st-bestw details.st-card:not([open]) .st-later")?.closest("details")?.dataset.id);
+if (laterId) await tapCheck(`#st-bestw details.st-card[data-id="${laterId}"]`, ".st-later > b", "skytag", "Best");
 const bavy = await p.evaluate(() => document.querySelector("#st-bestw .bavy")?.closest("details")?.dataset.id);
 if (bavy) await tapCheck(`#st-bestw details.st-card[data-id="${bavy}"]`, ".bavy", "avy", "Best");
 

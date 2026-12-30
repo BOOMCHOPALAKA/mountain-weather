@@ -66,7 +66,8 @@ if (SHOTS) { await p.evaluate(() => scrollTo(0, document.querySelector("#st-card
 await p.locator('#st-cards details.st-card[data-id="res_alpental"] summary .st-name').click(); await p.waitForTimeout(1200);
 const op = await p.evaluate(() => { const d = document.querySelector('#st-cards details.st-card[data-id="res_alpental"]');
   return { rates: d.querySelector(".st-rates")?.innerText.replace(/\n+/g, " ") || "", ovr: d.querySelectorAll(".st-ovr").length }; });
-ok(/Snow [1-5–]\/?5? .*Weather [1-5]\/5 .*Conditions [1-5]\/5 .*Overall [1-5]\/5/.test(op.rates), `the open card shows Snow, Weather, Conditions and Overall (${op.rates})`);
+// Overall is the header pill only (Scott, 2026-12-30: each fact once).
+ok(/Snow [1-5–]\/?5? .*Weather [1-5]\/5 .*Conditions [1-5]\/5/.test(op.rates) && !/Overall/.test(op.rates), `the open card shows Snow, Weather and Conditions, and Overall only in the header (${op.rates})`);
 if (SHOTS) { await p.evaluate(() => scrollTo(0, document.querySelector('#st-cards details.st-card[open]').getBoundingClientRect().top + scrollY - 120)); await p.screenshot({ path: `${SHOTS}/open.png` }); }
 ok(errs.length === 0, `no page errors (${errs.join(" | ")})`);
 await b.close();

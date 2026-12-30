@@ -116,7 +116,7 @@ if (process.env.SHOTS) {
 // Best.
 await p.click("#st-nav [data-sec=best]"); await p.waitForSelector("#st-bestw details.st-card", { timeout: 40000 }); await p.waitForTimeout(1500);
 check(await audit("#st-bestw"), "Best");
-await iconTap("#st-bestw details.st-card:not([open]) .bt", "Best");
+await iconTap("#st-bestw details.st-card:not([open]) .st-ovr", "Best");
 
 // Favorites.
 await p.click("#st-nav [data-sec=near]"); await p.waitForTimeout(800);

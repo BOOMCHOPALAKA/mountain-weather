@@ -368,7 +368,8 @@ export function halfSky(w) {
   return calm ? "some sun, calm" : "some sun";
 }
 export function reasons({ amt, d5, w, cond, pen, lvl }) {
-  const avy = pen > 0 ? (fin(lvl) && lvl > 0 ? `avy ${lvl}` : "avy unrated") : null;
+  // The avalanche level is its own pill on the card (Scott, 2026-12-30: each fact once); reasons name it only when unrated.
+  const avy = pen > 0 && !(fin(lvl) && lvl > 0) ? "avy unrated" : null;
   const sn = SNOW_WORD(amt), more = fin(d5) && fin(amt) && d5 - amt >= 6 ? "more coming" : null;
   const sky = halfSky(w) || "sky unknown";
   const join = (...xs) => xs.filter(Boolean).slice(0, 2).join(", ");
@@ -387,12 +388,16 @@ export function alerts(st) {
   const s = st?.sum, out = [];
   if (!s) return out;
   const p = s.p24?.range?.mid, n = s.h24?.range?.mid, d3 = s.d3?.range?.mid, a = st.avy;
-  if (fin(a?.level) && a.level >= 3 && !a.offSeason) out.push(["avy", `Avalanche danger ${DANGER[a.level]} (${a.level})`, `Avy ${a.level} · ${DANGER[a.level]}`]);
+  // Backcountry cards show their avalanche level at every rating; elsewhere only Considerable or higher alerts.
+  if (fin(a?.level) && a.level >= (st.bc ? 1 : 3) && !a.offSeason) out.push(["avy", `Avalanche danger ${DANGER[a.level]} (${a.level})`, `Avy ${a.level} · ${DANGER[a.level]}`]);
   // Snow that has already blown around is not called powder (Scott, 2026-12-29: surface model).
   const blown = fin(p) && p >= 6 && s.past && surfaceNow(s.past, st.elev, s.cur)?.[0] === "wind";
-  if (blown) out.push(["pow", `New snow: ${whole(p)}″ in the last 24 hrs, wind-affected`, `${whole(p)}″ new, wind-affected`]);
-  else if (fin(p) && p >= 6) out.push(["pow", `Powder alert: ${whole(p)}″ in the last 24 hrs`, `Powder: ${whole(p)}″ fresh`]);
-  else if (fin(n) && n >= 6) out.push(["pow", `Powder alert: ${whole(n)}″ in the next 24 hrs`, `Powder: ${whole(n)}″ coming`]);
+  // The pill shows no amount, since the snow line above it already does (Scott, 2026-12-30: each fact once). The full
+  // text with the amount stays as its label. "Wind-affected" is left out when the quality pill already says it, and
+  // "Powder coming" is left out when the quality pill already says Powder day.
+  if (blown) { if (quality(s, st.elev)?.[0] !== "wind") out.push(["windfx", `New snow: ${whole(p)}″ in the last 24 hrs, wind-affected`, "Wind-affected"]); }
+  else if (fin(p) && p >= 6) out.push(["pow", `Powder alert: ${whole(p)}″ in the last 24 hrs`, "Fresh powder"]);
+  else if (fin(n) && n >= 6 && quality(s, st.elev)?.[0] !== "pow") out.push(["pow", `Powder alert: ${whole(n)}″ in the next 24 hrs`, "Powder coming"]);
   if (fin(d3) && d3 >= 18) out.push(["storm", `Big storm: ${whole(d3)}″ in 3 days`, `Storm: ${whole(d3)}″`]);
   if (fin(n) && n >= 0.5 && quality(s, st.elev)?.[0] === "rain") out.push(["rain", "Rain at mid mountain in the next 24 hrs", "Rain mid-mountain"]);
   if (fin(st.now?.gust) && st.now.gust >= 45) out.push(["wind", `High wind: gusts ${st.now.gust} mph now`, `Gusts ${st.now.gust} mph`]);
@@ -405,20 +410,24 @@ export function asOf(time, today) {
   const t = `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
   return d === today || !today ? `as of ${t}` : `as of ${new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" })} ${t}`;
 }
-function cardStack(spot, st) {
+// opts (Best, Scott 2026-12-30: each fact once): later = today's half-day sky line; day = the day Best's big amount
+// shows, so the Snow row or Tomorrow row drops that same figure.
+function cardStack(spot, st, opts = {}) {
   const s = st.sum, n = st.now, today = s.next[0]?.day;
   // Pills, not words (Scott, 2026-12-30): sky icon, temperature and wind pills colored by band (pills.js).
   const now = n ? `<p class="st-cnow"><b data-tip="now">Right now</b>${skyChip(n.sky)}${tempPill(n.temp)}${windPill(n.dir, n.wind, n.gust)}<small class="st-asof" data-tip="asof">${esc(asOf(n.time, today))}</small></p>`
     : n === null ? '<p class="st-cnow muted">Current conditions unavailable</p>' : "";
   const q = quality(s, spot.elev_ft);
-  const past = `<p class="st-past"><span><b data-tip="past24">Last 24 hrs</b> ${half(s.p24?.range?.mid) || "0"}″ <span class="st-sep">·</span> </span><span class="st-dim" data-tip="next24">next 24 hrs ${half(s.h24.range?.mid) || "0"}″</span></p>`;
-  const al = alerts({ ...st, elev: spot.elev_ft });
+  const past = `<p class="st-past"><span><b data-tip="past24">Last 24 hrs</b> ${half(s.p24?.range?.mid) || "0"}″ ${opts.day === 0 ? "" : '<span class="st-sep">·</span> '}</span>${opts.day === 0 ? "" : `<span class="st-dim" data-tip="next24">next 24 hrs ${half(s.h24.range?.mid) || "0"}″</span>`}</p>`;
+  const al = alerts({ ...st, elev: spot.elev_ft, bc: BC.has(spot.id) });
   // One row of its own for the snow quality pill and the alert pills, so they wrap together (Scott, 2026-12-30).
   const qPill = q ? `<span class="st-q q-${q[0]}" data-tip="quality" data-q="${q[1] === "Light dry snow" ? "light" : q[0]}">${q[1]}</span>` : "";
   const alertRow = al.length || qPill ? `<div class="st-alerts">${qPill}${al.map(([k, t, sh]) => `<span class="st-alert al-${k}" data-tip="${k}"${k === "avy" ? ` data-tip-level="${st.avy.level}"` : ""}${t.length > ALERT_MAX ? ` aria-label="${esc(t)}"` : ""}>${esc(t.length > ALERT_MAX ? sh : t)}</span>`).join("")}</div>` : "";
   const o = outlook(s, st.wxd)[1];
-  const tm = o ? `<p class="st-tmrw"><b data-tip="tmrw">Tomorrow</b><span>${half(o.snow) || "0"}″</span>${tempPill(o.hi, { t2: o.lo }) || `<span>${o.hi ?? "–"}°/${o.lo ?? "–"}°</span>`}${o.half ? `<span class="st-dim">${o.half.toUpperCase()} clearer${o.skyText ? `, ${esc(o.skyText.toLowerCase())}` : ""}</span>` : ""}</p>` : "";
-  return `<div class="st-brief st-stack">${now}${past}${alertRow}${tm}${weekRow(s)}</div>`;
+  const tm = o ? `<p class="st-tmrw"><b data-tip="tmrw">Tomorrow</b>${opts.day === 1 ? "" : `<span>${half(o.snow) || "0"}″</span>`}${tempPill(o.hi, { t2: o.lo }) || `<span>${o.hi ?? "–"}°/${o.lo ?? "–"}°</span>`}${o.half ? `<span class="st-dim">${o.half.toUpperCase()} clearer${o.skyText ? `, ${esc(o.skyText.toLowerCase())}` : ""}</span>` : ""}</p>` : "";
+  const lt = opts.later;
+  const later = lt ? `<p class="st-later"><b data-tip="skytag">${lt.label}</b><span class="pl pl-c pl-sky">${lt.icon}${esc(lt.text)}</span></p>` : "";
+  return `<div class="st-brief st-stack">${now}${later}${past}${alertRow}${tm}${weekRow(s)}</div>`;
 }
 const ratingText = (r, k) => (fin(r?.[k]) ? `${r[k]}/5` : "–");
 const forDay = (day) => (day === 0 ? "" : ` for ${day === 1 ? "tomorrow" : dayLabel(day)}`);
@@ -495,11 +504,11 @@ function card(spot, st, fav, open, extra = null, refresh = null) {
   const q = ok ? quality(st.sum, spot.elev_ft) : null;
   // Closed card, top to bottom (Scott, 2026-12-27): current conditions, the last 24 h of snow, alerts, tomorrow, the week.
   // The stack spans the card's full width under the name and star (Scott, 2026-12-30), so a pill row has room to sit in line.
-  const brief = ok ? cardStack(spot, st) : "";
+  const brief = ok ? cardStack(spot, st, extra ? { later: extra.later, day: extra.day } : {}) : "";
   const rt = ok ? ratings(st, spot.elev_ft, targetDay(), { backcountry: BC.has(spot.id) }) : null;
   // The Overall gets its own line under the sub line, and its reason sits right under it as one unbroken line with no
   // "·", so it fits Best's narrow name column too (Scott, 2026-12-27: no line may start with "·").
-  const ovr = fin(rt?.overall) ? `<span class="st-ovl"><span class="st-ovr" data-tip="overall">Overall${forDay(rt.day)} ${rt.overall}/5</span><span class="st-why st-ovw">${esc(rt.why.overall)}</span></span>` : "";
+  const ovr = fin(rt?.overall) ? `<span class="st-ovl"><span class="st-ovr" data-tip="overall">Overall${forDay(rt.day)} ${rt.overall}/5</span></span>` : "";
   const rank = extra ? `<span class="brk">${extra.rank}</span>` : "";
   const age = st?.at ? `<p class="st-age">${updSpan(st, "st-upd")}</p>` : "";
   // Best rows (Scott, 2026-12-25): rank, name, snow, star and chevron on the top row; the tags and the Updated line get
@@ -519,14 +528,11 @@ function cardFacts(spot, st) {
   const s = st.sum, n = st.now, bw = bestWindow(st.wxd);
   const cell = (k, v, sub = "", tip = "") => `<div class="st-fact"><span class="st-fk"${tip ? ` data-tip="${tip}"` : ""}>${k}</span><b class="st-fv">${v}</b>${sub ? `<span class="st-fs">${sub}</span>` : ""}</div>`;
   const rng = (w) => (w.range && whole(w.range.lo) !== whole(w.range.hi) ? `${whole(w.range.lo)}–${whole(w.range.hi)}″ across models` : "");
-  const wind = n === undefined ? "…" : n && fin(n.wind) ? `${n.dir ? `${esc(n.dir)} ` : ""}${n.wind}${fin(n.gust) ? `<small> G${n.gust}</small>` : ""} mph` : "–";
   const r = ratings(st, spot.elev_ft, targetDay(), { backcountry: BC.has(spot.id) });
-  const rate = r ? `<p class="st-rates"><span class="st-rk">${dayLabel(r.day)}, how it rates (out of 5)</span>${[["Snow", "snow"], ["Weather", "weather"], ["Conditions", "cond"], ["Overall", "overall"]].map(([t, k]) => `<span class="st-rate" data-tip="${k}"><b>${t}</b> ${ratingText(r, k)}<small class="st-why">${esc(r.why[k])}</small></span>`).join("")}</p>` : "";
+  const rate = r ? `<p class="st-rates"><span class="st-rk">${dayLabel(r.day)}, how it rates (out of 5)</span>${[["Snow", "snow"], ["Weather", "weather"], ["Conditions", "cond"]].map(([t, k]) => `<span class="st-rate" data-tip="${k}"><b>${t}</b> ${ratingText(r, k)}<small class="st-why">${esc(r.why[k])}</small></span>`).join("")}</p>` : "";
   return `${rate}<div class="st-facts">
-    ${cell("New snow 24h", `${half(s.h24.range?.mid) || "0"}″`, rng(s.h24), "new24")}
+    ${cell("24h model range", s.h24.range ? `${whole(s.h24.range.lo)}–${whole(s.h24.range.hi)}″` : "–", "across 4 models", "new24")}
     ${cell("Snow next 3 days", `${whole(s.d3.range?.mid) ?? "–"}″`, rng(s.d3), "snow3")}
-    ${cell("Temp now", n === undefined ? "…" : n && fin(n.temp) ? `${n.temp}°F` : "–", "mid mountain", "tempnow")}
-    ${cell("Wind now", wind, "", "windnow")}
     ${cell("Best window", bw ? esc(bw.when) : "–", bw ? esc(bw.what) : "next 3 days", "window")}
   </div>${outlookBlock(s, st.wxd)}`;
 }

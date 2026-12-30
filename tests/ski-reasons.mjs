@@ -20,7 +20,10 @@ ok(meh.overall === "light snow, windy" && meh.weather === "windy, cloudy" && meh
 const more = reasons({ amt: 0.2, d5: 9, w: { vis: 0.5, cloud: 100, wind: 5 }, cond: { key: "packed" }, pen: 0 });
 ok(more.snow === "no snow, more coming" && more.weather === "low visibility", `storm later in the 5 days and fog (${JSON.stringify(more)})`);
 const bc = reasons({ amt: 4, d5: 6, w: { vis: 10, cloud: 50, wind: 15 }, cond: { key: "fresh" }, pen: 6, lvl: 3 });
-ok(bc.overall === "avy 3, moderate snow" && bc.weather === "some sun, avy 3", `backcountry names the avalanche penalty first (${JSON.stringify(bc)})`);
+// The avalanche level is its own pill (Scott, 2026-12-30: each fact once), so reasons name it only when unrated.
+ok(bc.overall === "moderate snow, some sun" && !/avy/.test(JSON.stringify(bc)), `backcountry reasons leave the rated avalanche level to its pill (${JSON.stringify(bc)})`);
+const unr = reasons({ amt: 4, d5: 6, w: { vis: 10, cloud: 50, wind: 15 }, cond: { key: "fresh" }, pen: 4, lvl: null });
+ok(unr.overall === "avy unrated, moderate snow", `an unrated backcountry spot says so (${JSON.stringify(unr)})`);
 const none = reasons({ amt: null, d5: null, w: null, cond: null, pen: 0 });
 ok(Object.values(none).every((t) => t && words(t) >= 2 && words(t) <= 4), `missing data still gives a short reason (${JSON.stringify(none)})`);
 ok([pow, meh, more, bc].flatMap(Object.values).every((t) => words(t) >= 2 && words(t) <= 4), "every reason is 2 to 4 words");
@@ -37,15 +40,15 @@ await p.goto(BASE + "#ski", { waitUntil: "load" }); await p.waitForSelector("#st
 const closed = await p.evaluate(() => [...document.querySelectorAll("details.st-card")].filter((d) => d.offsetParent).map((d) => {
   const o = d.querySelector(".st-ovr"), why = o?.nextElementSibling;
   return { o: o?.textContent || "", why: why?.classList.contains("st-why") ? why.textContent : "", past: d.querySelector(".st-past")?.textContent || "", text: d.innerText }; }));
-ok(closed.length > 0 && closed.every((x) => /^Overall( for \w+)? [1-5]\/5$/.test(x.o) && !/·/.test(x.why) && words(x.why) >= 2 && words(x.why) <= 4),
-  `every closed card's Overall has a 2 to 4 word reason (${closed.slice(0, 2).map((x) => `${x.o} ${x.why}`).join(" | ")})`);
+ok(closed.length > 0 && closed.every((x) => /^Overall( for \w+)? [1-5]\/5$/.test(x.o) && !x.why),
+  `every closed card's header has the Overall pill and no reason line (Scott, 2026-12-30) (${closed.slice(0, 2).map((x) => `${x.o} ${x.why}`).join(" | ")})`);
 const target = await p.evaluate(async () => (await import("./best.js")).targetDay());
 ok(closed.every((x) => (target === 0 ? !/ for /.test(x.o) : / for tomorrow /.test(x.o))), `the Overall names the day it rates when not today (target day ${target}: ${closed[0]?.o})`);
 ok(closed.every((x) => /^Last 24 hrs [\d.<]+″ ?· next 24 hrs [\d.<]+″/.test(x.past)), `the snow line reads Last 24 hrs · next 24 hrs (${closed[0]?.past})`);
 await p.locator("#st-cards details.st-card").first().locator("summary .st-name").click(); await p.waitForTimeout(1200);
 const open = await p.evaluate(() => [...document.querySelector("#st-cards details.st-card[open]").querySelectorAll(".st-rate")].map((r) => ({ t: r.querySelector("b")?.textContent, score: r.childNodes[1]?.textContent.trim(), why: r.querySelector(".st-why")?.textContent || "" })));
-ok(open.length === 4 && open.map((r) => r.t).join() === "Snow,Weather,Conditions,Overall" && open.every((r) => /^([1-5]\/5|–)$/.test(r.score) && words(r.why) >= 2 && words(r.why) <= 4),
-  `the open card's four ratings each have a 2 to 4 word reason (${open.map((r) => `${r.t} ${r.score} ${r.why}`).join(" | ")})`);
+ok(open.length === 3 && open.map((r) => r.t).join() === "Snow,Weather,Conditions" && open.every((r) => /^([1-5]\/5|–)$/.test(r.score) && words(r.why) >= 2 && words(r.why) <= 4),
+  `the open card's three ratings each have a 2 to 4 word reason (${open.map((r) => `${r.t} ${r.score} ${r.why}`).join(" | ")})`);
 // No card label says "since yesterday", on any tab.
 const allText = [];
 for (const t of ["near", "best", "favs"]) { await p.click(`#st-nav [data-sec=${t}]`); await p.waitForTimeout(t === "best" ? 2000 : 800); allText.push(await p.evaluate(() => document.querySelector("#ski, main, body").innerText)); }

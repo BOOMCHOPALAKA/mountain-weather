@@ -66,13 +66,13 @@ for (const [n, [k, label]] of Object.entries(WANT)) {
   await p.waitForSelector(`${card} .st-past`, { timeout: 60000 }); await p.waitForTimeout(1200);
   const r = await p.evaluate((card) => {
     const el = document.querySelector(card), q = el.querySelector(".st-q"), cr = el.getBoundingClientRect(), qr = q?.getBoundingClientRect();
-    const pow = el.querySelector(".al-pow")?.textContent || "";
+    const pow = [...el.querySelectorAll(".al-pow, .al-windfx")].map((x) => x.textContent).join(" ");
     const bw = (el.innerText.match(/Best window\s+([^\n]+)/) || [])[1] || "";
     return { pow, bw, text: q?.textContent.trim(), cls: q?.className, inside: !!qr && qr.left >= cr.left && qr.right <= cr.right, icon: !!q?.querySelector(".tip-i"), wide: document.documentElement.scrollWidth > innerWidth };
   }, card);
   ok(r.text === label && r.cls?.includes(`q-${k}`) && r.inside && r.icon && !r.wide && !errs.length, `${n} at 390 px: "${label}" tag with its ⓘ, inside the card (${JSON.stringify(r)}${errs.length ? ` errors: ${errs}` : ""})`);
   ok(!/^(Sat|Sun|Mon)\b/.test(r.bw), `${n}: the best window is today or later, never a past day (${r.bw})`);
-  if (n === "wind") ok(/wind-affected/.test(r.pow) && !/Powder/.test(r.pow), `wind: the new snow alert says wind-affected, not powder (${r.pow})`);
+  if (n === "wind") ok(!/Powder|powder/.test(r.pow) && (/Wind-affected/.test(r.pow) || /Wind-affected/.test(r.text)), `wind: the new snow alert says wind-affected, not powder (${r.pow})`);
   await c.close();
 }
 await b.close();
