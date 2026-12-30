@@ -1,16 +1,16 @@
 {
-  "at": "2026-12-29T12:37:46-08:00",
-  "ski": "Snow falls in the Washington Cascades Tuesday and Wednesday with the snow level to valley floor, and Friday turns dry. Snow coming: Mt Baker gets 16 in at 4,294 ft, NWAC Considerable today, and the Mount St. Helens backcountry 58 in at 6,936 ft by Saturday, NWAC Considerable today. Best ski day: North Cascades Highway on Thursday, good weather window all day, through 10 PM, NWAC Moderate today.",
-  "hike": "Snow continues in the mountains through Wednesday with the snow level to valley floor, and Thursday and Friday turn drier. Best hike day: Stevens Pass on Thursday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "at": "2026-12-30T06:38:19-08:00",
+  "ski": "Snow tapers off across the mountains Thursday and Friday, and Saturday stays mostly dry. Snow coming: the Mount Ellinor and Lake Cushman backcountry gets 44 in at 5,236 ft by Sunday, NWAC Considerable today. Best ski day: Mount Rainier on Friday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "hike": "Snow tapers off across the mountains Thursday and Friday, and Saturday stays mostly dry. Best hike day: Bumping Lake and American Ridge on Friday, good weather window all day, through 10 PM, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-29T12:37:30-08:00",
+    "at": "2026-12-30T06:37:25-08:00",
     "ski": {
-      "id": "nchwy",
-      "ymd": "2026-12-31"
+      "id": "rainier",
+      "ymd": "2027-01-01"
     },
     "hike": {
-      "id": "stevens",
-      "ymd": "2026-12-31"
+      "id": "bumping",
+      "ymd": "2027-01-01"
     }
   }
 }
