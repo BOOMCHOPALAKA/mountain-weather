@@ -1,15 +1,15 @@
 {
-  "at": "2026-12-30T06:38:19-08:00",
-  "ski": "Snow tapers off across the mountains Thursday and Friday, and Saturday stays mostly dry. Snow coming: the Mount Ellinor and Lake Cushman backcountry gets 44 in at 5,236 ft by Sunday, NWAC Considerable today. Best ski day: Mount Rainier on Friday, good weather window all day, through 10 PM, NWAC Considerable today.",
-  "hike": "Snow tapers off across the mountains Thursday and Friday, and Saturday stays mostly dry. Best hike day: Bumping Lake and American Ridge on Friday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "at": "2026-12-30T12:37:39-08:00",
+  "ski": "Snow falls across the mountains through Thursday, and drier weather arrives Friday. Snow coming: Hurricane Ridge gets 12 in at 5,150 ft and the Mount Ellinor and Lake Cushman backcountry 41 in at 5,236 ft by Sunday, NWAC Considerable today. Best ski day: Crystal Mountain and Chinook Pass on Friday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "hike": "Snow falls across the mountains through Thursday, and drier weather arrives Friday. Best hike day: Blewett Pass on Friday, good weather window all day, through 10 PM, NWAC Considerable today.",
   "picks": {
-    "at": "2026-12-30T06:37:25-08:00",
+    "at": "2026-12-30T12:37:28-08:00",
     "ski": {
-      "id": "rainier",
+      "id": "crystal",
       "ymd": "2027-01-01"
     },
     "hike": {
-      "id": "bumping",
+      "id": "blewett",
       "ymd": "2027-01-01"
     }
   }
