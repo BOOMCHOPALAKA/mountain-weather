@@ -22,6 +22,9 @@ ok(more.snow === "no snow, more coming" && more.weather === "low visibility", `s
 const bc = reasons({ amt: 4, d5: 6, w: { vis: 10, cloud: 50, wind: 15 }, cond: { key: "fresh" }, pen: 6, lvl: 3 });
 // The avalanche level is its own pill (Scott, 2026-12-30: each fact once), so reasons name it only when unrated.
 ok(bc.overall === "moderate snow, some sun" && !/avy/.test(JSON.stringify(bc)), `backcountry reasons leave the rated avalanche level to its pill (${JSON.stringify(bc)})`);
+// 10 to 24 mph wind under any sky reads "light wind", so the weather reason never shrinks to one word (2026-12-31).
+const lw = [10, 50, 90].map((cloud) => reasons({ amt: 4, d5: 6, w: { vis: 10, cloud, wind: 15 }, cond: { key: "fresh" }, pen: 0 }).weather);
+ok(lw.join("|") === "sunny, light wind|some sun, light wind|cloudy, light wind" && lw.every((x) => words(x) >= 2 && words(x) <= 4), `10 to 24 mph wind keeps a 2 to 4 word weather reason (${lw.join(" | ")})`);
 const unr = reasons({ amt: 4, d5: 6, w: { vis: 10, cloud: 50, wind: 15 }, cond: { key: "fresh" }, pen: 4, lvl: null });
 ok(unr.overall === "avy unrated, moderate snow", `an unrated backcountry spot says so (${JSON.stringify(unr)})`);
 const none = reasons({ amt: null, d5: null, w: null, cond: null, pen: 0 });

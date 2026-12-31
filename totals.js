@@ -393,10 +393,10 @@ export function halfSky(w) {
   if (w.vis < 1) return "low visibility";
   const sky = fin(w.cloud) ? (w.cloud >= 70 ? "cloudy" : w.cloud < 30 ? "sunny" : "some sun") : "sky unknown";
   if (fin(w.wind) && w.wind >= 25) return `windy, ${sky}`;
-  const calm = fin(w.wind) && w.wind < 10;
-  if (fin(w.cloud) && w.cloud >= 70) return calm ? "cloudy, calm" : "cloudy";
-  if (fin(w.cloud) && w.cloud < 30) return calm ? "sunny, calm" : "sunny";
-  return calm ? "some sun, calm" : "some sun";
+  // Every sky gets a wind word, so the reason keeps 2 to 4 words (2026-12-31: 10 to 24 mph used to leave "cloudy" alone).
+  // No wind reading keeps the sky word alone.
+  const wind = !fin(w.wind) ? "" : w.wind < 10 ? ", calm" : ", light wind";
+  return `${sky}${wind}`;
 }
 export function reasons({ amt, d5, w, cond, pen, lvl }) {
   // The avalanche level is its own pill on the card (Scott, 2026-12-30: each fact once); reasons name it only when unrated.
