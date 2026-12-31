@@ -66,7 +66,8 @@ const check = (a, where) => {
 async function iconTap(sel, where) {
   const i = p.locator(`${sel} .tip-i`).first();
   if (!(await i.count())) { ok(false, `${where}: ${sel} has an icon to tap`); return; }
-  await i.scrollIntoViewIfNeeded();
+  // Center the icon, so the taps 18 px around it stay inside the viewport (the NOW / LATER card is taller, 2026-12-31).
+  await i.evaluate((x) => x.scrollIntoView({ block: "center" })); await p.waitForTimeout(100);
   const r = await i.boundingBox(), card0 = await i.evaluate((x) => x.closest("details")?.open ?? null), key = await i.evaluate((x) => x.closest("[data-tip]").dataset.tip);
   const res = [];
   for (const [dx, dy] of [[0, 0], [18, 0], [-18, 0], [0, -18], [0, 18]]) {
