@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { summarize, quality, spread } from "../../totals.js";
 import { wxDays, weatherScore, weatherTag } from "../../best.js";
+import { reratio } from "../../ratio.js";
 
 const MODELS = ["ecmwf_ifs", "gfs_seamless", "icon_seamless", "gem_seamless"];
 const fin = (x) => typeof x === "number" && Number.isFinite(x);
@@ -75,7 +76,7 @@ function peak(hs) {
 
 // One spot's forecast file ({ fc, aux }) -> the summary text, or null when the file has no usable forecast.
 export function summaryText(file, elevFt, nowMs = Date.now()) {
-  const fc = file?.fc;
+  const fc = reratio(file?.fc);   // the same temperature-based snow ratio as the cards (ratio.js)
   if (!fc?.hourly?.time) return null;
   const s = summarize(fc, nowMs, file.aux);
   const today = s.next[0]?.day;

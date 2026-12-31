@@ -61,7 +61,25 @@ async function get(url, label) {
     await new Promise((res) => setTimeout(res, BACKOFF[t]));
   }
 }
-let weight = 0, wrote = 0, failed = 0;
+// Pacing (Scott, 2026-12-31): Open-Meteo allows 600 weighted calls a minute. When GitHub skips scheduled runs, one run
+// finds every spot stale and used to send about 850 in under a minute; 2 of 10 runs on 12/30 lost 25 spots to the
+// per-minute 429. Each request now waits until the last 60 seconds hold room for it under PER_MIN.
+const PER_MIN = Number(process.env.WX_PER_MIN || 450);
+const sent = [];   // [time ms, weight]
+async function pace(w) {
+  for (;;) {
+    const t = Date.now();
+    while (sent.length && t - sent[0][0] > 60000) sent.shift();
+    const used = sent.reduce((a, [, x]) => a + x, 0);
+    if (!sent.length || used + w <= PER_MIN) { sent.push([t, w]); return; }
+    const wait = sent[0][0] + 60000 - t + 50;
+    console.log(`pacing: ${used.toFixed(0)} weighted calls in the last minute; waiting ${(wait / 1000).toFixed(0)} s`);
+    await new Promise((res) => setTimeout(res, wait * Number(process.env.WX_BACKOFF_SCALE ?? 1)));
+    if (Number(process.env.WX_BACKOFF_SCALE ?? 1) < 1) sent.shift();   // tests: a scaled wait stands for the full minute
+  }
+}
+let weight = 0, wrote = 0, failed = 0, backfilled = 0;
+const retry = [];   // chunks that failed on a per-minute 429 or a network error, tried once more at the end
 // Two requests per chunk: the 4-model snow forecast, and current conditions plus hourly visibility, cloud and wind.
 // Chunks never mix places and areas, because only places carry the pressure levels.
 const chunks = [];
@@ -73,14 +91,34 @@ for (let ci = 0, i = 0; ci < chunks.length; i += chunks[ci].length, ci++) {
   if (weight + w > MAX_WEIGHT) { console.log(`weight cap ${MAX_WEIGHT} reached; ${stale.length - i} spots keep their older file`); break; }
   try {
     const got = {};
-    for (const [k, u] of urls) { const d = await get(u, `chunk ${ci + 1} ${k}`); got[k] = Array.isArray(d) ? d : [d]; weight += omWeight(u); }
+    for (const [k, u] of urls) { await pace(omWeight(u)); const d = await get(u, `chunk ${ci + 1} ${k}`); got[k] = Array.isArray(d) ? d : [d]; weight += omWeight(u); }
     part.forEach((s, j) => {
       writeFileSync(join(OUT, `${wxKey(s)}.json`), JSON.stringify({ at: new Date().toISOString(), id: s.id, fc: got.fc[j], aux: got.aux[j] }));
       wrote++;
     });
   } catch (e) {
+    if (/daily/i.test(e.message)) { failed += part.length; errors.push(`chunk ${ci + 1} (${part.length} spots): ${why(e)}`); console.log(`chunk ${ci + 1} failed (${why(e)}); older files kept`); break; }
+    retry.push({ ci, part, urls, w, e });
+    console.log(`chunk ${ci + 1} failed (${why(e)}); tried again at the end`);
+  }
+}
+// Backfill: each failed chunk once more after the per-minute window has passed. A chunk that fails again keeps its
+// older files and is reported as before.
+if (retry.length) {
+  console.log(`backfill: ${retry.length} chunk(s) after a ${(65000 * Number(process.env.WX_BACKOFF_SCALE ?? 1) / 1000).toFixed(1)} s wait`);
+  await new Promise((res) => setTimeout(res, 65000 * Number(process.env.WX_BACKOFF_SCALE ?? 1)));
+  sent.length = 0;
+}
+for (const { ci, part, urls, w } of retry) {
+  if (weight + w > MAX_WEIGHT) { failed += part.length; errors.push(`chunk ${ci + 1} (${part.length} spots): weight cap before backfill`); continue; }
+  try {
+    const got = {};
+    for (const [k, u] of urls) { await pace(omWeight(u)); const d = await get(u, `backfill chunk ${ci + 1} ${k}`); got[k] = Array.isArray(d) ? d : [d]; weight += omWeight(u); }
+    part.forEach((s, j) => { writeFileSync(join(OUT, `${wxKey(s)}.json`), JSON.stringify({ at: new Date().toISOString(), id: s.id, fc: got.fc[j], aux: got.aux[j] })); wrote++; backfilled++; });
+    console.log(`backfill chunk ${ci + 1}: ${part.length} spots written`);
+  } catch (e) {
     failed += part.length; errors.push(`chunk ${ci + 1} (${part.length} spots): ${why(e)}`);
-    console.log(`chunk ${ci + 1} failed (${why(e)}); older files kept`);
+    console.log(`chunk ${ci + 1} failed again (${why(e)}); older files kept`);
     if (/daily/i.test(e.message)) break;
   }
 }
@@ -98,7 +136,7 @@ for (let i = 0; i < bandStale.length; i += BAND_CHUNK) {
   const w = omWeight(u);
   if (weight + w > MAX_WEIGHT) { console.log(`weight cap ${MAX_WEIGHT} reached; ${bandStale.length - i} band files kept`); break; }
   try {
-    const d = await get(u, `bands ${i / BAND_CHUNK + 1}`); const all = Array.isArray(d) ? d : [d]; weight += w;
+    await pace(w); const d = await get(u, `bands ${i / BAND_CHUNK + 1}`); const all = Array.isArray(d) ? d : [d]; weight += w;
     part.forEach((s, j) => {
       const fc = all.slice(j * 3, j * 3 + 3);
       writeFileSync(bandFile(s), JSON.stringify({ at: new Date().toISOString(), id: s.id, bands: s.bands.map((b) => ({ ...b, reach: reach(s.place, b) })), fc }));
@@ -108,8 +146,8 @@ for (let i = 0; i < bandStale.length; i += BAND_CHUNK) {
 }
 // Missing: no file, or a file older than twice its refresh time. The page fetches those spots live, one at a time.
 const missing = spots.filter((s) => { const o = old(s); return !o || Date.now() - Date.parse(o.at) > 2 * TTL[s.group]; });
-writeFileSync(join(OUT, "index.json"), JSON.stringify({ at: new Date().toISOString(), spots: spots.length, refreshed: wrote, failed, bands: bandsWrote, weight: Math.round(weight * 10) / 10, missing: missing.map((s) => s.id) }));
-console.log(`wx: ${spots.length} spots, ${stale.length} stale, ${wrote} written, ${failed} failed, ${missing.length} missing, ${bandsWrote} band files, weighted calls ${weight.toFixed(1)}`);
+writeFileSync(join(OUT, "index.json"), JSON.stringify({ at: new Date().toISOString(), spots: spots.length, refreshed: wrote, backfilled, failed, bands: bandsWrote, weight: Math.round(weight * 10) / 10, missing: missing.map((s) => s.id) }));
+console.log(`wx: ${spots.length} spots, ${stale.length} stale, ${wrote} written (${backfilled} on backfill), ${failed} failed, ${missing.length} missing, ${bandsWrote} band files, weighted calls ${weight.toFixed(1)}`);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
   "## Forecast files", "", `${spots.length} spots · ${stale.length} stale · ${wrote} written · ${failed} failed · ${missing.length} missing · ${bandsWrote} elevation-band files · ${weight.toFixed(1)} weighted Open-Meteo calls`, "",
   ...(errors.length ? ["### Failed batches", ...errors.map((e) => `- ${e}`), ""] : []),

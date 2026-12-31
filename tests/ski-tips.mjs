@@ -18,8 +18,8 @@ const TIPS = T.TIPS || {}, DANGER_TIP = T.DANGER_TIP || {};
 const text = (k, lvl, q) => (k === "avy" ? DANGER_TIP[lvl] || "" : typeof TIPS[k] === "string" ? TIPS[k] : typeof TIPS[k] === "function" ? TIPS[k]({ dataset: q ? { q } : {} }) : "");
 
 // The audit list: where each badge class lives and the tip key it must carry.
-const CLOSED = [[".st-ovr", "overall"], [".st-cnow > b", "now"], [".st-asof", "asof"], [".st-past > span:first-child > b", "past24"], [".st-past .st-dim", "next24"],
-  [".st-q", "quality"], [".st-alert.al-avy", "avy"], [".st-tmrw > b", "tmrw"], [".st-wk-k", "week"], [".st-upd", "updated"]];
+const CLOSED = [[".st-ovr", "overall"], [".st-sect-n .st-sh > b", "now"], [".st-asof", "asof"], [".st-past > span:first-child > b", "past24"], [".st-sect-l .st-sh > b", "later"],
+  [".st-q", "quality"], [".st-alert.al-avy", "avy"], [".st-wk-k", "week"], [".st-upd", "updated"]];
 const ALERTS = ["pow", "storm", "rain", "wind"];   // not in the fixtures today: a cloned alert badge with each key
 const OPEN = [[".st-rates > .st-rate:nth-child(2)", "snow"], [".st-rates > .st-rate:nth-child(3)", "weather"], [".st-rates > .st-rate:nth-child(4)", "cond"], 
   [".st-7d .st-sec", "outlook"], [".st-fact:nth-child(1) .st-fk", "new24"], [".st-fact:nth-child(2) .st-fk", "snow3"], [".st-fact:nth-child(3) .st-fk", "window"]];
@@ -130,8 +130,9 @@ if (process.env.SHOTS) {
 await p.click("#st-nav [data-sec=best]"); await p.waitForSelector("#st-bestw details.st-card", { timeout: 40000 }); await p.waitForTimeout(1500);
 const bestId = await p.evaluate(() => [...document.querySelectorAll("#st-bestw details.st-card")].find((d) => d.querySelector(".st-q") && !d.open)?.dataset.id);
 for (const [sel, k] of BEST) await tapCheck(`#st-bestw details.st-card[data-id="${bestId}"]`, sel, k, "Best");
-const laterId = await p.evaluate(() => document.querySelector("#st-bestw details.st-card:not([open]) .st-later")?.closest("details")?.dataset.id);
-if (laterId) await tapCheck(`#st-bestw details.st-card[data-id="${laterId}"]`, ".st-later > b", "skytag", "Best");
+// Best's half-day sky line is gone (the card's LATER section carries it, Scott 2026-12-31).
+ok(!(await p.locator("#st-bestw .st-later").count()) && (await p.locator("#st-bestw details.st-card .st-sect-l").count()) > 0, "Best rows show the card's LATER section and no separate sky line");
+await tapCheck(`#st-bestw details.st-card[data-id="${bestId}"]`, ".st-sect-l .st-sh > b", "later", "Best");
 const bavy = await p.evaluate(() => document.querySelector("#st-bestw .bavy")?.closest("details")?.dataset.id);
 if (bavy) await tapCheck(`#st-bestw details.st-card[data-id="${bavy}"]`, ".bavy", "avy", "Best");
 
@@ -141,7 +142,7 @@ const star = p.locator(`${ALP} [data-fav]`);
 if (await star.count()) { await star.first().click(); await p.waitForTimeout(500); }
 await p.click("#st-nav [data-sec=favs]"); await p.waitForTimeout(1500);
 const FAV = '#st-favs details.st-card[data-id="res_alpental"]';
-for (const [sel, k] of [[".st-ovr", "overall"], [".st-alert.al-avy", "avy"], [".st-past .st-dim", "next24"]]) await tapCheck(FAV, sel, k, "Favorites");
+for (const [sel, k] of [[".st-ovr", "overall"], [".st-alert.al-avy", "avy"], [".st-sect-l .st-sh > b", "later"]]) await tapCheck(FAV, sel, k, "Favorites");
 
 // 6. Spot page (Alpental: NWAC bands with danger ratings).
 await p.click("#st-nav [data-sec=near]"); await p.waitForTimeout(800);

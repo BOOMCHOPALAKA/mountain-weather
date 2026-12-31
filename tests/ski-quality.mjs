@@ -35,7 +35,9 @@ ok(Math.abs((govy.s.h24.snowT ?? NaN) - 32.5) < 0.01, `snow-hour temperature is 
 ok(govy.q[0] === "wet" && govy.q[1] === "Heavy wet snow", `Govy-like 32.5°F snow below a 3,300 ft night freezing level reads Heavy wet snow (${govy.q})`);
 ok(govy.c.key === "wet", `Best conditions agree for today (${govy.c.key})`);
 const cases = [
-  [{ tc: 18, fz: 1500 }, "fresh", "Light dry snow"],
+  // At 18°F ratio.js makes the same water about 2.4 times deeper (Scott, 2026-12-31), so 0.3 in/h reads Powder day.
+  [{ tc: 18, fz: 1500, rate: 0.1 }, "fresh", "Light dry snow"],
+  [{ tc: 18, fz: 1500 }, "pow", "Powder day"],
   [{ tc: 25, fz: 2500 }, "fresh", "Fresh snow"],
   [{ tc: 25, fz: 2500, rate: 0.7 }, "pow", "Powder day"],
   [{ tc: 30, fz: 3600 }, "dense", "Dense new snow"],

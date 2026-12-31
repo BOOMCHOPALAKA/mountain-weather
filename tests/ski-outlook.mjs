@@ -25,9 +25,14 @@ MODELS.forEach((m, k) => {
 });
 const fc = { utc_offset_seconds: OFF, hourly };
 const s = summarize(fc, NOW), w = weekSnow(s);
-// Per model, 2 days x 24 h x 0.1(k+1): 4.8, 9.6, 14.4, 19.2; mean 12.
-ok(w.total === 12 && w.lo === 5 && w.hi === 19, `7-day total is the model mean, with the lowest to highest model (${JSON.stringify({ total: w.total, lo: w.lo, hi: w.hi })})`);
-ok(w.days.length === 7 && w.days[0].day === "2026-12-24" && w.days.map((d) => Math.round(d.snow * 10) / 10).join(",") === "0,6,0,0,6,0,0", `7 daily bars from today (${w.days.map((d) => d.day.slice(5) + ":" + d.snow).join(" ")})`);
+// Per model, 2 days x 24 h x 0.1(k+1) at Open-Meteo's 7:1, re-ratioed by the hour's temperature (ratio.js, Scott
+// 2026-12-31): day = sum over hours of 0.1(k+1) x snowRatio(20 + h/2) / 7.
+const { snowRatio, OM_RATIO } = await import("../ratio.js");
+const dayK = (k) => [...Array(24).keys()].reduce((a, h) => a + +(0.1 * (k + 1) / OM_RATIO * snowRatio(20 + h / 2)).toFixed(3), 0);
+const perK = [0, 1, 2, 3].map((k) => 2 * dayK(k)), wantW = { total: Math.round(perK.reduce((a, b) => a + b) / 4), lo: Math.round(perK[0]), hi: Math.round(perK[3]) };
+const wantDay = Math.round([0, 1, 2, 3].reduce((a, k) => a + dayK(k), 0) / 4 * 10) / 10;
+ok(w.total === wantW.total && w.lo === wantW.lo && w.hi === wantW.hi && wantW.total > 12, `7-day total is the model mean, with the lowest to highest model (${JSON.stringify({ total: w.total, lo: w.lo, hi: w.hi })})`);
+ok(w.days.length === 7 && w.days[0].day === "2026-12-24" && w.days.map((d) => Math.round(d.snow * 10) / 10).join(",") === `0,${wantDay},0,0,${wantDay},0,0`, `7 daily bars from today (${w.days.map((d) => d.day.slice(5) + ":" + d.snow).join(" ")})`);
 // Aux covers 4 days (12-24..12-27): AM clear and calm on 12-24, PM clear on 12-25, AM foggy and PM cloudy on 12-26.
 const auxT = times.filter((t) => t < "2026-12-28");
 const am = (t) => +t.slice(11, 13) < 12;

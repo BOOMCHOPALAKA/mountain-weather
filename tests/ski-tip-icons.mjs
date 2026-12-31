@@ -95,7 +95,7 @@ async function iconTap(sel, where) {
 
 // Nearby, closed cards.
 check(await audit("#st-cards"), "Nearby closed");
-for (const s of [".st-ovr", ".al-avy", ".st-asof", ".st-past .st-dim", ".st-tmrw > b", ".st-q"]) await iconTap(`${ALP} ${s}`, "Nearby closed");
+for (const s of [".st-ovr", ".al-avy", ".st-asof", ".st-sect-n .st-sh > b", ".st-sect-l .st-sh > b", ".st-rng", ".st-q"]) await iconTap(`${ALP} ${s}`, "Nearby closed");
 // The Updated ticker rewrites the text every minute; the icon comes back.
 const tick = await p.evaluate(async (alp) => { const u = document.querySelector(`${alp} .st-upd`); u.textContent = "Updated 13 min ago"; await new Promise((r) => setTimeout(r, 50)); return u.querySelectorAll(".tip-i").length; }, ALP);
 ok(tick === 1, `the icon comes back after the Updated ticker rewrites the text (${tick})`);

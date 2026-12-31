@@ -1,0 +1,38 @@
+# Forecast catch-up (Scott, 2026-12-31; docs/opensnow-compare.md rank 1). GitHub drops or delays scheduled runs under
+# load ("High load times include the start of every hour"), and from 12/26 to 12/31 the hourly Pages schedule fired 19
+# times in about 121 hours. This job checks the live wx/index.json three times an hour, away from the top of the hour,
+# and starts a Pages run when the files are more than 2 hours old and no Pages run is queued or running
+# (scripts/wx/catchup.mjs). It makes no Open-Meteo calls itself; the Pages run fetches only stale spots, as on its schedule.
+name: Forecast catch-up
+on:
+  schedule:
+    - cron: "11,31,51 * * * *"
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  group: wx-catchup
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/wx
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Start a Pages run if the forecast files are over 2 hours old
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          busy=$(gh run list --repo "$REPO" --workflow pages.yml --limit 10 --json status --jq '[.[] | select(.status != "completed")] | length')
+          owner=$(echo "${REPO%%/*}" | tr '[:upper:]' '[:lower:]')
+          verdict=$(node scripts/wx/catchup.mjs "https://${owner}.github.io/${REPO#*/}/wx/index.json" "$busy")
+          echo "$verdict"
+          echo "Catch-up: $verdict" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$verdict" = "run" ]; then gh workflow run pages.yml --repo "$REPO" --ref main; fi

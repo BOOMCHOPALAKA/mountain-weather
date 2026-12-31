@@ -1,6 +1,6 @@
 // Rating reasons and the snow label (Scott, 2026-12-27, msg 8060): "Fresh since yesterday" read oddly and "Overall 2/5"
 // said nothing. Every rating shows a 2 to 4 word reason from what drove it, and names the day when it is not today; the
-// snow line reads "Last 24 hrs x″ · next 24 hrs y″". Part 1, reasons on hand-made inputs. Part 2, page at 390 px.
+// snow line reads "Last 24 hrs x″" (NOW; LATER has what comes next). Part 1, reasons on hand-made inputs. Part 2, page at 390 px.
 //   PW=/path/to/node_modules/playwright/index.mjs BASE=http://127.0.0.1:8797/ node tests/ski-reasons.mjs
 import { existsSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -44,7 +44,8 @@ ok(closed.length > 0 && closed.every((x) => /^Overall( for \w+)? [1-5]\/5$/.test
   `every closed card's header has the Overall pill and no reason line (Scott, 2026-12-30) (${closed.slice(0, 2).map((x) => `${x.o} ${x.why}`).join(" | ")})`);
 const target = await p.evaluate(async () => (await import("./best.js")).targetDay());
 ok(closed.every((x) => (target === 0 ? !/ for /.test(x.o) : / for tomorrow /.test(x.o))), `the Overall names the day it rates when not today (target day ${target}: ${closed[0]?.o})`);
-ok(closed.every((x) => /^Last 24 hrs [\d.<]+″ ?· next 24 hrs [\d.<]+″/.test(x.past)), `the snow line reads Last 24 hrs · next 24 hrs (${closed[0]?.past})`);
+// NOW / LATER (Scott, 2026-12-31): NOW's snow line is the last 24 hrs only; LATER carries what comes next.
+ok(closed.every((x) => /^Last 24 hrs [\d.<]+″$/.test(x.past.trim())), `NOW's snow line reads Last 24 hrs only (${closed[0]?.past})`);
 await p.locator("#st-cards details.st-card").first().locator("summary .st-name").click(); await p.waitForTimeout(1200);
 const open = await p.evaluate(() => [...document.querySelector("#st-cards details.st-card[open]").querySelectorAll(".st-rate")].map((r) => ({ t: r.querySelector("b")?.textContent, score: r.childNodes[1]?.textContent.trim(), why: r.querySelector(".st-why")?.textContent || "" })));
 ok(open.length === 3 && open.map((r) => r.t).join() === "Snow,Weather,Conditions" && open.every((r) => /^([1-5]\/5|–)$/.test(r.score) && words(r.why) >= 2 && words(r.why) <= 4),

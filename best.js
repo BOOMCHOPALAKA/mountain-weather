@@ -199,20 +199,22 @@ export function rankBy(chip, cands, day, half = "am", maxMi = MAX_DRIVE_MI) {
 
 const tierOf = (x) => (!fin(x) ? 0 : Math.round(x * 2) / 2 >= 12 ? 2 : Math.round(x * 2) / 2 >= 6 ? 1 : 0);
 const amtText = (x) => (!fin(x) ? "–" : x < 0.25 ? "0" : String(Math.round(x * 2) / 2));
+// The lowest to highest model under the big amount when they differ by 1 inch or more (Scott, 2026-12-31), like
+// totals.js modelRange(): a one-model big day shows as "2–10″" instead of hiding inside the mean. Whole inches, so
+// the narrow right column keeps Best's name column at 60% of the card (ski-v3).
+const bigRange = (r) => (!r || !fin(r.lo) || !fin(r.hi) || Math.round(r.hi * 2) / 2 - Math.round(r.lo * 2) / 2 < 1 ? ""
+  : `<em class="bbig-r" data-tip="mrange" aria-label="${amtText(r.lo)} to ${amtText(r.hi)} inches across models">${Math.round(r.lo)}–${Math.round(r.hi)}″</em>`);
 // The ranked extras a Best row adds to the shared spot card (totals.js card()): rank, time-labeled tags and the big
 // amount. Best has no row component of its own, so every list shows the same card (Scott, 2026-12-19).
 export function rowParts(c, day, i, half = "am") {
   const when = dayLabel(day), swhen = day === 0 ? "Next 24h" : when;
-  // Each fact once (Scott, 2026-12-30): the surface and avalanche pills live in the card's Snow row, so Best adds no tag
-  // row. Today's half-day sky goes into the card as a plain "This morning" or "This afternoon" line (the Tomorrow row
-  // already carries tomorrow's sky); the big amount replaces the Snow row's own figure for the same window.
-  const wt = weatherTag(c.w);
-  const later = day === 0 && wt ? { label: half === "pm" ? "This afternoon" : "This morning", key: wt[0], text: wt[1], icon: icon(wt[2]) } : null;
+  // Each fact once (Scott, 2026-12-30): the surface and avalanche pills live in the card's NOW section, so Best adds no
+  // tag row. The card's LATER section carries the afternoon or tomorrow sky (Scott, 2026-12-31), so Best adds no sky line.
   return {
     rank: i + 1,
     name: c.kind === "backcountry" ? `${c.name} backcountry` : c.name,
     sub: `${c.kind === "backcountry" ? "Avalanche zone" : "Resort"} · about ${Math.round(c.driveMi)} mi`,
-    tags: "", later, day,
-    big: `<span class="bbig t${tierOf(c.amt)}">${amtText(c.amt)}″<small>${swhen}</small></span>`,
+    tags: "", day,
+    big: `<span class="bbig t${tierOf(c.amt)}">${amtText(c.amt)}″${bigRange(day === 0 ? c.sum?.h24?.range : c.sum?.next?.[day]?.range)}<small>${swhen}</small></span>`,
   };
 }

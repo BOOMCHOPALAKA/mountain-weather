@@ -1,7 +1,7 @@
 # Builds and deploys the site to GitHub Pages, with fresh forecast files in wx/ (Scott, 2026-12-19).
 # scripts/wx/build.mjs fetches Open-Meteo for every tracked spot and writes one JSON file per spot, so the ski page
 # reads static files instead of calling Open-Meteo from each visitor's browser, then scripts/summaries/write.mjs writes
-# summaries.json from those files. Runs every hour, on each push to main, and when the Summaries job asks for it.
+# summaries.json from those files. Runs twice an hour, on each push to main, and when the Summaries or catch-up job asks.
 # The last run's files come back from the Actions cache, so each run fetches
 # only what is stale: places.json resorts and backcountry zones after 55 minutes, OpenSkiMap areas after 6 hours.
 # Budget, by the repo's weight formula: 30 places x 2.5 = 75 weighted calls an hour, 268 areas x 2.5 = 670 every
@@ -13,8 +13,12 @@ name: Pages
 on:
   push:
     branches: [main]
+  # Twice an hour, away from the top of the hour (Scott, 2026-12-31): GitHub skipped most of the single ":07" runs
+  # (19 of about 121 from 12/26 to 12/31). A run with nothing stale makes no Open-Meteo calls. wx-catchup.yml starts a
+  # run when the files pass 2 hours anyway.
   schedule:
-    - cron: "7 * * * *"
+    - cron: "17 * * * *"
+    - cron: "47 * * * *"
   workflow_dispatch:
 permissions:
   contents: read

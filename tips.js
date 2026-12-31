@@ -60,19 +60,19 @@ export const TIPS = {
   // Avalanche danger badges: the text depends on the level.
   avy,
   // Closed card
-  now: "Right now is the forecast model's estimate for mid mountain, not a station reading. G is the wind gust speed in mph.",
+  now: "Now is the forecast model's current estimate for mid mountain, not a station reading, then the last 24 hours of snow. G is the gust speed in mph.",
   asof: "The local time at the spot for these current conditions. Main places refresh about every hour and other ski areas about every 6 hours.",
   past24: "New snow in the last 24 hours, averaged across 4 weather models (ECMWF, GFS, ICON and GEM). It is a model estimate, so a resort's report can differ.",
-  next24: "New snow forecast for the next 24 hours, averaged across the same 4 models.",
+  mrange: "The lowest and highest of the 4 models for the same hours. A wide range means a big day is possible but the models disagree.",
   quality: qtip("in the next 24 hrs"),
   pow: "A powder alert shows when the 4 models average 6 inches or more of new snow in the last 24 hours or the next 24 hours.",
   windfx: "6 inches or more of dry snow fell in the last 24 hours, then the wind blew 15 mph or more for 3 hours. We estimate it is packed or drifted.",
   storm: "A storm alert shows when the 4 models average 18 inches or more of snow over the next 3 days.",
   rain: "The forecast snow level sits above this spot's mid elevation, so the next 24 hours of precipitation likely falls as rain there.",
   wind: "Gusts at mid mountain are 45 mph or more right now, from the forecast model's current conditions.",
-  tmrw: "Tomorrow's snow (4-model average), the high and low at mid mountain, and which half of the day looks clearer.",
+  later: "Before noon, Later covers this afternoon and evening; from noon on, it covers tomorrow. Snow is the 4-model average; high and low at mid mountain.",
   week: "Total new snow forecast for the next 7 days, averaged across 4 models. The smaller range runs from the driest model to the snowiest.",
-  updated: "When this spot's forecast was last built. It refreshes about every hour for main places and every 6 hours for other ski areas; \"older than usual\" means over 3 hours.",
+  updated: "When this forecast was last fetched; main places refresh hourly and other areas every 6 hours. Overdue means a late refresh, and Refresh fetches it now.",
   // Open card
   outlook: "Each day shows the 4-model average snow, the high and low at mid mountain, and whether AM or PM looks clearer. The sky and AM or PM cover the first 4 days only.",
   new24: "The lowest and highest of 4 models for new snow in the next 24 hours. The card's snow row shows their average.",
@@ -82,7 +82,6 @@ export const TIPS = {
   window: "The clearest morning or afternoon in the next 3 days, scored on visibility, clear sky and light wind.",
   // Best
   condtag: qtip("on the day shown"),
-  skytag: "The forecast sky, visibility and wind for the rest of this morning or this afternoon. Based on the hourly model forecast here.",
   // Spot page
   temp: "Mid-mountain temperature from the forecast model. Dark blue 20°F or colder, blue 21 to 32°F, light blue 33 to 39°F, amber 40°F or warmer (too warm for good snow).",
   windc: "Mid-mountain wind and gusts (G) from the forecast model, colored by gusts, else wind. Gray under 20 mph, amber 20 to 29 mph, red 30 mph or more.",

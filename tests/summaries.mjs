@@ -36,8 +36,9 @@ const storm = file({
   wind: (t) => (+t.slice(11, 13) >= 12 ? 30 : 12), gust: (t) => (+t.slice(11, 13) >= 12 ? 45 : 20),
   cloud: (t) => (t.startsWith("2026-12-26") ? 10 : 90),
 });
+// Cold snow (20 to 28°F) reads about twice Open-Meteo's fixed 7:1 depth since ratio.js (Scott, 2026-12-31).
 eq(summaryText(storm, 5000, NOW),
-  "6 to 12 inches in the next 24 hours, most of it tonight. Snow quality estimate: powder. Best weather window: Saturday morning, good weather. Next 24 hours: 20 to 28°F at mid mountain, wind up to 30 mph, gusts 45.",
+  "14 to 29 inches in the next 24 hours, most of it tonight. Snow quality estimate: powder. Best weather window: Saturday morning, good weather. Next 24 hours: 20 to 28°F at mid mountain, wind up to 30 mph, gusts 45.",
   "storm: snow range across models, timing (3 day total left out when it equals the 24 h), quality, window, temp and wind");
 
 // 2. Warm and wet: the same snow, but the freezing level is above the spot, so the estimate says rain.
@@ -50,7 +51,7 @@ eq(summaryText(rain, 4000, NOW),
 // 3. Dry ahead after a storm in the last 3 days.
 const dry = file({ snow: (t) => (t.startsWith("2026-12-22") ? 0.5 : 0), cloud: () => 5 });
 eq(summaryText(dry, 5000, NOW),
-  "No new snow in the next 3 days. The last 3 days brought 12 inches. Snow quality estimate: settling recent snow. Best weather window: this morning, good weather. Next 24 hours: near 25°F at mid mountain, wind up to 10 mph, gusts 15.",
+  "No new snow in the next 3 days. The last 3 days brought 24 inches. Snow quality estimate: settling recent snow. Best weather window: this morning, good weather. Next 24 hours: near 25°F at mid mountain, wind up to 10 mph, gusts 15.",
   "dry: no snow ahead, what the last 3 days brought, settling snow");
 
 // 3b. The same storm at 30°F while it snows reads dense new snow (Scott, 2026-12-29: temperature at elevation).

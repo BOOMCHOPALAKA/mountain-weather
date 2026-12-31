@@ -48,7 +48,7 @@ for (const cs of ["light", "dark"]) {
   const before = await p.locator(".sp-upd span").textContent().catch(() => "");
   await p.locator("#st-spot [data-spot-refresh]").click(); await p.waitForTimeout(1500);
   const msg = await p.locator("#st-spot .sp-msg").textContent().catch(() => "");
-  ok(/daily limit/.test(msg || "") && (await p.locator(".sp-chart").count()) >= 4, `${cs} a 429 on Refresh shows the limit message and keeps the page ("${msg}"; was "${before}")`);
+  ok(/HTTP 429/.test(msg || "") && (await p.locator(".sp-chart").count()) >= 4, `${cs} a 429 on Refresh shows the limit message and keeps the page ("${msg}"; was "${before}")`);
   if (cs === "light") await p.screenshot({ path: `${SHOTS}/v10-refresh-429-${cs}.png` });
   // A tracked spot whose hourly file is missing (the job's batch failed): the card fetches that one spot live; with the
   // limit reached it says so. Never a blank card.

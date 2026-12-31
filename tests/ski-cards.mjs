@@ -19,7 +19,7 @@ const times = [...Array(11 * 24).keys()].map((i) => new Date(Date.parse("2026-12
 const mk = (rate) => { const hourly = { time: times };
   MODELS.forEach((m, k) => {
     hourly[`snowfall_${m}`] = times.map((t) => (t.startsWith("2026-12-23") ? rate * (k + 1) : 0));
-    hourly[`temperature_2m_${m}`] = times.map(() => 25);
+    hourly[`temperature_2m_${m}`] = times.map(() => 34);   // 34°F keeps ratio.js at Open-Meteo's 7:1, so the inches stay exact
     hourly[`freezing_level_height_${m}`] = times.map(() => 600);
   });
   return summarize({ utc_offset_seconds: -8 * 3600, hourly }, NOW); };
@@ -53,10 +53,13 @@ const p = await c.newPage(); const errs = []; p.on("pageerror", (e) => errs.push
 await p.goto(BASE + "#ski", { waitUntil: "load" }); await p.waitForSelector("#st-cards details.st-card .st-stack", { timeout: 40000 }); await p.waitForTimeout(2500);
 const rows = await p.evaluate(() => [...document.querySelectorAll("#st-cards details.st-card")].map((d) => {
   const st = d.querySelector(".st-stack"); const kids = st ? [...st.children].map((x) => x.className.split(" ")[0]) : [];
-  return { id: d.dataset.id, kids, asof: d.querySelector(".st-asof")?.textContent || "", past: d.querySelector(".st-past")?.textContent || "", ovr: d.querySelector(".st-ovr")?.textContent || "" }; }));
-const order = ["st-cnow", "st-past", "st-alerts", "st-tmrw", "st-week"];
-ok(rows.length > 0 && rows.every((x) => { const k = x.kids.filter((y) => order.includes(y)); return k.join() === order.filter((y) => k.includes(y)).join() && k[0] === "st-cnow" && k.includes("st-past") && k.includes("st-tmrw") && k.at(-1) === "st-week"; }),
-  `every closed card is ordered now, last 24 h, alerts, tomorrow, week (${JSON.stringify(rows[0]?.kids)})`);
+  const now = [...(st?.querySelector(".st-sect-n")?.children || [])].map((x) => x.className.split(" ")[0]), later = st?.querySelector(".st-sect-l .st-sh")?.textContent.replace(/\s+/g, "") || "";
+  return { id: d.dataset.id, kids, now, later, asof: d.querySelector(".st-asof")?.textContent || "", past: d.querySelector(".st-past")?.textContent || "", ovr: d.querySelector(".st-ovr")?.textContent || "" }; }));
+// NOW / LATER (Scott, 2026-12-31): a NOW section (current conditions, last 24 h, pills), a LATER section, then the week.
+const order = ["st-cnow", "st-past", "st-alerts"];
+ok(rows.length > 0 && rows.every((x) => x.kids.join() === "st-sect,st-sect,st-week" && x.now[0] === "st-sh" && x.now[1] === "st-cnow" && x.now.includes("st-past")
+  && x.now.filter((y) => order.includes(y)).join() === order.filter((y) => x.now.includes(y)).join() && /^Later(Thisafternoon|Tomorrow)$/.test(x.later)),
+  `every closed card is NOW (now, last 24 h, pills), LATER (labeled), then the week (${JSON.stringify(rows[0] && [rows[0].kids, rows[0].now, rows[0].later])})`);
 ok(rows.every((x) => /^as of /.test(x.asof)), `every closed card shows current conditions with an as-of time (${rows.slice(0, 3).map((x) => x.asof).join(" | ")})`);
 ok(rows.every((x) => /^Overall( for \w+)? [1-5]\/5$/.test(x.ovr)), `every closed card shows one Overall rating (${rows.slice(0, 3).map((x) => x.ovr).join(" | ")})`);
 const a = rows.find((x) => x.id === "res_alpental");

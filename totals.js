@@ -13,6 +13,7 @@ import { CAMS, DANGER, auxUrl, nowFacts, nwsText, avalanche, plainSummary } from
 import { DANGER_PENALTY } from "./rank.js";
 import { initTips } from "./tips.js";
 import { tempPill, windPill, snowPill, visChip, cloudChip, skyChip } from "./pills.js";
+import { reratio } from "./ratio.js";
 const OM = "https://api.open-meteo.com/v1/forecast";
 const GEO = "https://geocoding-api.open-meteo.com/v1/search";
 const AWDB = "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1";
@@ -31,6 +32,12 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const r1 = (x) => (fin(x) ? (x < 10 ? Math.round(x * 10) / 10 : Math.round(x)) : null);
 // Daily amounts to the nearest half inch (Scott, 2026-12-18): whole numbers without ".0", "<0.5" for a trace, "" for none.
 export const half = (x) => (!fin(x) || x < 0.05 ? "" : x < 0.25 ? "<0.5" : String(Math.round(x * 2) / 2));
+// The 4-model range next to a mean (Scott, 2026-12-31: "so big days aren't hidden"), shown when the lowest and highest
+// models differ by 1 inch or more after rounding to the half inch: " 1–4″". r is a spread() result.
+export function modelRange(r) {
+  if (!r || !fin(r.lo) || !fin(r.hi) || Math.round(r.hi * 2) / 2 - Math.round(r.lo * 2) / 2 < 1) return "";
+  return ` <small class="st-rng" data-tip="mrange" aria-label="${half(r.lo) || "0"} to ${half(r.hi)} inches across models">${half(r.lo) || "0"}–${half(r.hi)}″</small>`;
+}
 const whole = (x) => (fin(x) ? Math.round(x) : null);
 // Bar color by amount, same on past and forecast bars: blue below 6 in, muted gold from 6, bright gold from 12.
 export const tier = (x) => (!fin(x) ? 0 : Math.round(x * 2) / 2 >= 12 ? 2 : Math.round(x * 2) / 2 >= 6 ? 1 : 0);
@@ -41,10 +48,11 @@ const LS = {
 };
 
 const cache = new Map();
-async function json(url) {
+// fresh (a user's Refresh, Scott 2026-12-31): skip this page's memory cache and the browser's HTTP cache.
+async function json(url, { fresh = false } = {}) {
   const hit = cache.get(url);
-  if (hit && Date.now() - hit.at < TTL) return hit.p;
-  const once = () => fetch(url).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+  if (!fresh && hit && Date.now() - hit.at < TTL) return hit.p;
+  const once = () => fetch(url, fresh ? { cache: "no-store" } : undefined).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
   const p = once().catch((e) => (url.startsWith(AWDB) ? new Promise((res) => setTimeout(res, 2000)).then(once) : Promise.reject(e)));
   cache.set(url, { at: Date.now(), p });
   p.catch(() => cache.delete(url));
@@ -69,7 +77,11 @@ export function spread(vals) {
 const meanAt = (lists, i) => spread(lists.map((l) => l[i]))?.mid ?? null;
 
 // Raw Open-Meteo hourly response -> card numbers. nowMs picks the current hour in the response's own time zone.
+// NOW / LATER on the card (Scott, 2026-12-31): before this local hour LATER is this afternoon and evening; from it on,
+// LATER is tomorrow. The one place the cutoff lives.
+export const LATER_CUTOFF_HOUR = 12;
 export function summarize(d, nowMs = Date.now(), aux = null) {
+  d = reratio(d);   // temperature-based snow ratio (ratio.js); a no-op on an already re-ratioed response
   const h = d.hourly, off = (d.utc_offset_seconds || 0) * 1000;
   const t = h.time.map((s) => Date.parse(`${s}:00Z`) - off);
   let i0 = t.findIndex((x) => x > nowMs - 3600000);
@@ -137,8 +149,15 @@ export function summarize(d, nowMs = Date.now(), aux = null) {
   // The last 24 hours before the current hour (the file carries 3 past days), model by model.
   const back = Math.min(24, i0);
   const p24 = { range: back ? spread(snow.map((s) => windowSum(s, i0 - back, back))) : null };
+  // This afternoon and evening (the card's LATER before LATER_CUTOFF_HOUR, Scott 2026-12-31): today's hours from the
+  // cutoff to midnight that are still ahead, per model, with the model-mean high and low. Spot-local time from the file.
+  const aftIdx = [];
+  for (let i = i0; i < t.length && dayOf(i) === today; i++) if (+h.time[i].slice(11, 13) >= LATER_CUTOFF_HOUR) aftIdx.push(i);
+  const aftT = aftIdx.map((i) => meanAt(temp, i)).filter(fin);
+  const aft = aftIdx.length ? { range: spread(snow.map((s) => windowSum(aftIdx.map((i) => s[i]), 0, aftIdx.length))),
+    hi: aftT.length ? Math.max(...aftT) : null, lo: aftT.length ? Math.min(...aftT) : null } : null;
   return {
-    next, p24,
+    next, p24, aft, off: d.utc_offset_seconds || 0,
     h24: { ...win(24), ...snowHours(range(i0, 24)) }, d3: win(72), d5: win(120), w7: win(168), d10: win(240),
     snowLevel: frz24.length ? Math.max(0, Math.min(...frz24) - SNOW_LEVEL_DROP_FT) : null,
     frzNow: meanAt(frz, i0), days, past, cur: aux?.current ?? null,
@@ -223,8 +242,7 @@ async function spotData(s, { force = false } = {}) {
     if (newest && Date.now() - Date.parse(newest.at) < LIVE_TTL) return newest;
   }
   const fu = forecastUrl([s]), au = auxUrl([s], BANDS.has(s.id) ? PRESSURE_VARS : []);
-  if (force) { cache.delete(fu); cache.delete(au); }
-  const [fc, aux] = await Promise.all([json(fu), json(au).catch(() => null)]);
+  const [fc, aux] = await Promise.all([json(fu, { fresh: force }), json(au, { fresh: force }).catch(() => null)]);
   const rec = { at: new Date().toISOString(), fc: Array.isArray(fc) ? fc[0] : fc, aux: Array.isArray(aux) ? aux[0] : aux };
   try { localStorage.setItem(LIVE_PREFIX + wxKey(s), JSON.stringify(rec)); } catch { /* quota or blocked */ }
   return { ...rec, src: "live" };
@@ -238,8 +256,21 @@ export function ago(at, now = Date.now()) {
   const h = Math.floor(m / 60);
   return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} days ago`;
 }
-const updatedText = (st) => (st?.at ? `Updated ${ago(st.at)}${st.src === "live" ? " · fetched in this browser" : Date.now() - Date.parse(st.at) > 3 * 3600000 ? " · older than usual" : ""}` : "");
-const updSpan = (st, cls = "st-upd") => (st?.at ? `<span class="${cls}" data-tip="updated" data-at="${esc(st.at)}" data-src="${esc(st.src || "")}" title="${esc(new Date(st.at).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }))}">${esc(updatedText(st))}</span>` : "");
+// Overdue (Scott, 2026-12-31: show the stale banner honestly): a main place's file should be under an hour old and the
+// catch-up job re-runs the build past 2 hours (.github/workflows/wx-catchup.yml); other ski areas refresh every 6 hours.
+export const LATE_MS = { place: 2 * 3600000, area: 7 * 3600000 };
+const lateFor = (id) => (/^osm:/.test(id || "") ? LATE_MS.area : LATE_MS.place);
+const updatedText = (st) => (st?.at ? `Updated ${ago(st.at)}${st.src === "live" ? " · fetched in this browser" : Date.now() - Date.parse(st.at) > (+st.late || LATE_MS.place) ? " · refresh overdue" : ""}` : "");
+const updSpan = (st, cls = "st-upd", id = "") => (st?.at ? `<span class="${cls}" data-tip="updated" data-at="${esc(st.at)}" data-src="${esc(st.src || "")}" data-late="${lateFor(id)}" title="${esc(new Date(st.at).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }))}">${esc(updatedText({ ...st, late: lateFor(id) }))}</span>` : "");
+// The refresh control on every card's Updated line and on the spot page (Scott, 2026-12-31: "any user must be able to
+// pull fresh current conditions on demand"). One Open-Meteo forecast and one current-conditions request for this spot,
+// from the viewer's own browser, so it counts against their network's quota, not the shared build budget.
+export const REFRESH_COOLDOWN_MS = 60000;
+function refreshBtn(spot, refresh, cls = "st-rf") {
+  const busy = !!refresh?.busy;
+  return `<button type="button" class="st-link-btn ${cls}" data-spot-refresh="${esc(spot.id)}"${busy ? ' disabled aria-busy="true"' : ""} aria-label="${busy ? "Updating" : "Refresh"} ${esc(spot.name || "")} now">${busy ? '<span class="st-spin" aria-hidden="true"></span>Updating…' : "↻ Refresh"}</button>`;
+}
+const refreshMsg = (refresh, cls = "sp-msg") => (refresh?.msg ? `<p class="${cls}" role="status">${esc(refresh.msg)}</p>` : "");
 
 // Elevation bands for the 30 places (bands.js), by place id. Filled by mountTotals() from places.json.
 const BANDS = new Map();
@@ -268,7 +299,7 @@ async function bandData(s, { force = false } = {}) {
 export function bandRows(file, aux, nowMs = Date.now()) {
   if (!file?.fc?.length) return null;
   return file.bands.map((b, k) => {
-    const d = file.fc[k], h = d?.hourly;
+    const d = reratio(file.fc[k]), h = d?.hourly;
     if (!h?.time) return { ...b, ok: false };
     const off = (d.utc_offset_seconds || 0) * 1000;
     let i0 = h.time.findIndex((t) => Date.parse(`${t}:00Z`) - off > nowMs - 3600000);
@@ -313,7 +344,7 @@ export function outlook(s, wxd) {
     let half = null;
     if (w) { const a = weatherScore(w.am), p = weatherScore(w.pm); if (fin(a) || fin(p)) half = !fin(p) || (fin(a) && a >= p) ? "am" : "pm"; }
     const tag = half ? weatherTag(w[half]) : null;
-    return { day: x.day, i, snow: x.range?.mid ?? null, hi: whole(x.hi), lo: whole(x.lo), half, sky: tag ? tag[0] : null, skyText: tag ? tag[1] : null };
+    return { day: x.day, i, snow: x.range?.mid ?? null, range: x.range ?? null, hi: whole(x.hi), lo: whole(x.lo), half, sky: tag ? tag[0] : null, skyText: tag ? tag[1] : null };
   });
 }
 const dayAbbr = (ymd, i) => (i === 0 ? "Today" : new Date(`${ymd}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" }));
@@ -410,26 +441,39 @@ export function asOf(time, today) {
   const t = `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
   return d === today || !today ? `as of ${t}` : `as of ${new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" })} ${t}`;
 }
-// opts (Best, Scott 2026-12-30: each fact once): later = today's half-day sky line; day = the day Best's big amount
-// shows, so the Snow row or Tomorrow row drops that same figure.
+// The card in two sections (Scott, 2026-12-31). NOW: current weather, the last 24 hrs of snow and the surface and alert
+// pills. LATER: before LATER_CUTOFF_HOUR (spot-local) this afternoon and evening, from it on tomorrow, labeled with
+// what it covers. Each fact once: opts.day is the day Best's big amount shows, so LATER drops a snow figure it repeats.
+// The spot-local hour now, read at render time so a card drawn before noon switches at noon without a refetch.
+const localHour = (s, nowMs = Date.now()) => (s && fin(s.off) ? new Date(nowMs + s.off * 1000).getUTCHours() : new Date(nowMs).getHours());
+export function laterOf(s, wxd, nowHour = localHour(s)) {
+  if (!s) return null;
+  if (nowHour < LATER_CUTOFF_HOUR && s.aft) {
+    const w = (wxd || []).find((d) => d.day === s.next[0]?.day)?.pm, tag = weatherTag(w);
+    return { which: "aft", label: "This afternoon", snow: s.aft.range?.mid ?? null, range: s.aft.range, hi: whole(s.aft.hi), lo: whole(s.aft.lo),
+      sky: tag ? tag[0] : null, skyText: tag ? tag[1] : null, half: null };
+  }
+  const o = outlook(s, wxd)[1];
+  return o ? { which: "tmrw", label: "Tomorrow", snow: o.snow, range: o.range, hi: o.hi, lo: o.lo, sky: o.sky, skyText: o.skyText, half: o.half } : null;
+}
 function cardStack(spot, st, opts = {}) {
   const s = st.sum, n = st.now, today = s.next[0]?.day;
   // Pills, not words (Scott, 2026-12-30): sky icon, temperature and wind pills colored by band (pills.js).
-  const now = n ? `<p class="st-cnow"><b data-tip="now">Right now</b>${skyChip(n.sky)}${tempPill(n.temp)}${windPill(n.dir, n.wind, n.gust)}<small class="st-asof" data-tip="asof">${esc(asOf(n.time, today))}</small></p>`
+  const now = n ? `<p class="st-cnow">${skyChip(n.sky)}${tempPill(n.temp)}${windPill(n.dir, n.wind, n.gust)}<small class="st-asof" data-tip="asof">${esc(asOf(n.time, today))}</small></p>`
     : n === null ? '<p class="st-cnow muted">Current conditions unavailable</p>' : "";
   const q = quality(s, spot.elev_ft);
-  const past = `<p class="st-past"><span><b data-tip="past24">Last 24 hrs</b> ${half(s.p24?.range?.mid) || "0"}″ ${opts.day === 0 ? "" : '<span class="st-sep">·</span> '}</span>${opts.day === 0 ? "" : `<span class="st-dim" data-tip="next24">next 24 hrs ${half(s.h24.range?.mid) || "0"}″</span>`}</p>`;
+  const past = `<p class="st-past"><span><b data-tip="past24">Last 24 hrs</b> ${half(s.p24?.range?.mid) || "0"}″</span></p>`;
   const al = alerts({ ...st, elev: spot.elev_ft, bc: BC.has(spot.id) });
   // One row of its own for the snow quality pill and the alert pills, so they wrap together (Scott, 2026-12-30).
   const qPill = q ? `<span class="st-q q-${q[0]}" data-tip="quality" data-q="${q[1] === "Light dry snow" ? "light" : q[0]}">${q[1]}</span>` : "";
-  // The snow block is labeled "Snow" on its amounts line (styles.css .st-past::before, Scott 2026-12-30), so this pill
-  // row keeps its full width: surface quality, avalanche level and snow alerts, each once.
   const alertRow = al.length || qPill ? `<div class="st-alerts">${qPill}${al.map(([k, t, sh]) => `<span class="st-alert al-${k}" data-tip="${k}"${k === "avy" ? ` data-tip-level="${st.avy.level}"` : ""}${t.length > ALERT_MAX ? ` aria-label="${esc(t)}"` : ""}>${esc(t.length > ALERT_MAX ? sh : t)}</span>`).join("")}</div>` : "";
-  const o = outlook(s, st.wxd)[1];
-  const tm = o ? `<p class="st-tmrw"><b data-tip="tmrw">Tomorrow</b>${opts.day === 1 ? "" : `<span>${half(o.snow) || "0"}″</span>`}${tempPill(o.hi, { t2: o.lo }) || `<span>${o.hi ?? "–"}°/${o.lo ?? "–"}°</span>`}${o.half ? `<span class="st-dim">${o.half.toUpperCase()} clearer${o.skyText ? `, ${esc(o.skyText.toLowerCase())}` : ""}</span>` : ""}</p>` : "";
-  const lt = opts.later;
-  const later = lt ? `<p class="st-later"><b data-tip="skytag">${lt.label}</b><span class="pl pl-c pl-sky">${lt.icon}${esc(lt.text)}</span></p>` : "";
-  return `<div class="st-brief st-stack">${now}${later}${past}${alertRow}${tm}${weekRow(s)}</div>`;
+  const L = laterOf(s, st.wxd);
+  // Best's big amount already shows tomorrow's snow when its day is 1, so LATER's Tomorrow row leaves it out.
+  const dropSnow = L?.which === "tmrw" && opts.day === 1;
+  const lat = L ? `<section class="st-sect st-sect-l" aria-label="Later, ${esc(L.label.toLowerCase())}"><p class="st-sh"><b data-tip="later">Later</b><span class="st-sw">${L.label}</span></p>
+    <p class="st-ltr">${dropSnow ? "" : `<span class="st-lsn">${half(L.snow) || "0"}″${modelRange(L.range)}</span>`}${tempPill(L.hi, { t2: L.lo }) || `<span>${L.hi ?? "–"}°/${L.lo ?? "–"}°</span>`}${L.sky ? `<span class="pl pl-c pl-sky">${icon(L.sky)}${esc(L.half ? `${L.half.toUpperCase()} ${L.skyText.toLowerCase()}` : L.skyText)}</span>` : ""}</p></section>` : "";
+  const nw = `<section class="st-sect st-sect-n" aria-label="Now"><p class="st-sh"><b data-tip="now">Now</b></p>${now}${past}${alertRow}</section>`;
+  return `<div class="st-brief st-stack">${nw}${lat}${weekRow(s)}</div>`;
 }
 const ratingText = (r, k) => (fin(r?.[k]) ? `${r[k]}/5` : "–");
 const forDay = (day) => (day === 0 ? "" : ` for ${day === 1 ? "tomorrow" : dayLabel(day)}`);
@@ -506,20 +550,19 @@ function card(spot, st, fav, open, extra = null, refresh = null) {
   const q = ok ? quality(st.sum, spot.elev_ft) : null;
   // Closed card, top to bottom (Scott, 2026-12-27): current conditions, the last 24 h of snow, alerts, tomorrow, the week.
   // The stack spans the card's full width under the name and star (Scott, 2026-12-30), so a pill row has room to sit in line.
-  const brief = ok ? cardStack(spot, st, extra ? { later: extra.later, day: extra.day } : {}) : "";
+  const brief = ok ? cardStack(spot, st, extra ? { day: extra.day } : {}) : "";
   const rt = ok ? ratings(st, spot.elev_ft, targetDay(), { backcountry: BC.has(spot.id) }) : null;
   // The Overall gets its own line under the sub line, and its reason sits right under it as one unbroken line with no
   // "·", so it fits Best's narrow name column too (Scott, 2026-12-27: no line may start with "·").
   const ovr = fin(rt?.overall) ? `<span class="st-ovl"><span class="st-ovr" data-tip="overall">Overall${forDay(rt.day)} ${rt.overall}/5</span></span>` : "";
   const rank = extra ? `<span class="brk">${extra.rank}</span>` : "";
-  const age = st?.at ? `<p class="st-age">${updSpan(st, "st-upd")}</p>` : "";
+  const age = st?.at || refresh?.busy || refresh?.msg ? `<p class="st-age">${updSpan(st, "st-upd", spot.id)}${refreshBtn(spot, refresh)}</p>${refreshMsg(refresh, "sp-msg st-rfmsg")}` : "";
   // Best rows (Scott, 2026-12-25): rank, name, snow, star and chevron on the top row; the tags and the Updated line get
   // their own full-width row under it, so neither the name nor a tag is squeezed into a narrow column at 390 px.
   const head = extra
     ? `<summary class="st-head st-head-r">${rank}<div class="st-hmain"><h3 class="st-name">${esc(extra.name || spot.name)}</h3><p class="st-sub">${esc(extra.sub || spot.sub)}${ovr}</p></div>${extra.big}<span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span><div class="st-hrow2">${extra.tags}${brief}${age}</div></summary>`
     : `<summary class="st-head"><div class="st-hmain"><h3 class="st-name">${esc(spot.name)}</h3><p class="st-sub">${esc(spot.sub)}${ovr}</p></div><span class="st-tools">${star}<span class="st-chev" aria-hidden="true"></span></span>${brief || age ? `<div class="st-hfull">${brief}${age}</div>` : ""}</summary>`;
-  const rbtn = `<button type="button" class="st-link-btn st-refresh" data-spot-refresh="${esc(spot.id)}"${refresh?.busy ? " disabled" : ""}>${refresh?.busy ? "Refreshing…" : "Refresh"}</button>`;
-  const more = `<div class="st-open"><a class="st-more-btn" href="${spotHash(spot.id)}" data-spot-page="${esc(spot.id)}">More detail</a>${rbtn}</div>${refresh?.msg ? `<p class="sp-msg" role="status">${esc(refresh.msg)}</p>` : ""}`;
+  const more = `<div class="st-open"><a class="st-more-btn" href="${spotHash(spot.id)}" data-spot-page="${esc(spot.id)}">More detail</a></div>`;
   const wrap = (body, foot = more) => `<details class="card st-card" data-id="${esc(spot.id)}"${open ? " open" : ""}>${head}${body}${foot}</details>`;
   if (!st || st.state === "loading") return wrap('<p class="muted">Loading…</p>', "");
   if (st.state === "error") return wrap(`<p class="muted">${esc(errText(st.why))}</p>`);
@@ -671,7 +714,7 @@ export function chart({ title, unit, ax, vals, band, kind = "line", ref, refLabe
 }
 function spotPage(spot, st, fav, refresh) {
   const star = `<button type="button" class="st-x${fav ? " on" : ""}" data-${fav ? "unfav" : "fav"}="${esc(spot.id)}" aria-pressed="${fav}" aria-label="${fav ? "Remove" : "Save"} ${esc(spot.name)} ${fav ? "from" : "to"} favorites">${fav ? "★" : "☆"}</button>`;
-  const upd = `<p class="sp-upd">${updSpan(st, "sp-age")}<button type="button" class="st-link-btn" data-spot-refresh="${esc(spot.id)}"${refresh?.busy ? " disabled" : ""}>${refresh?.busy ? "Refreshing…" : "Refresh"}</button></p>${refresh?.msg ? `<p class="sp-msg" role="status">${esc(refresh.msg)}</p>` : ""}`;
+  const upd = `<p class="sp-upd">${updSpan(st, "sp-age", spot.id)}${refreshBtn(spot, refresh, "sp-rf")}</p>${refreshMsg(refresh)}`;
   // Back to the list (Scott, 2026-12-25): history.back() when the page was opened in the app, else the ski list.
   const back = '<button type="button" class="sp-back" data-spot-back="1" aria-label="Back to the list"><span aria-hidden="true">‹</span> Back</button>';
   const head = `${back}<div class="sp-head"><div><h2 class="st-h">${esc(spot.name)}</h2><p class="st-sub">${esc(spot.sub || "")}</p></div>${star}</div>${upd}`;
@@ -871,9 +914,10 @@ ${SPRITE}<div id="st-cta"></div>
   function seed(s, d) {
     const later = (key, p) => p.catch(() => null).then((v) => { const cur = state.get(s.id); if (cur?.state === "ok") { cur[key] = v; draw(); } });
     let sum;
-    try { sum = summarize(d.fc, Date.now(), d.aux); } catch (e) { state.set(s.id, { state: "error", why: String(e) }); return; }
+    const fc = reratio(d.fc);   // the cards and the spot page's charts share one re-ratioed copy
+    try { sum = summarize(fc, Date.now(), d.aux); } catch (e) { state.set(s.id, { state: "error", why: String(e) }); return; }
     const prev = state.get(s.id);
-    state.set(s.id, { state: "ok", sum, raw: d.fc, aux: d.aux, at: d.at, src: d.src, now: d.aux?.current ? nowFacts(d.aux.current) : null,
+    state.set(s.id, { state: "ok", sum, raw: fc, aux: d.aux, at: d.at, src: d.src, now: d.aux?.current ? nowFacts(d.aux.current) : null,
       wxd: wxDays(d.aux)?.filter((x) => !sum.next[0] || x.day >= sum.next[0].day) ?? null, depth: prev?.depth, nws: prev?.nws, avy: prev?.avy, bands: prev?.bands });
     wx.set(s.id, state.get(s.id).wxd);
     if (prev?.state !== "ok") { later("depth", depth(s)); later("nws", nwsText(s, json)); later("avy", avalanche(s, json)); }
@@ -890,13 +934,22 @@ ${SPRITE}<div id="st-cta"></div>
     state.set(s.id, { state: "loading" });
     return spotData(s).then((d) => seed(s, d)).catch((e) => state.set(s.id, { state: "error", why: String(e?.message || e) })).finally(draw);
   }
-  // Spot page Refresh: Open-Meteo for this one spot, then kept in localStorage. A failure keeps what is shown.
-  const refreshing = new Map();   // id -> { busy, msg }
+  // Refresh (card or spot page): Open-Meteo for this one spot, skipping every cache, then kept in localStorage. A failure
+  // keeps what is shown and says why. A second tap within REFRESH_COOLDOWN_MS of a good refresh makes no call.
+  const refreshing = new Map();   // id -> { busy, msg, okAt }
   function refreshSpot(s) {
-    refreshing.set(s.id, { busy: true }); draw();
+    const prev = refreshing.get(s.id);
+    if (prev?.busy) return;
+    if (prev?.okAt && Date.now() - prev.okAt < REFRESH_COOLDOWN_MS) {
+      const left = Math.ceil((REFRESH_COOLDOWN_MS - (Date.now() - prev.okAt)) / 1000);
+      refreshing.set(s.id, { ...prev, msg: `Just updated. You can refresh again in ${left} s.` }); draw(); return;
+    }
+    refreshing.set(s.id, { busy: true, okAt: prev?.okAt }); draw();
     const withBands = page?.id === s.id && BANDS.has(s.id);
-    spotData(s, { force: true }).then((d) => { seed(s, d); refreshing.set(s.id, { busy: false, msg: "" }); if (withBands) return loadBands(s, true); })
-      .catch((e) => refreshing.set(s.id, { busy: false, msg: /429/.test(String(e?.message)) ? "Open-Meteo's free daily limit is used up on this network. Showing the last update; try again later." : "Couldn't refresh right now. Showing the last update." }))
+    spotData(s, { force: true }).then((d) => { seed(s, d); refreshing.set(s.id, { busy: false, msg: "", okAt: Date.now() }); if (withBands) return loadBands(s, true); })
+      .catch((e) => refreshing.set(s.id, { busy: false, okAt: prev?.okAt, msg: /429/.test(String(e?.message))
+        ? "Open-Meteo is limiting requests from this network right now (HTTP 429, daily or per minute). Showing the last update; try again later."
+        : "Couldn't refresh right now: no connection, or Open-Meteo didn't answer. Showing the last update." }))
       .finally(draw);
   }
   function rankNow() {
@@ -1050,7 +1103,7 @@ ${SPRITE}<div id="st-cta"></div>
     if (rf) {
       e.preventDefault();
       const spot = page?.id === rf.dataset.spotRefresh ? page : findSpot(rf.dataset.spotRefresh);
-      if (spot && !refreshing.get(spot.id)?.busy) refreshSpot(spot);
+      if (spot) refreshSpot(spot);
       return;
     }
     if (e.target.closest("[data-spot-back]")) { goBack(); return; }
@@ -1130,7 +1183,7 @@ ${SPRITE}<div id="st-cta"></div>
     loadBands(page);
   }
   // Keep every "Updated X ago" current without a redraw.
-  setInterval(() => { for (const el of root.querySelectorAll("[data-at]")) el.textContent = updatedText({ at: el.dataset.at, src: el.dataset.src }); }, 60000);
+  setInterval(() => { for (const el of root.querySelectorAll("[data-at]")) el.textContent = updatedText({ at: el.dataset.at, src: el.dataset.src, late: el.dataset.late }); }, 60000);
   // The bar sticks right under the site header, whose height changes (compact on scroll, the offline banner).
   const top = document.querySelector("header.top");
   if (top && globalThis.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--top-h", `${top.offsetHeight}px`)).observe(top);

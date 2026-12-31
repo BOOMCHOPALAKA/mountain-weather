@@ -1114,6 +1114,9 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .bavy.d1 { background: var(--d1); } .bavy.d2 { background: var(--d2); } .bavy.d3 { background: var(--d3); } .bavy.d4 { background: var(--d4); color: #fff; } .bavy.d5 { background: var(--d5); color: #fff; }
 .bbig { text-align: right; font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1; color: var(--forecast); }
 .bbig small { display: block; font-family: inherit; font-size: 10px; font-weight: 500; color: var(--muted); }
+/* The 4-model range under the big amount and beside the card's snow means (Scott, 2026-12-31). */
+.bbig-r { display: block; font-style: normal; font-family: var(--body, inherit); font-size: 10px; letter-spacing: -.02em; font-weight: 600; color: var(--muted); margin-top: 2px; }
+.st-rng { color: var(--muted, #6b7280); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .bbig.t1 { color: #85690F; } .bbig.t2 { color: #8F5F00; }
 @media (prefers-color-scheme: dark) { .bbig.t1 { color: #E0C060; } .bbig.t2 { color: #F2B705; } }
 :root[data-theme="dark"] .bbig.t1 { color: #E0C060; } :root[data-theme="dark"] .bbig.t2 { color: #F2B705; }
@@ -1349,8 +1352,24 @@ details.st-card { display: grid; grid-template-columns: minmax(0, 1fr); min-widt
 .st-head:not(.st-head-r) { flex-wrap: wrap; }
 .st-head > .st-hfull { flex: 1 0 100%; min-width: 0; }
 .st-alerts > .st-q, .st-alerts > .st-alert { padding: 2px 8px; line-height: 1.3; }
-/* Best's half-day sky, in plain words (Scott, 2026-12-30). */
-.st-later { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .al-windfx { background: #e4e0f0; color: #33295c; }
 /* The card's snow block label (Scott, 2026-12-30: one clearly labeled Snow row). */
 .st-stack .st-past::before { content: "Snow"; font-weight: 700; color: var(--ink); margin-right: 2px; }
+/* NOW and LATER (Scott, 2026-12-31): two labeled sections; LATER names what it covers. */
+.st-sect { display: flex; flex-direction: column; gap: 6px; }
+.st-sect + .st-sect { border-top: 1px solid var(--line); padding-top: var(--s2); }
+.st-sh { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.st-sh b { color: var(--ink); font-weight: 700; }
+.st-sw { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+.st-ltr { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 15px; }
+.st-lsn { font-weight: 600; }
+.st-sect-n .st-past { border-top: 0; padding-top: 0; }
+
+/* Refresh on the Updated line (Scott, 2026-12-31): the card and spot page both carry it; a spinner while it runs. */
+.st-age { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.st-rf, .sp-rf { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.st-rf[disabled], .sp-rf[disabled] { opacity: .7; cursor: progress; }
+.st-spin { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: st-spin .8s linear infinite; vertical-align: -1px; }
+@keyframes st-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .st-spin { animation: none; } }
+.st-rfmsg { margin: 4px 0 0; font-size: 12px; }

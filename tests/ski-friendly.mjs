@@ -40,8 +40,9 @@ for (const cs of ["light", "dark"]) {
   check(a, `${cs} Nearby closed`);
   const avy = await p.evaluate(() => { const el = document.querySelector('#st-cards details.st-card[data-id="res_alpental"] .al-avy'); return { t: el.textContent, label: el.getAttribute("aria-label") || "" }; });
   ok(/^Avy 3 · Considerable$/.test(avy.t) && /^Avalanche danger Considerable \(3\)$/.test(avy.label), `${cs} the long avalanche alert shows short copy with the full text as its label (${avy.t} / ${avy.label})`);
-  const copy = await p.evaluate(() => document.querySelector("#st-cards .st-cnow b")?.textContent);
-  ok(copy === "Right now", `${cs} friendly copy on the card (${copy})`);
+  // NOW / LATER (Scott, 2026-12-31): the card's sections are labeled Now and Later.
+  const copy = await p.evaluate(() => [...document.querySelectorAll("#st-cards details.st-card")[0].querySelectorAll(".st-sh b")].map((b) => b.textContent).join());
+  ok(copy === "Now,Later", `${cs} friendly copy on the card (${copy})`);
   await p.locator('#st-cards details.st-card[data-id="res_alpental"] summary .st-name').click(); await p.waitForTimeout(1200);
   check(await audit(p), `${cs} Nearby open`);
   await p.click("#st-nav [data-sec=best]"); await p.waitForSelector("#st-bestw details.st-card", { timeout: 40000 }); await p.waitForTimeout(1500);
