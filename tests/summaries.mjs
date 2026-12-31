@@ -38,7 +38,7 @@ const storm = file({
 });
 // Cold snow (20 to 28°F) reads about twice Open-Meteo's fixed 7:1 depth since ratio.js (Scott, 2026-12-31).
 eq(summaryText(storm, 5000, NOW),
-  "14 to 29 inches in the next 24 hours, most of it tonight. Snow quality estimate: powder. Best weather window: Saturday morning, good weather. Next 24 hours: 20 to 28°F at mid mountain, wind up to 30 mph, gusts 45.",
+  "13 to 26 inches in the next 24 hours, most of it tonight. Snow quality estimate: powder. Best weather window: Saturday morning, good weather. Next 24 hours: 20 to 28°F at mid mountain, wind up to 30 mph, gusts 45.",
   "storm: snow range across models, timing (3 day total left out when it equals the 24 h), quality, window, temp and wind");
 
 // 2. Warm and wet: the same snow, but the freezing level is above the spot, so the estimate says rain.

@@ -9,9 +9,9 @@
 //   SLR = 12 + (271.16 − T)      when T ≤ 271.16 K
 // where T is meant to be the warmest temperature from the surface to 500 hPa. We use the 2 m temperature instead
 // (no added Open-Meteo calls), which can run high when warmer air sits aloft, so the ratio is clamped to 7 (never below
-// Open-Meteo's own) through 20. Veals et al. found Kuchera biased high in western mountains; the 20 cap limits that.
+// Open-Meteo's own) through 15. Veals et al. found Kuchera biased high in western mountains; the 15 cap (Chief's default, 2026-12-31: 2 m temperature misses warmer air aloft) limits that.
 const fin = (x) => typeof x === "number" && Number.isFinite(x);
-export const OM_RATIO = 7, RATIO_MIN = 7, RATIO_MAX = 20;
+export const OM_RATIO = 7, RATIO_MIN = 7, RATIO_MAX = 15;
 // °F -> snow-to-liquid ratio, clamped. A missing temperature keeps Open-Meteo's 7.
 export function snowRatio(tF) {
   if (!fin(tF)) return OM_RATIO;
