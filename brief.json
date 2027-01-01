@@ -1,15 +1,15 @@
 {
-  "at": "2026-12-31T12:38:00-08:00",
-  "ski": "Dry weather holds in the Cascades through Saturday, then a system brings snow to the mountains Sunday. Snow coming: Crystal Mountain gets 13 in at 5,696 ft, NWAC Considerable today, and the Mount Ellinor and Lake Cushman backcountry 44 in at 5,236 ft by Monday, NWAC Considerable today. Best ski day: Mount Ellinor and Lake Cushman on Saturday, good weather window until about 8 PM, then heavy snow, NWAC Considerable today.",
-  "hike": "Dry weather holds in the Cascades through Saturday, then snow reaches the mountains Sunday. Best hike day: Snoqualmie Pass on Saturday, good weather window all day, through 10 PM, NWAC Considerable today.",
+  "at": "2027-01-01T06:37:36-08:00",
+  "ski": "Dry weather holds in the Washington Cascades through Saturday, then snow arrives Sunday and builds Monday. Snow coming: White Pass gets 24 in at 5,500 ft, NWAC Moderate today, and the Mount Ellinor and Lake Cushman backcountry 74 in at 5,236 ft by Tuesday, NWAC Moderate today. Best ski day: Mountain Loop Highway on Saturday, good weather window all day, through 10 PM, NWAC Moderate today.",
+  "hike": "Dry weather holds in the Washington Cascades through Saturday, then snow arrives Sunday and builds Monday. Best hike day: Mountain Loop Highway on Saturday, good weather window all day, through 10 PM, NWAC Moderate today.",
   "picks": {
-    "at": "2026-12-31T12:37:37-08:00",
+    "at": "2027-01-01T06:37:22-08:00",
     "ski": {
-      "id": "ellinor",
+      "id": "mtloop",
       "ymd": "2027-01-02"
     },
     "hike": {
-      "id": "snoqualmie",
+      "id": "mtloop",
       "ymd": "2027-01-02"
     }
   }
