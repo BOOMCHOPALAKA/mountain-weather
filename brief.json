@@ -1,11 +1,11 @@
 {
-  "at": "2027-01-01T06:37:36-08:00",
-  "ski": "Dry weather holds in the Washington Cascades through Saturday, then snow arrives Sunday and builds Monday. Snow coming: White Pass gets 24 in at 5,500 ft, NWAC Moderate today, and the Mount Ellinor and Lake Cushman backcountry 74 in at 5,236 ft by Tuesday, NWAC Moderate today. Best ski day: Mountain Loop Highway on Saturday, good weather window all day, through 10 PM, NWAC Moderate today.",
-  "hike": "Dry weather holds in the Washington Cascades through Saturday, then snow arrives Sunday and builds Monday. Best hike day: Mountain Loop Highway on Saturday, good weather window all day, through 10 PM, NWAC Moderate today.",
+  "at": "2027-01-01T12:37:40-08:00",
+  "ski": "Dry weather holds in the Cascades through Saturday, then a system Sunday and Monday brings snow to the Washington and Oregon mountains. Snow coming: Hurricane Ridge gets 27 in at 5,150 ft and the Mount Ellinor and Lake Cushman backcountry 71 in at 5,236 ft by Tuesday, NWAC Moderate today. Best ski day: Hurricane Ridge on Saturday, good weather window until about 4 PM, then snow and wind, NWAC Moderate today.",
+  "hike": "Dry weather holds in the Cascades through Saturday, then a system Sunday and Monday brings snow to the mountains. Best hike day: Mountain Loop Highway on Saturday, good weather window all day, through 10 PM, NWAC Moderate today.",
   "picks": {
-    "at": "2027-01-01T06:37:22-08:00",
+    "at": "2027-01-01T12:37:29-08:00",
     "ski": {
-      "id": "mtloop",
+      "id": "hurricane",
       "ymd": "2027-01-02"
     },
     "hike": {
